@@ -116,9 +116,6 @@ const NetworkHitAuthorityService={
       !OnlineDuelService.active||
       !(result?.applied||result?.durabilityBlocked===true||result?.confirmContact===true)||
       !result?.target||
-      CCService.isDotImpact(
-        result.impact
-      )||
       !EntitySimulationAuthorityService
         .isLocal(result.target)
     )return false;
@@ -379,9 +376,9 @@ const NetworkHitAuthorityService={
       SoundService.play('hit');
     }
 
-    const sourceEntity=
-      OnlineParticipantEntityService.entity(payload.attackerPid)||
-      EntityService.items.get(String(payload.sourceEntityId||''));
+    const exactSource=EntityService.items.get(String(payload.sourceEntityId||''));
+    const sourceEntity=exactSource&&OnlineParticipantEntityService.pid(exactSource)===payload.attackerPid
+      ?exactSource:OnlineParticipantEntityService.entity(payload.attackerPid);
 
     if(
       payload.durabilityBlocked===true&&
@@ -490,7 +487,10 @@ const NetworkHitAuthorityService={
             Number(payload.executionSequence)||0
           )
         );
-      const attack=AbilityService.attackById(sourceEntity.character,String(payload.attackId||''));
+      const attackId=String(payload.attackId||'');
+      const registered=sourceEntity._attackExecutionRegistry?.get(executionSequence)?.attack;
+      const attack=(registered?.id===attackId?registered:null)||AbilityService.attackById(sourceEntity.character,attackId)||
+        (attackId.startsWith('status.damage.')?StatusDamageService.attack(attackId.slice(14)):null);
       const target=targetEntity||OnlineParticipantEntityService.entity(payload.targetPid);
       if(attack&&target){
         const execution=

@@ -22,34 +22,34 @@
       "key": "LMB",
       "name": "덩굴 씨앗",
       "attack": "lmb",
-      "text": "덩굴 씨앗 {burstCount}발 연사 (발당 {damage})"
+      "text": "덩굴 씨앗 {burstCount}발 연사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "LMB BIND",
       "name": "",
       "attack": "lmb",
       "showCost": false,
-      "text": "덩굴 지대 위의 적에게 적중 시 {bindSeconds}초 속박"
+      "text": "덩굴 지대의 적을 묶음", "condition": "지대 위의 적 적중", "effects": [{"values": [{"type": "bind", "text": "속박 {bindSeconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "덩굴 지대",
       "attack": "rmb",
       "detailAttack": "vineTick",
-      "text": "지정한 위치에 덩굴 지대 생성. 적을 감속시키며 지속 피해 (타당 {detailDamage})"
+      "text": "지정 위치에 덩굴 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "지대에 머무는 동안 감속"}]}]
     },
     {
       "key": "L-Shift",
       "name": "덩굴 묶기",
       "attack": "counter",
-      "text": "덩굴을 크게 {repeatCount}회 휘둘러 피해 및 슬로우 (타당 {damage})"
+      "text": "덩굴을 크게 {repeatCount}회 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "slow", "text": "감속 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift BIND",
       "name": "",
       "attack": "counter",
       "showCost": false,
-      "text": "슬로우된 적에게 적중 시 {bindSeconds}초 속박"
+      "text": "감속된 적을 묶음", "condition": "감속된 적 적중", "effects": [{"values": [{"type": "bind", "text": "속박 {bindSeconds}초"}]}]
     }
   ],
   "attacks": {

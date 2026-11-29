@@ -62,7 +62,7 @@ const CircleFormationService=Object.freeze({
     const zoom=Math.max(.01,(Training.spectatorZoom?.()||1)*(typeof CameraFovService!=='undefined'?CameraFovService.scale(performance.now()):1));
     return {x:(Number(cam.x)||0)+(Number(canvas.width)||0)/2,y:(Number(cam.y)||0)+(Number(canvas.height)||0)/2,zoom,width:Number(canvas.width)||0,height:Number(canvas.height)||0};
   },
-  editingScale(entity){return Math.max(.01,Number(this.config(entity)?.editingScale)||1);},
+  editingScale(entity){return Math.max(.01,Number(this.config(entity)?.editingScale)||1)*Math.max(.01,Number(GAME_DATA.cameraFeedback?.baseScale)||1);},
   templateBounds(entity){
     const view=this.view(),scale=this.editingScale(entity);
     return {x:view.width>0?view.width/2/scale:Infinity,y:view.height>0?view.height/2/scale:Infinity};
@@ -94,7 +94,7 @@ const CircleFormationService=Object.freeze({
   castTemplate(entity,pointer){
     const list=this.templateCircles(entity);
     if(!list.length)return [];
-    const zoom=this.view().zoom,scale=Math.max(.01,Number(this.config(entity)?.castingScale)||1);
+    const zoom=this.view().zoom,scale=Math.max(.01,Number(this.config(entity)?.castingScale)||1)*Math.max(.01,Number(GAME_DATA.cameraFeedback?.baseScale)||1);
     const center=this.boundsCenter(list);
     const relative=list.map(c=>({dx:(c.x-center.x)*scale/zoom,dy:(c.y-center.y)*scale/zoom,r:c.r*scale/zoom,order:c.order,templateScale:scale/zoom}));
     return this.cloneRelative(relative,pointer.x,pointer.y,`${entity.id}:template`);
@@ -1935,7 +1935,7 @@ const CircleFormationService=Object.freeze({
         attackId:String(attack?.id||''),
         angle:Number(angle)||0,
         executionSequence:Math.max(0,Math.floor(Number(executionSequence)||0)),
-        snapshot:{circles:this.cloneCircles(circles,'network-manifest'),damageOrigin:{x:Number(entity.x)||0,y:Number(entity.y)||0}}
+        snapshot:{attackRatio:entity._attackExecutionRegistry?.get(executionSequence)?.attack?.damageRatio,circles:this.cloneCircles(circles,'network-manifest'),damageOrigin:{x:Number(entity.x)||0,y:Number(entity.y)||0}}
       }
     );
   },
@@ -1952,7 +1952,7 @@ const CircleFormationService=Object.freeze({
     if(!base)return false;
 
     const now=performance.now();
-    const attack=
+    let attack=
       AugmentService.prepareAttack(
         entity,
         ProgressScaledAttackService.resolve(
@@ -1961,6 +1961,10 @@ const CircleFormationService=Object.freeze({
         ),
         now
       );
+    const ratio=payload.snapshot?.attackRatio;
+    if(typeof ratio==='number'&&Number.isFinite(ratio)&&ratio>=0&&ratio<=Math.max(Number(base.damageRatio)||0,Number(attack.damageRatio)||0)*4){
+      attack={...attack,damageRatio:ratio};
+    }
     const sequence=Math.max(
       0,
       Math.floor(

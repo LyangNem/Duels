@@ -21,33 +21,33 @@
       "key": "LMB",
       "name": "못",
       "attack": "lmb",
-      "text": "못을 망치로 쳐내 날리기 ({damage})"
+      "text": "망치로 못을 쳐내 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "망치 투척",
       "attack": "rmb",
-      "text": "벽과 적을 관통하는 망치 투척 · {autoReturnSeconds}초 후 자동 회수 ({damage})"
+      "text": "벽과 적을 관통하는 망치 투척. {autoReturnSeconds}초 후 자동 회수", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}], "label": "투척, 회수"}, {"label": "자동 회수 완료 시", "values": [{"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "RMB/LMB",
       "name": "망치 돌진",
       "attack": "lmb",
       "costText": "스테미나 0",
-      "text": "날아가는 망치 위치를 지나 추가 거리까지 돌진"
+      "text": "날아가는 망치 너머까지 돌진", "condition": "망치 투척 중"
     },
     {
       "key": "RMB/RMB",
       "name": "망치 회수",
       "attack": "rmb",
       "costText": "스테미나 0",
-      "text": "망치를 즉시 회수하며 반대 방향으로 돌진"
+      "text": "망치를 즉시 회수하며 반대 방향으로 돌진", "condition": "망치 투척 중", "effects": [{"values": [{"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "올려치기",
       "attack": "counter",
-      "text": "직선 범위 올려치기 ({damage})"
+      "text": "직선 범위 올려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]
     }
   ],
   "attacks": {

@@ -894,6 +894,7 @@ const MultiClickAttackService=Object.freeze({
       return true;
     }
 
+    const clickCost=config.clickCost*AugmentService.attackCostMultiplier(source,attack,now);
     const liveTargetPoint=this.liveTargetPoint(source);
     let progress=this.progress(source,config);
 
@@ -981,7 +982,7 @@ const MultiClickAttackService=Object.freeze({
           ProgressStateService.apply(source,{type:'state.progress',stateKey:config.boostStateKey,operation:'reset'});
         }
       }
-      if(!boosted&&context.network!==true&&config.clickCost>0&&!StaminaService.spend(source,config.clickCost,now)){
+      if(!boosted&&context.network!==true&&config.clickCost>0&&!StaminaService.spend(source,clickCost,now)){
         if(holdState)holdState.held=false;
         return false;
       }
@@ -1080,7 +1081,7 @@ const MultiClickAttackService=Object.freeze({
           (Number(progress.value)||0)<config.maxClicks;
         if(canIncrease){
           let paid=true;
-          if(context.network!==true&&config.clickCost>0)paid=StaminaService.spend(source,config.clickCost,now);
+          if(context.network!==true&&config.clickCost>0)paid=StaminaService.spend(source,clickCost,now);
           if(paid){
             ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'add',amount:1,max:config.maxClicks,blocksStaminaRegen:true});
             if(

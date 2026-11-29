@@ -22,27 +22,27 @@
       "key": "LMB",
       "name": "삐이이!",
       "attack": "lmb",
-      "text": "호루라기를 불어 전방에 피해 ({damage})",
+      "text": "호루라기를 불어 전방 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}],
       "costText": "스테미나 {v:attacks.lmb.cost}"
     },
     {
       "key": "LMB HOLD",
       "name": "정신 차려요!",
       "attack": "lmb",
-      "text": "{v:attacks.lmb.charge.duration|seconds}초 홀드 후 아군의 최대 체력 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.maxResourceRatio|percent}% 회복 및 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초 CC 면역",
+      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 최대 체력 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.maxResourceRatio|percent}% 회복"}, {"type": "neutral", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.charge.costMax}"
     },
     {
       "key": "RMB",
       "name": "긴급 구조",
       "attack": "rmb",
-      "text": "지정한 대상에게 벽을 통과하는 유도탄 발사. 아군 적중 시 해당 위치로 이동해 최대 체력 {v:attacks.rescueAid.modules.1.maxResourceRatio|percent}% 회복 및 {v:attacks.rescueAid.modules.2.duration|seconds}초 CC 면역. 도착 시 주변 적 넉백 ({damage})"
+      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 최대 체력 {v:attacks.rescueAid.modules.1.maxResourceRatio|percent}% 회복"}, {"type": "neutral", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "마약성 진통제",
       "attack": "counter",
-      "text": "약물을 발사해 적중 시 자신과 적중 아군의 최대 체력 {v:attacks.counter.modules.1.maxResourceRatio|percent}% 회복 및 {v:attacks.counter.modules.3.duration|seconds}초 CC 면역 ({damage})"
+      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "최대 체력 {v:attacks.counter.modules.1.maxResourceRatio|percent}% 회복"}, {"type": "neutral", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
     }
   ],
   "attacks": {
@@ -401,7 +401,17 @@
             "enemy",
             "ally"
           ],
-          "applyHitEffects": true
+          "targetEntityOnly": true,
+          "applyHitEffects": true,
+          "homing": {
+            "startTravelRatio": 0,
+            "maxTurnPerFrame": 6.283185307179586,
+            "targetRelations": [
+              "ally",
+              "enemy"
+            ],
+            "targetEntityOnly": true
+          }
         },
         {
           "type": "resource.restore",
@@ -601,7 +611,8 @@
             "preferRelations": [
               "ally",
               "enemy"
-            ]
+            ],
+            "relationPriorityFirst": true
           },
           {
             "type": "action.attack"
@@ -639,6 +650,24 @@
           }
         ],
         "modules": [
+          {
+            "type": "target.select",
+            "targetRelations": [
+              "ally",
+              "enemy"
+            ],
+            "targetKinds": [
+              "player",
+              "dummy"
+            ],
+            "pointerRadius": 80,
+            "requireClearPath": false,
+            "preferRelations": [
+              "ally",
+              "enemy"
+            ],
+            "relationPriorityFirst": true
+          },
           {
             "type": "counter.execute",
             "windup": 300,

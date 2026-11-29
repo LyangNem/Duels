@@ -60,32 +60,32 @@
       "key": "LMB",
       "name": "연타",
       "attack": "lmb",
-      "text": "짧은 거리를 이동하며 전방을 타격. 적중 시 스테미나 회복 ({damage})"
+      "text": "짧게 전진하며 앞을 타격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stamina", "text": "스테미나 {v:attacks.lmb.modules.2.amount} 회복"}]}]
     },
     {
       "key": "STOPPED SPACE/LMB",
       "name": "끊어치기",
       "attack": "lmbStopped",
       "linkedAttack": "lmbStoppedSecond",
-      "text": "제자리 회피 이후 사용 시 짧은 거리를 이동하며 전방을 {hitCount}회 빠르게 타격. 적중 시 스테미나 회복 (타당 {damage})"
+      "text": "짧게 전진하며 {hitCount}회 연속 타격", "condition": "제자리 회피 직후", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "stamina", "text": "스테미나 {v:attacks.lmbStopped.modules.3.amount} 회복/타"}]}]
     },
     {
       "key": "RMB",
       "name": "발차기",
       "attack": "rmb",
-      "text": "전방에 발차기하여 적중 시 {stunSeconds}초 기절 ({damage})"
+      "text": "전방 발차기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {stunSeconds}초"}]}]
     },
     {
       "key": "STOPPED SPACE/RMB",
       "name": "높이차기",
       "attack": "rmbStopped",
-      "text": "제자리 회피 이후 사용 시 전방에 발차기를 날려 적중 시 {stunSeconds}초 기절 ({damage})"
+      "text": "전방 발차기", "condition": "제자리 회피 직후", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {stunSeconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "올려치기",
       "attack": "counter",
-      "text": "전방을 강하게 타격 ({damage})"
+      "text": "전방 강타", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

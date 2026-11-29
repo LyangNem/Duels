@@ -108,37 +108,38 @@
       ]
     }
   ],
+  "tooltipKeywords": ["스패너"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "거대한 스패너",
       "attack": "lmb",
       "showCost": false,
-      "text": "거대한 스패너 내구도로 피해를 받아냄. 적중 시 효과는 그대로 적용. 내구도 {v:wrenchDurability.max}, 초당 {v:wrenchDurability.intactRegenPerSecond} 회복. 전부 소모 시 파괴. 파괴 후 적을 {v:wrenchDurability.repairHits}회 타격하면 완전히 복구"
+      "text": "거대한 스패너의 내구도로 피해를 받아냄. 적중 효과는 그대로 적용. 내구도가 다 닳으면 파괴", "effects": [{"values": [{"type": "neutral", "text": "내구도 {v:wrenchDurability.max}"}, {"type": "heal", "text": "내구도 회복 {v:wrenchDurability.intactRegenPerSecond}/초"}, {"type": "neutral", "text": "파괴 후 {v:wrenchDurability.repairHits}회 타격 시 복구"}]}]
     },
     {
       "key": "LMB",
       "name": "스패너 던지기",
       "attack": "lmbThrown",
-      "text": "스패너 내구도가 없을 때 수리용 스패너를 던져 피해 ({damage})"
+      "text": "수리용 스패너 투척", "condition": "거대한 스패너 파괴 상태", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB/SPANNER",
       "name": "스패너 휘두르기",
       "attack": "lmb",
-      "text": "거대한 스패너를 휘둘러 맞은 적에게 피해 ({damage})"
+      "text": "거대한 스패너 휘두르기", "condition": "거대한 스패너 보유", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB/SPANNER",
       "name": "거대한 스패너 투척",
       "attack": "rmb",
-      "text": "거대한 스패너를 던져 피해 ({damage})"
+      "text": "거대한 스패너 투척", "condition": "거대한 스패너 보유", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "스패너 내려치기",
       "attack": "counter",
-      "text": "스패너로 전방을 내려쳐 피해 ({damage})"
+      "text": "스패너로 전방 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "passives": [

@@ -14,7 +14,7 @@ assert.equal(run('Training.player.character.color'),'#e4ed36');assert.equal(run(
 // Regression: contact and collision used to finish the same move twice at point blank.
 for(const distance of [0,10,40,60,120]){
  reset();run(`Training.dummy.x=${500+distance}`);use('rmb');
- assert.equal(run('Training.player.stamina'),700);
+ assert.equal(run('Training.player.stamina'),600);
  assert.ok(run("ModeStateService.state(Training.player,'lena-board-motion').turns")>0);
  for(let t=1010;t<=1400;t+=10){setClock(t);run('Training.update(10,performance.now())')}
  assert.equal(run('Training.dummy.health'),4850);

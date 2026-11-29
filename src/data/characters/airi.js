@@ -22,19 +22,19 @@
       "key": "LMB",
       "name": "정의의 권총",
       "attack": "lmb",
-      "text": "권총을 {burstCount}발 연사해 피해 (탄당 {damage})"
+      "text": "권총 {burstCount}발 연사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "RMB",
       "name": "전자식 수갑",
       "attack": "rmb",
-      "text": "벽을 관통하는 전자식 수갑을 던져 넉백 및 {v:attacks.rmb.modules.3.duration|seconds}초 침묵"
+      "text": "벽을 관통하는 전자식 수갑 투척", "effects": [{"values": [{"type": "neutral", "text": "넉백(중)"}, {"type": "silence", "text": "침묵 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "테이저건",
       "attack": "counter",
-      "text": "전방으로 테이저건을 발사해 피해 및 {v:attacks.counter.modules.1.duration|seconds}초 침묵 ({damage})"
+      "text": "전방에 테이저건 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "silence", "text": "침묵 {v:attacks.counter.modules.1.duration|seconds}초"}]}]
     }
   ],
   "attacks": {
@@ -42,13 +42,13 @@
       "id": "attack.airi.lmb",
       "damageRatio": 1.5,
       "cost": 150,
-      "cd": 500,
+      "cd": 240,
       "range": 850,
       "modules": [
         {
           "type": "delivery.projectile",
           "speed": 32,
-          "radius": 10
+          "radius": 13.5
         },
         {
           "type": "delivery.delayed-projectile-volley",
@@ -75,7 +75,7 @@
       "id": "attack.airi.rmb",
       "damageRatio": 0,
       "effectsOnly": true,
-      "cost": 500,
+      "cost": 400,
       "cd": 700,
       "range": 700,
       "modules": [
@@ -278,7 +278,7 @@
     {
       "type": "effect.spawn",
       "renderType": "weaponImage",
-      "style": "pistol",
+      "style": "service-pistol",
       "color": "#39758f",
       "scale": 1.4,
       "angle": -0.6,

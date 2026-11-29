@@ -7,27 +7,28 @@
     classification: {style: 9, range: 0, role: 1},
     stats: {maxHealth: 1200, speed: 4.25, radius: 20, baseDamage: 50, difficulty: 2},
     desc: "예고장으로 상대의 회피를 이끌어내 이득을 취하는 캐릭터",
-    tooltipSkills: [
+    "tooltipKeywords": ["예고 지역"],
+  tooltipSkills: [
       {
         key: "LMB",
         name: "손기술",
         attack: "lmb",
         detailAttack: "lmbFinal",
-        text: "{attackSequenceCount}연타 근거리 공격 ({damage}/{detailDamage})"
+        text: "근거리 {attackSequenceCount}연타", "effects": [{"values": [{"type": "damage", "text": "피해 {damage} (첫 두 타격), {detailDamage} (3타)"}]}]
       },
       {
         key: "RMB",
         name: "예고장",
         attack: "rmb",
-        text: "예고 지역 생성. 예고 지역 내 상대가 저스트 회피가 아닌 회피 사용 시 키의 체력 및 스테미나 {fieldRewardPercent}% 회복"
+        text: "예고 지역 생성. 그 안에서 저스트 회피가 아닌 회피를 쓰는 상대가 있으면 키 회복", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
       },
-      {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", text: "예고 지역에 광역 피해 ({damage})"},
+      {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {key: "RMB/RMB", name: "기만", attack: "deceive", text: "순간이동 후 예고 취소"},
       {
         key: "L-Shift",
         name: "특수탈취",
         attack: "counter",
-        text: "단거리 공격 후 뒤로 순간이동. 적중 시 키의 체력 및 스테미나 {restoreMaxResourcePercent}% 회복 ({damage})"
+        text: "근거리 공격 후 뒤로 순간이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stamina", "text": "적중 시 체력과 스테미나 {restoreMaxResourcePercent}% 회복"}]}]
       }
     ],
     attacks: {

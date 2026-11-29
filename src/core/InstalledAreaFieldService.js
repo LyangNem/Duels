@@ -534,7 +534,8 @@ const InstalledAreaFieldService=Object.freeze({
           module,
           stat
         ),
-        Number.isFinite(Number(module.duration))
+        // An unset duration lasts until the field removes the modifier.
+        module.duration!=null&&Number.isFinite(Number(module.duration))
           ?Math.max(0,Number(module.duration)||0)
           :Infinity,
         {

@@ -8,21 +8,21 @@
     stats: {maxHealth: 900, speed: 4, radius: 20, baseDamage: 100, difficulty: 2},
     desc: "보호막을 통해 아군의 전투지속력을 보조하는 캐릭터",
     tooltipSkills: [
-      {key: "ALWAYS", name: "바람지대", text: "범위 내 아군에게 보호막을 적용"},
+      {key: "ALWAYS", name: "바람지대", text: "범위 내 아군에게 보호막 부여"},
       {
         key: "LMB",
         name: "바람포",
         attack: "lmbExplosion",
         costAttack: "lmb",
-        text: "바람탄을 날려 탄착 지점에 폭발 피해 및 {fieldSeconds}초간 유지되는 바람지대 생성. 아군 적중 가능 ({damage})"
+        text: "바람탄 발사. 착탄 지점에 바람 지대 생성. 아군도 적중 가능", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "바람 지대 {fieldSeconds}초"}]}]
       },
       {
         key: "RMB",
         name: "반동 도약",
         attack: "rmb",
-        text: "땅을 향해 바람탄을 발사해 반동으로 짧은 거리 도약. 주변 적에게 피해와 넉백 및 바람지대 생성 ({damage})"
+        text: "바람탄을 지면에 발사해 반동으로 짧게 도약. 주변에 바람 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
       },
-      {key: "L-Shift", name: "바주카 휘두르기", attack: "counter", text: "바주카를 한 바퀴 휘둘러 주변 적에게 피해 ({damage})"}
+      {key: "L-Shift", name: "바주카 휘두르기", attack: "counter", text: "바주카를 한 바퀴 휘둘러 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {

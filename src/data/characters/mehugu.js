@@ -23,26 +23,26 @@
       }
     ],
     tooltipSkills: [
-      {key: "LMB", name: "로프 스윙", attack: "lmb", text: "부채꼴 로프 스윙 ({damage})"},
+      {key: "LMB", name: "로프 스윙", attack: "lmb", "text": "부채꼴 로프 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "LMB HOLD",
         name: "로프 내려치기",
         attack: "lmb",
-        text: "최대 {chargeSeconds}초 차징 후 일직선 내려치기 및 {bindSeconds}초 속박 ({fullDamage})"
+        "text": "직선 범위 로프 내려치기", "condition": "{chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {fullDamage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
       },
       {
         key: "RMB",
         name: "로프 투척",
         attack: "rmb",
-        text: "지정 지점에 로프를 투척. 적중 시 피해 및 속박 {bindSeconds}초, 벽 적중 시 로프 연결, 미 적중 시 잠시 뒤 소멸 ({damage})"
+        "text": "지정 지점에 로프 투척. 벽에 고정되며 빗나가면 잠시 뒤 소멸", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
       },
       {
         key: "RMB/RMB",
         name: "로프 덫",
         attack: "rmb",
-        text: "벽을 지정해 로프를 연결 시 벽과 벽을 연결하는 로프 생성, 적중 시 피해 및 속박 {bindSeconds}초 ({damage})"
+        "text": "두 벽을 연결해 로프 덫 생성", "condition": "벽에 고정한 로프 보유", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
       },
-      {key: "L-Shift", name: "로프 난무", attack: "counter", text: "부채꼴로 로프를 {repeatCount}회 휘둘러 피해 및 속박 (타당 {damage})"}
+      {key: "L-Shift", name: "로프 난무", attack: "counter", "text": "부채꼴로 로프 {repeatCount}회 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "bind", "text": "속박 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]}
     ],
     attacks: {
       lmb: {

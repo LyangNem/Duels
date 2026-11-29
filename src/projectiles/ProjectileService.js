@@ -1002,6 +1002,8 @@ const ProjectileService={
       execution:hitExecution,
       impact:{
         type:'projectile',
+        contactOnly:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
+        confirmContact:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
         origin:
           resolvedImpactOrigin||
           projectile.origin||
@@ -1429,10 +1431,7 @@ const ProjectileService={
         if(
           overlapsTarget&&
           projectile.applyHitEffects===true&&
-          (
-            relation!=='enemy'||
-            projectile.attack?.effectsOnly===true
-          )
+          relation!=='enemy'
         ){
           const execution=
             projectile.volley?.execution||

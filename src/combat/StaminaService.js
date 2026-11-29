@@ -59,7 +59,10 @@ const StaminaService=Object.freeze({
   },
   nominalBudget(entity,now=performance.now()){
     if(!entity)return 0;
-    return Math.max(0,Number(entity.stamina)||0)/this.multiplier(entity,now);
+    if(entity.debugControl?.staminaInfinite)return Infinity;
+    const ratio=AugmentService.staminaHealthFallbackRatio(entity);
+    const fallback=ratio>0?Math.max(0,(Number(entity.health)||0)-1.000001)/ratio:0;
+    return (Math.max(0,Number(entity.stamina)||0)+fallback)/this.multiplier(entity,now);
   },
   canSpend(entity,amount,now=performance.now()){
     if(!entity)return false;
@@ -73,7 +76,7 @@ const StaminaService=Object.freeze({
     return (
       healthRatio>0&&
       Math.max(0,Number(entity.health)||0)-
-        cost*healthRatio>1
+        Math.max(0,cost-(Number(entity.stamina)||0))*healthRatio>1
     );
   },
   spend(entity,amount,now=performance.now()){
@@ -94,7 +97,7 @@ const StaminaService=Object.freeze({
     if(entity.stamina<value){
       const healthRatio=
         AugmentService.staminaHealthFallbackRatio(entity);
-      const healthCost=value*healthRatio;
+      const healthCost=Math.max(0,value-entity.stamina)*healthRatio;
 
       if(
         healthRatio<=0||

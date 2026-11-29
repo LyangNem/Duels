@@ -8,22 +8,22 @@
     stats: {maxHealth: 1500, speed: 3.75, radius: 20, baseDamage: 200, difficulty: 1},
     desc: "자는것이 좋은 소녀 캐릭터",
     tooltipSkills: [
-      {key: "LMB", name: "베개 휘두르기", attack: "lmb", text: "베개를 휘둘러 공격. 적중 시 잃은 체력의 {healPercent}% 회복 ({damage})"},
+      {key: "LMB", name: "베개 휘두르기", attack: "lmb", text: "베개 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "적중 시 잃은 체력 {healPercent}% 회복"}]}]},
       {
         key: "LMB HOLD",
         name: "베개 투척",
         attack: "lmb",
         costText: "스테미나 {fullCost}",
-        text: "최대 차징 시 베개를 던짐. 적중 시 잃은 체력의 {healPercent}% 회복 ({fullDamage})"
+        text: "베개 투척", "condition": "차징 최대", "effects": [{"values": [{"type": "damage", "text": "피해 {fullDamage}"}, {"type": "heal", "text": "적중 시 잃은 체력 {healPercent}% 회복"}]}]
       },
       {
         key: "RMB",
         name: "잘 자요",
         attack: "rmb",
         healAttack: "sleepHeal",
-        text: "{sleepSeconds}초 수면(타격 시 깨어남) 후 잃은 체력의 {healPercent}% 회복"
+        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자신 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
       },
-      {key: "L-Shift", name: "깊은 잠", attack: "counter", text: "베개를 단거리에 내려쳐 적중한 적을 {sleepSeconds}초간 재움 ({damage})"}
+      {key: "L-Shift", name: "깊은 잠", attack: "counter", text: "가까운 적에게 베개 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "sleep", "text": "수면 {sleepSeconds}초"}]}]}
     ],
     attacks: {
       lmb: {
@@ -62,7 +62,7 @@
                 when: "on-hit",
                 resource: "health",
                 recipient: "source",
-                missingResourceRatio: 0.15,
+                missingResourceRatio: 0.2,
                 presentation: "none"
               }
             ]
@@ -82,7 +82,7 @@
             when: "on-hit",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.15,
+            missingResourceRatio: 0.2,
             presentation: "none"
           }
         ],
@@ -137,7 +137,7 @@
             type: "resource.restore",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.6,
+            missingResourceRatio: 0.7,
             presentation: "none"
           },
           {

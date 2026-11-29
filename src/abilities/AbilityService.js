@@ -246,7 +246,7 @@ const AbilityService=Object.freeze({
           ''
         );
       context.result.targetEntityId=String(runtime.targetEntityId||'');
-      context.result.cookingMealCount=Math.max(0,Math.floor(Number(runtime.cookingMealCount)||0));
+      context.result.cookingMealCount=Math.max(0,Number(runtime.cookingMealCount)||0);
       context.result.executionSequence=
         Number.isFinite(Number(runtime.executionSequence))
           ?Math.max(

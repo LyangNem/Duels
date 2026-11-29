@@ -17,25 +17,26 @@
     "difficulty": 4
   },
   "desc": "누군가의 상상 속 친구 캐릭터",
+  "tooltipKeywords": ["술래 표식"],
   "tooltipSkills": [
     {
       "key": "LMB",
       "name": "네가 술래!",
       "attack": "lmb",
-      "text": "적을 밀치며 피해 및 넉백, 술래 표식 {v:attacks.lmb.modules.2.amount}중첩. 최대 {markMaxStacks}중첩. 적과 일정 거리 이상 멀어질 시 표식 폭발 ({damage}/{markMinBurstDamage}~{markMaxBurstDamage})"
+      "text": "적을 밀치며 술래 표식 부여. 대상과 멀어지면 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
     },
     {
       "key": "RMB",
       "name": "나 잡아봐라!",
       "attack": "rmb",
       "costText": "초당 스테미나 {sustainDrainPerSecond}",
-      "text": "이동속도 {sustainSpeedPercent}% 증가 및 벽 통과. 사용 도중 스테미나를 소모하며 재사용 시 해제"
+      "text": "스테미나를 소모하며 벽 통과. 재입력으로 해제", "effects": [{"values": [{"type": "neutral", "text": "이동속도 +{sustainSpeedPercent}%"}]}]
     },
     {
       "key": "L-Shift",
       "name": "잡은 줄 알았지?!",
       "attack": "counter",
-      "text": "적을 강하게 밀쳐내며 피해. 적중한 적의 술래 표식 폭발 ({damage})"
+      "text": "적을 강하게 밀치며 술래 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -338,7 +339,7 @@
             "maxDuration": 0,
             "resource": "stamina",
             "activationCost": 0,
-            "drainPerSecond": 400,
+            "drainPerSecond": 300,
             "cooldownAttackId": "attack.hapupu.rmb",
             "cooldownOnStop": 500,
             "buffs": [

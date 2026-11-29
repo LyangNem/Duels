@@ -388,7 +388,7 @@ const ChargedAttackService=Object.freeze({
             StaminaService.spend(entity,spend,now);
             state.drained+=spend;
           }
-          if(spend+1e-6<request||entity.stamina<=1e-6){
+          if(spend+1e-6<request||StaminaService.nominalBudget(entity,now)<=1e-6){
             const depletionAt=
               previous+
               (rate>0?spend/rate*1000:0);

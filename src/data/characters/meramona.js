@@ -168,19 +168,19 @@
       "name": "더욱 진심으로",
       "attack": "rmb",
       "showCost": false,
-      "text": "평타 {v:attacks.lmb.modules.2.max}회 적중 시 변신 활성화"
+      "text": "평타 {v:attacks.lmb.modules.2.max}회 적중으로 변신 활성화"
     },
     {
       "key": "LMB",
       "name": "정의의 이름으로!",
       "attack": "lmb",
-      "text": "레이저 투사체 발사 ({damage})"
+      "text": "레이저 투사체 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "변신!",
       "attack": "rmb",
-      "text": "{delaySeconds}초 무적 후 다음 단계로 변신하며 주변 적에게 피해 및 넉백 ({linkedDamage})",
+      "text": "무적 상태를 거쳐 다음 단계로 변신. 변신할 때 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
       "linkedAttack": "emerge"
     },
     {
@@ -188,22 +188,22 @@
         {
           "key": "RMB I",
           "attack": "lmbStage1",
-          "text": "평타 사거리 증가"
+          "text": "평타가 더 멀리 도달"
         },
         {
           "key": "RMB II",
           "attack": "lmbStage1",
-          "text": "이동속도 증가"
+          "text": "더 빠르게 이동"
         },
         {
           "key": "RMB III",
           "attack": "lmbStage3",
-          "text": "평타 공격속도 증가"
+          "text": "평타를 더 빠르게 발사"
         },
         {
           "key": "RMB IV",
           "attack": "lmbStage4",
-          "text": "평타 탄속 즉발"
+          "text": "평타가 즉시 도달"
         }
       ]
     },
@@ -211,14 +211,14 @@
       "key": "L-Shift",
       "name": "지지않아!",
       "attack": "counter",
-      "text": "정의의 에너지 방출. 적중 여부와 관계없이 {progressDecaySeconds}초간 임시 단계 1단계 상승 ({damage})"
+      "text": "정의의 에너지 방출. 적중 여부와 관계없이 임시 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "{progressDecaySeconds}초간 1단계 상승"}]}]
     }
   ],
   "attacks": {
     "lmb": {
       "id": "attack.meramona.lmb",
       "damageRatio": 1,
-      "cost": 300,
+      "cost": 250,
       "cd": 350,
       "range": 550,
       "modules": [
@@ -273,7 +273,7 @@
     "lmbStage1": {
       "id": "attack.meramona.lmb-stage1",
       "damageRatio": 1,
-      "cost": 300,
+      "cost": 250,
       "cd": 350,
       "range": 900,
       "modules": [
@@ -330,7 +330,7 @@
     "lmbStage3": {
       "id": "attack.meramona.lmb-stage3",
       "damageRatio": 1,
-      "cost": 300,
+      "cost": 250,
       "cd": 350,
       "range": 900,
       "modules": [
@@ -387,7 +387,7 @@
     "lmbStage4": {
       "id": "attack.meramona.lmb-stage4",
       "damageRatio": 1,
-      "cost": 300,
+      "cost": 250,
       "cd": 350,
       "range": 900,
       "modules": [

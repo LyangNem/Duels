@@ -1580,6 +1580,74 @@ const CharacterDescriptionService=Object.freeze({
     const resolvedCost=this.skillCost(character,skill,attack);
     return `스테미나 ${resolvedCost}`;
   },
+  escape(text){
+    return String(text??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  },
+  effectColor(type){
+    const buffStyle={regen:'regeneration',immunity:'statusImmunity'}[type];
+    return buffStyle?BuffStatusPresentation.styles[buffStyle]?.rgb:StatusPresentation.cc[type]?.rgb;
+  },
+  highlight(character,text){
+    const words=(character.tooltipKeywords||[]).filter(Boolean).sort((a,b)=>b.length-a.length);
+    const statuses={무력화:'neutralize',기절:'stun',속박:'bind',빙결:'freeze',감속:'slow',감전:'zap',방전:'discharge',화염:'burn',독:'poison',출혈:'bleed',수면:'sleep',침묵:'silence',부활:'revive',재생:'regen','CC 면역':'immunity'};
+    const terms=[...new Set([...words,...Object.keys(statuses)])].sort((a,b)=>b.length-a.length);
+    const escaped=terms.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+    const pattern=new RegExp(`(^|[^가-힣A-Za-z0-9])(${escaped.join('|')})(?=$|[^가-힣A-Za-z0-9]|(?:을|를|이|가|과|와|에|로|은|는|의|도|만|마다|부터|까지)(?:$|[^가-힣A-Za-z0-9]))`,'gu');
+    let output='',end=0;
+    for(const m of String(text??'').matchAll(pattern)){
+      output+=this.escape(text.slice(end,m.index)+m[1]);
+      const rgb=this.effectColor(statuses[m[2]]);
+      output+=rgb
+        ?`<span style="color:rgb(${rgb})">${this.escape(m[2])}</span>`
+        :`<span class="duels-tip-unique">${this.escape(m[2])}</span>`;
+      end=m.index+m[0].length;
+    }
+    return output+this.escape(String(text??'').slice(end));
+  },
+  completeEffectRows(character,skill,attack,rows,body){
+    if(!attack||/^(ALWAYS|MODULE|WEAPON)\b| (CRIT|BIND|DISCHARGE|FREEZE|HOLD|REVERB|SUMMONER)\b/.test(skill.key))return rows;
+    const labels={stun:'기절',bind:'속박',freeze:'빙결',slow:'감속',zap:'감전',discharge:'방전',burn:'화염',bleed:'출혈',sleep:'수면',silence:'침묵'};
+    const existing=rows.flatMap(row=>row.values||[]).map(item=>item.text);
+    const counter=skill.key==='L-Shift'
+      ?this.abilityModule(this.abilityForSkill(character,skill),'counter.execute')?.cc:null;
+    const extra=[];
+    const ordered={damage:0,neutralize:1,heal:3,regen:3,stamina:4};
+    const rank=value=>ordered[value.type]??(value.text.startsWith('무력화 넉백')?1:2);
+    const combatRows=rows.map(row=>({...row,values:[...(row.values||[])].sort((a,b)=>rank(a)-rank(b))}));
+    const has=word=>[...existing,...extra.map(item=>item.text)].some(text=>text.includes(word));
+    for(const module of [...(attack.modules||[]),counter]){
+      if(!module||module.conditions?.length||module.wallImpactStatus||module.when&&!['on-hit','after-delivery'].includes(module.when))continue;
+      if(module.type==='status.apply'&&labels[module.status]&&Number(module.duration)>0){
+        const label=labels[module.status];
+        if(has(label)||body.includes(label))continue;
+        if(module.when==='after-delivery'||module.target==='self'||module.recipient==='source')continue;
+        extra.push({type:module.status,text:`${label} ${this.seconds(module.duration)}초`});
+      }
+      if((module.type==='movement.knockback'||module.type==='movement.neutralize-knockback')&&module.target==='hit-target'&&!module.distanceMode){
+        const label=module.type==='movement.neutralize-knockback'?'무력화 넉백':'넉백';
+        if(has(label)||!(Number(module.distance)>0))continue;
+        const distance=Number(module.distance);
+        extra.push({type:module.type==='movement.neutralize-knockback'?'neutralize':'neutral',text:`${label}(${distance<=60?'약':distance<=120?'중':'강'})`});
+      }
+    }
+    if(!extra.length)return combatRows;
+    if(combatRows.length===1&&!combatRows[0].label){
+      combatRows[0].values=[...combatRows[0].values,...extra].sort((a,b)=>rank(a)-rank(b));
+    }else combatRows.push({values:extra});
+    return combatRows;
+  },
+  effectRows(character,skill,rows){
+    return rows.map(row=>{
+      const resolve=text=>this.interpolate(character,{...skill,text});
+      const tokens=(row.values||[]).map(value=>{
+        const rgb=this.effectColor(value.type);
+        const color=rgb&&/^[0-9,]+$/.test(rgb)?` style="color:rgb(${rgb})"`:'';
+        const type=['damage','heal','stamina','unique'].includes(value.type)?value.type:'neutral';
+        return `<span class="duels-tip-token duels-tip-${type}"${color}>${value.type==='unique'||rgb?this.escape(resolve(value.text)):this.highlight(character,resolve(value.text))}</span>`;
+      }).join('');
+      return tokens?`<div class="duels-tip-effects">${row.label?`<span>${this.highlight(character,resolve(row.label))}</span>`:''}${tokens}</div>`:'';
+    }).join('');
+  },
   html(character,options={}){
     if(!character)return '';
     const includeCosts=options.includeCosts!==false;
@@ -1594,55 +1662,80 @@ const CharacterDescriptionService=Object.freeze({
       :'';
     const groupedSkills=new Map();
     const basicSkills=[];
-    for(const skill of character.tooltipSkills||[]){
+    const tooltipSkills=character.tooltipSkills||[];
+    const stagesByKey=new Map();
+    const stageKey=/^(LMB|RMB) (I|II|III|IV|V)$/;
+    const parentKeys=new Set(tooltipSkills.map(skill=>skill.key));
+    const isChildStage=key=>{const match=stageKey.exec(key);return !!match&&parentKeys.has(match[1]);};
+    for(const skill of tooltipSkills){
+      for(const stage of skill.inlineStages||[skill]){
+        const match=stageKey.exec(stage.key);
+        if(!match||!parentKeys.has(match[1]))continue;
+        const stages=stagesByKey.get(match[1])||[];
+        stages.push({...stage,stageLabel:match[2]});
+        stagesByKey.set(match[1],stages);
+      }
+    }
+    for(const skill of tooltipSkills){
+      if(skill.inlineStages){
+        const remaining=skill.inlineStages.filter(stage=>!isChildStage(stage.key));
+        basicSkills.push(...remaining);
+        continue;
+      }
+      if(isChildStage(skill.key))continue;
       const key=String(skill.key||'');
       const group=String(skill.section||(key.startsWith('/')?'COMMAND':key.match(/(?:^|\s)(WEAPON|PROTECTION|SUMMONER)(?:$|\s)/)?.[1])||'');
       if(!group){basicSkills.push(skill);continue;}
       if(!groupedSkills.has(group))groupedSkills.set(group,[]);
       groupedSkills.get(group).push(skill);
     }
+    const esc=text=>this.escape(text);
+    const stageNumbers={I:1,II:2,III:3,IV:4,V:5};
+    const renderStages=key=>(stagesByKey.get(key)||[]).map(stage=>{
+      const label=stageNumbers[stage.stageLabel]+'단계';
+      const description=this.interpolate(character,stage);
+      const rows=stage.effects?.length?stage.effects.map((row,index)=>({
+        ...row,
+        label:index===0?[label,row.label].filter(Boolean).join(' — '):row.label,
+        values:index===0&&stage.condition&&stage.text
+          ?[{type:'neutral',text:stage.text},...(row.values||[])]
+          :row.values
+      })):[{label,values:[{type:'neutral',text:stage.text}]}];
+      return description||stage.effects?.length?this.effectRows(character,stage,rows):'';
+    }).join('');
     const renderSkill=skill=>{
-      if(Array.isArray(skill.inlineStages)){
-        const inline=
-          skill.inlineStages
-            .map(stage=>{
-              const stageText=this.interpolate(character,stage);
-              return `<strong class="duels-skill-key">[${stage.key}]</strong>`+
-                `${stageText?` ${stageText}`:''}`;
-            })
-            .join(' ');
-        return inline;
-      }
-
+      if(Array.isArray(skill.inlineStages))return skill.inlineStages.map(renderSkill).join('');
       const attack=character.attacks?.[skill.attack]||null;
-      if(!attack){
-        const description=
-          this.interpolateStatic(
-            character,
-            skill.text
-          ).trim();
-        if(!description)return '';
-        const skillNameText=skill.name?` ${skill.name}`:'';
-        return `<strong class="duels-skill-key">[${skill.key}]</strong>${skillNameText} — ${description}`;
+      const resolve=text=>this.interpolate(character,{...skill,text});
+      let body=String(skill.text||'');
+      let rows=Array.isArray(skill.effects)?skill.effects:[];
+      // Only lift an unambiguous trailing damage reference. Keep labels, multi-hit
+      // sequences and conditional damage together until explicitly structured.
+      const damage=attack&&!rows.length&&body.match(/\s*\((?:(탄당|타당) )?\{(damage|fullDamage|linkedDamage|minDamage|maxDamage)\}\)\s*$/);
+      if(damage){
+        rows=[{values:[{type:'damage',text:`피해 {${damage[2]}}${damage[1]==='탄당'?'/발':damage[1]==='타당'?'/타':''}`}]}];
+        body=body.slice(0,damage.index);
       }
-      const costText=
-        !includeCosts||skill.showCost===false
-          ?''
-          :` / ${
-            skill.costText
-              ?this.interpolate(
-                character,
-                {...skill,text:skill.costText}
-              )
-              :this.skillCostText(character,skill,attack)
-          }`;
-      const skillNameText=skill.name?` ${skill.name}`:'';
-      const description=this.interpolate(character,skill);
-      return `<strong class="duels-skill-key">[${skill.key}]</strong>${skillNameText}${description?` — ${description}`:''}${costText}`;
+      if(damage){
+        body=body.replace(/ 피해를 (?:줌|주기|입힘)\.?$/, '').replace(/ 피해\.?$/, '');
+      }
+      const description=resolve(body.replace(/\s*·\s*/g,'. '));
+      const costs=includeCosts&&skill.showCost!==false&&(attack||skill.costText)
+        ?skill.costText?resolve(skill.costText):this.skillCostText(character,skill,attack)
+        :'';
+      if(!skill.name&&!description&&!rows.length)return '';
+      return `<section class="duels-tip-skill"><div class="duels-tip-skill-head"><strong class="duels-skill-key">[${esc(skill.key)}]</strong>${skill.name?`<b>${esc(skill.name)}</b>`:''}</div>`+
+        (skill.condition?`<div class="duels-tip-condition">${this.highlight(character,resolve(skill.condition))}</div>`:'')+
+        (description?`<div class="duels-tip-body">${this.highlight(character,description)}</div>`:'')+
+        this.effectRows(character,skill,this.completeEffectRows(character,skill,attack,rows,body))+
+        renderStages(skill.key)+
+        (costs?`<div class="duels-tip-cost">${esc(costs)}</div>`:'')+
+        '</section>';
     };
-    const skillsHtml=basicSkills.map(renderSkill).filter(Boolean).join('<br>');
-    const extraSkillsHtml=[...groupedSkills.values()].map(skills=>
-      `<div style="margin-top:11px;">${skills.map(renderSkill).filter(Boolean).join('<br>')}</div>`
+    const grid=skills=>`<div class="duels-tip-grid">${skills.map(renderSkill).join('')}</div>`;
+    const skillsHtml=grid(basicSkills);
+    const extraSkillsHtml=[...groupedSkills.entries()].map(([group,skills])=>
+      `<section class="duels-tip-group" aria-label="${esc(group)}">${grid(skills)}</section>`
     ).join('');
 
     const summonHtml=(character.summonSpecs||[])
@@ -1652,54 +1745,44 @@ const CharacterDescriptionService=Object.freeze({
           null;
         if(!spec)return '';
 
-        const stats=(summon.stats||[])
-          .map(stat=>{
-            const key=
-              typeof stat==='string'
-                ?String(stat||'')
-                :String(stat?.key||'');
-            if(key==='MOVE SPEED'&&Number(spec.speed||0)===0)return '';
-            const value=
-              this.interpolateSummon(
-                character,
-                spec,
-                stat
-              );
-            return (
-              !key||
-              value===''
-            )
-              ?''
-              :`<strong class="duels-skill-key">[${key}]</strong> ${value}`;
-          })
-          .filter(Boolean)
-          .join('<br>');
-
-        return `<div style="margin-top:11px;">`+
-          `<strong class="duels-skill-key">[SUMMON] ${spec.name||'소환수'}</strong>`+
-          `${stats?`<br>${stats}`:''}`+
-          `</div>`;
+        const stats=[],effects=[];
+        for(const stat of summon.stats||[]){
+          const key=typeof stat==='string'?stat:String(stat?.key||'');
+          if(key==='MOVE SPEED'&&Number(spec.speed||0)===0)continue;
+          const value=this.interpolateSummon(character,spec,stat);
+          if(!key||!value)continue;
+          if(['HEALTH','MOVE SPEED'].includes(key)){
+            stats.push(`<span class="duels-tip-summon-stat"><strong class="duels-skill-key">[${esc(key)}]</strong> ${esc(value)}</span>`);
+          }else{
+            effects.push(value.replace(/\s*·\s*/g,'. ').replace(/[.\s]+$/,''));
+          }
+        }
+        return `<div class="duels-tip-summon">`+
+          `<strong class="duels-skill-key">[SUMMON] ${esc(summon.name||spec.name||'소환수')}</strong>`+
+          (stats.length?`<div class="duels-tip-summon-details">${stats.join('')}</div>`:'')+
+          (effects.length?`<div class="duels-tip-summon-effect">${this.highlight(character,effects.join('. '))}</div>`:'')+
+          '</div>';
       })
       .join('');
 
 
     const englishName=this.englishName(character);
-    const titleColor=String(character.color||'#dbe7ef');
+    const titleColor=/^#[0-9a-f]{3,8}$/i.test(character.color)?character.color:'#dbe7ef';
     const titleHtml=
       `<div style="margin:0 0 6px;color:${titleColor};font-weight:800;font-style:italic;font-synthesis:style;letter-spacing:.3px;">`+
-      `${character.name} : ${englishName}</div>`;
+      `${esc(character.name)} : ${esc(englishName)}</div>`;
 
     const baseStatsHtml=
       `<div style="margin:3px 0 5px;white-space:nowrap;">`+
       `<strong class="duels-skill-key">[HEALTH]</strong> ${character.maxHealth}`+
       `<span style="display:inline-block;width:18px;"></span>`+
-      `<strong class="duels-skill-key">[MOVE SPEED]</strong> ${character.moveLabel||character.speed}</div>`;
+      `<strong class="duels-skill-key">[MOVE SPEED]</strong> ${esc(character.moveLabel||character.speed)}</div>`;
 
-    return titleHtml+`<span class="duels-character-summary">${CharacterDataService.interpolate(character,character.desc)}</span><br>`+
+    return `<div class="duels-tip-content" style="--tip-accent:${titleColor}">`+titleHtml+`<span class="duels-character-summary">${esc(CharacterDataService.interpolate(character,character.desc))}</span><br>`+
       baseStatsHtml+
       recordHtml+
       skillsHtml+
       extraSkillsHtml+
-      summonHtml;
+      summonHtml+'</div>';
   }
 });

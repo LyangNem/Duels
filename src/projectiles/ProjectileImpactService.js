@@ -12,12 +12,13 @@ const ProjectileImpactService=Object.freeze({
   remainingFuse(projectile,now=performance.now()){
     const fuse=projectile?.behavior?.impact?.fuse;
     if(!fuse)return null;
-    const total=Math.max(0,Number(fuse.range)||0)/Math.max(.001,Number(fuse.speed)||0)*GAME_DATA.frameMs;
+    const arrivalDelay=Math.max(0,Number(fuse.arrivalDelay)||0);
+    const total=Math.max(0,Number(fuse.range)||0)/Math.max(.001,Number(fuse.speed)||0)*GAME_DATA.frameMs+arrivalDelay;
     if(Number.isFinite(projectile.impactFuseRemaining))return Math.max(0,Math.min(total,projectile.impactFuseRemaining));
-    if(Number(projectile.travel)>=Number(fuse.range)-.001)return 0;
+    if(Number(projectile.travel)>=Number(fuse.range)-.001)return arrivalDelay;
     const elapsed=Number.isFinite(projectile.createdAt)?Math.max(0,now-projectile.createdAt):
       Math.max(0,Number(projectile.travel)||0)/Math.max(.001,Number(fuse.speed)||0)*GAME_DATA.frameMs;
-    return Math.max(0,total-elapsed);
+    return Math.max(arrivalDelay,total-elapsed);
   },
   allowsReason(impact,reason){
     const reasons=impact?.reasons;
@@ -438,7 +439,7 @@ const ProjectileImpactService=Object.freeze({
             ...(impact.excludeHitTargets===true?{excludedTargetIds}: {})}:
           module.type==='pattern.scatter'&&spread>0?{...module,angles:[-Math.random()*spread,Math.random()*spread]}:module)};
         TriggeredAttackService.execute(source,attack,angle+(Number(impact.angleOffset)||0),{
-          targetPoint:point,hitGroupSequence:impact.shareHitTargets===true?projectile.volley?.execution?.sequence:null
+          targetPoint:point,originAttack:projectile.attack,hitGroupSequence:impact.shareHitTargets===true?projectile.volley?.execution?.sequence:null
         });
         resolved=true;continue;
       }
@@ -453,6 +454,7 @@ const ProjectileImpactService=Object.freeze({
           attack,
           angle
         );
+      execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
       execution.projectileImpactReason=String(reason||'impact');
       execution.projectileImpactPoint={...point};

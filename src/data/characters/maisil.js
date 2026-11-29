@@ -21,7 +21,7 @@
       "key": "LMB",
       "name": "가위질",
       "attack": "lmb",
-      "text": "가위로 잘라 피해 ({damage})"
+      "text": "가위로 베기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB CRIT",
@@ -29,19 +29,19 @@
       "attack": "lmb",
       "linkedAttack": "lmbCritical",
       "showCost": false,
-      "text": "중앙에 적중 시 추가 피해 ({combinedDamage})"
+      "text": "가위 중앙으로 베기", "condition": "중앙 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {combinedDamage}"}]}]
     },
     {
       "key": "RMB",
       "name": "가위 찌르기",
       "attack": "rmb",
-      "text": "가위로 찌르기. 적 소폭 끌어당김 ({damage})"
+      "text": "가위로 찌르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "약하게 끌어당김"}]}]
     },
     {
       "key": "L-Shift",
       "name": "가위 던지기",
       "attack": "counter",
-      "text": "커다란 가위를 던져 최대 사거리 도달 후 귀환 ({damage})"
+      "text": "커다란 가위 투척. 최대 사거리에서 귀환", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "worldEffectModules": [

@@ -8,7 +8,7 @@ setClock(2500);run('ChargedAttackService.update(Training.player,2500)');assert.e
 run("PointerHoldInputService.release('rmb')");assert.equal(run('Training.player.stamina'),1350,'release must not charge twice');
 assert.equal(run("GAME_DATA.characters.gereta.tooltipSkills.filter(s=>s.key==='RMB').length"),0);
 assert.equal(run("GAME_DATA.characters.gereta.tooltipSkills.filter(s=>s.key==='RMB HOLD').length"),1);
-assert.equal(run('GAME_DATA.characters.airi.attacks.rmb.cost'),500);
+assert.equal(run('GAME_DATA.characters.airi.attacks.rmb.cost'),400);
 assert.equal(run('GAME_DATA.characters.airi.attacks.rmb.modules[3].duration'),1000);
 assert.equal(run('GAME_DATA.characters.airi.baseDamage*GAME_DATA.characters.airi.attacks.lmb.damageRatio'),150);
 console.log('PASS399 ranges, real incremental charge 200/425/650 with no release double cost, hold-only description and Airi values');

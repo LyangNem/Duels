@@ -7,7 +7,7 @@ function value(code){return run(code)}
 start('peluna');run('Training.dummy.x=1500;AttackService.execute(Training.player,Training.player.character.attacks.counter,0)');assert.equal(value("ProgressStateService.state(Training.player,'peluna-forge-time').value"),9000);
 run("ProgressStateService.apply(Training.player,{stateKey:'peluna-forge-time',operation:'reset'});AttackService.execute(Training.player,Training.player.character.attacks.counterStage3,0)");assert.equal(value("ProgressStateService.state(Training.player,'peluna-forge-time').value"),9000);
 console.log('PASS Peluna missed counter and enhanced counter both grant stage3');
-for(const [id,key,cost,damage] of [['meramona','lmb',300,150],['meramona','lmbStage1',300,150],['meramona','lmbStage3',300,150],['meramona','rmb',0,0],['hab','rmb',500,150],['cyien','lmbSecond',0,100],['yui','lmb',250,300],['latis','lmb',200,200],['shello','rmb',200,0]]){
+for(const [id,key,cost,damage] of [['meramona','lmb',250,150],['meramona','lmbStage1',250,150],['meramona','lmbStage3',250,150],['meramona','rmb',0,0],['hab','rmb',500,150],['cyien','lmbSecond',0,100],['yui','lmb',250,300],['latis','lmb',200,200],['shello','rmb',200,0]]){
  assert.equal(value(`GAME_DATA.characters.${id}.attacks.${key}.cost`),cost);
  assert.equal(value(`GAME_DATA.characters.${id}.attacks.${key}.damageRatio*GAME_DATA.characters.${id}.baseDamage`),damage);
 }
@@ -34,13 +34,11 @@ start('cyien');run("var c=Training.player,a=c.character.attacks.lmbBack;AttackMo
 console.log('PASS Quri each stage +20%, Clea90/70/50/30, Cyien third hit4/max12');
 for(const key of ['lmb','rmb','counter'])for(const fraction of [.1,.5,1]){
  start('terdion');run(`var source=Training.player,attack=source.character.attacks.${key},delivery=AttackModuleService.projectile(attack),behavior=ProjectileModuleService.config(attack);var bomb=ProjectileService.spawn({source,attack,projectile:delivery,behavior,x:1000,y:500,angle:0});var fuse=behavior.impact.fuse;var total=fuse.range/fuse.speed*GAME_DATA.frameMs;bomb.travel=fuse.range*${fraction};`);
- const total=value('total');tick(total*fraction);const remaining=value('ProjectileImpactService.remainingFuse(bomb)');assert.ok(Math.abs(remaining-total*(1-fraction))<1e-6);
+ const total=value('total');tick(total*fraction);const remaining=value('ProjectileImpactService.remainingFuse(bomb)');assert.ok(Math.abs(remaining-(total*(1-fraction)+500))<1e-6);
  run("ProjectileImpactService.resolve(bomb,'wall')");
- if(fraction===1){assert.ok(value('Training.dummy.health')<10000);assert.equal(value('TargetPointProjectileService.beginLinger(bomb,performance.now(),\'wall\')'),false);if(key==='counter')assert.equal(value('Training.dummy.health'),9550)}
- else{
-  run("TargetPointProjectileService.beginLinger(bomb,performance.now(),'wall')");const landedHealth=value('Training.dummy.health');assert.ok(Math.abs(value('bomb.stationaryArrival.endsAt')-(now+remaining))<1e-6);
-  tick(remaining-.01);assert.equal(value('Training.dummy.health'),landedHealth);tick(.02);assert.ok(value('Training.dummy.health')<landedHealth);
- }
+ run("TargetPointProjectileService.beginLinger(bomb,performance.now(),'wall')");const landedHealth=value('Training.dummy.health');assert.ok(Math.abs(value('bomb.stationaryArrival.endsAt')-(now+remaining))<1e-6);
+ tick(remaining-.01);assert.equal(value('Training.dummy.health'),landedHealth);tick(.02);assert.ok(value('Training.dummy.health')<landedHealth);
+ if(fraction===1&&key==='counter')assert.equal(value('Training.dummy.health'),9550);
 }
 console.log('PASS all3 Terdion attacks: short/half/max flight fuse, matching linger and actual explosion');
 start('terdion');run("var source=Training.player,attack=source.character.attacks.lmb,bomb=ProjectileService.spawn({source,attack,projectile:AttackModuleService.projectile(attack),behavior:ProjectileModuleService.config(attack),x:1000,y:500,angle:0});ProjectileImpactService.resolve(bomb,'wall');ProjectileService.discard(bomb)");const cancelledHealth=value('Training.dummy.health');tick(1000);assert.equal(value('Training.dummy.health'),cancelledHealth);console.log('PASS removed bomb cancels remaining fuse explosion');

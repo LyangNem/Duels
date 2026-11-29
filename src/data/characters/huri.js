@@ -40,30 +40,31 @@
       ]
     }
   ],
+  "tooltipKeywords": ["피식자", "포식자"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "포식자",
       "showCost": false,
-      "text": "주변의 자신보다 체력 비율이 낮은 적을 피식자로 지정. 벽 없이 연결되면 스테미나 소모량 50% 감소 및 적중 시 최대 체력의 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복. 효과 종료 후 2초간 유지"
+      "text": "주변에서 자신보다 체력 비율이 낮은 적을 피식자로 지정. 피식자와 사이에 벽이 없으면 효과 활성화. 조건이 끊겨도 2초간 유지", "effects": [{"values": [{"type": "stamina", "text": "스테미나 소모 50% 감소"}, {"type": "heal", "text": "적중 시 최대 체력 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"}]}]
     },
     {
       "key": "LMB",
       "name": "울프 클로",
       "attack": "lmb",
-      "text": "짧은 거리를 할퀴어 피해 ({damage})"
+      "text": "짧은 거리 할퀴기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "아드레날린 포션",
       "attack": "rmb",
-      "text": "2초간 모든 적을 상대로 포식자 활성화"
+      "text": "모든 적을 상대로 포식자 활성화", "effects": [{"values": [{"type": "neutral", "text": "지속 2초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "단독 사냥",
       "attack": "counter",
-      "text": "빠르게 돌진해 기절. 적중 시 정지하며 5회 범위 공격. 마지막에 강한 넉백 (타당 {linkedDamage})",
+      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutral", "text": "마지막 타격 넉백(강)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자신 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
       "linkedAttack": "huntSector"
     }
   ],
@@ -367,7 +368,7 @@
     },
     "huntSector": {
       "id": "attack.huri.huntSector",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.5,
       "cost": 0,
       "cd": 0,
       "range": 150,
@@ -433,7 +434,7 @@
     },
     "huntLine": {
       "id": "attack.huri.huntLine",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.5,
       "cost": 0,
       "cd": 0,
       "range": 200,
@@ -475,7 +476,7 @@
     },
     "huntReverse": {
       "id": "attack.huri.huntReverse",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.5,
       "cost": 0,
       "cd": 0,
       "range": 150,
@@ -541,7 +542,7 @@
     },
     "huntCircle": {
       "id": "attack.huri.huntCircle",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.5,
       "cost": 0,
       "cd": 0,
       "range": 180,
@@ -582,7 +583,7 @@
     },
     "huntFinish": {
       "id": "attack.huri.huntFinish",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.5,
       "cost": 0,
       "cd": 0,
       "range": 300,

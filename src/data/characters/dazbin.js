@@ -22,19 +22,19 @@
       "key": "LMB",
       "name": "물의 정령",
       "attack": "lmb",
-      "text": "물의 정령이 가장 가까운 적을 향해 유도 ({damage})"
+      "text": "가장 가까운 적을 추적하는 물의 정령 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "파동 구체",
       "attack": "rmb",
-      "text": "벽과 적을 관통하는 파동 구체. 범위 내 적에게 {fieldIntervalSeconds}초마다 피해 및 감속 ({damage})"
+      "text": "벽과 적을 관통하는 파동 구체 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{fieldIntervalSeconds}초"}, {"type": "slow", "text": "파동에 닿아 있는 동안 감속"}]}]
     },
     {
       "key": "L-Shift",
       "name": "강한 파도",
       "attack": "counter",
-      "text": "벽과 적을 관통하는 거대한 파도. 적에게 피해, 경로의 모든 투사체 제거 ({damage})"
+      "text": "벽과 적을 관통하는 거대한 파도. 경로의 투사체 제거", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

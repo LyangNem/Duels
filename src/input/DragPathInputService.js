@@ -86,6 +86,8 @@ const DragPathInputService=Object.freeze({
           }
         ];
 
+    const attack=context.attack||{tags:module.costAttackTags||['스킬'],modules:[]};
+    const costScale=AugmentService.attackCostMultiplier(source,attack,now);
     const state={
       kind:this.KIND,
       stateKey,
@@ -119,9 +121,9 @@ const DragPathInputService=Object.freeze({
       previewStartPoint:module.previewStartPoint?{...module.previewStartPoint}:null,
       previewEndPoint:module.previewEndPoint?{...module.previewEndPoint}:null,
       cost:{
-        min:Math.max(0,Number(module.cost?.min)||0),
-        max:Math.max(0,Number(module.cost?.max)||0),
-        perDistance:Math.max(0,Number(module.cost?.perDistance)||0)
+        min:Math.max(0,Number(module.cost?.min)||0)*costScale,
+        max:Math.max(0,Number(module.cost?.max)||0)*costScale,
+        perDistance:Math.max(0,Number(module.cost?.perDistance)||0)*costScale
       },
       path,
       screenPath:[{x:screen.x,y:screen.y}],
@@ -264,7 +266,7 @@ const DragPathInputService=Object.freeze({
     }
     state.spent+=value;
     ResourceValueService.normalizeStamina(source);
-    if(Math.max(0,Number(source?.stamina)||0)<=.001){
+    if(StaminaService.nominalBudget(source,now)<=.001){
       state.frozen=true;
     }
     return true;
@@ -280,7 +282,7 @@ const DragPathInputService=Object.freeze({
     if(desired<=0)return requested;
 
     ResourceValueService.normalizeStamina(source);
-    const available=Math.max(0,Number(source?.stamina)||0);
+    const available=StaminaService.nominalBudget(source,now);
     if(available>=desired){
       if(!this.spend(source,state,desired,now))return 0;
       return requested;
@@ -506,7 +508,7 @@ const DragPathInputService=Object.freeze({
       // 외부 회복/디버그 등으로 스테미나가 다시 생기면 같은 드래그 상태에서 즉시 이어 그린다.
       if(state.frozen){
         ResourceValueService.normalizeStamina(source);
-        if(Math.max(0,Number(source.stamina)||0)<=0)continue;
+        if(StaminaService.nominalBudget(source,now)<=.001)continue;
         state.frozen=false;
         state.lastSampleAt=now-state.sampleInterval;
       }
@@ -871,7 +873,7 @@ const DragPathInputService=Object.freeze({
       const suspended=!!(state.suspendedBy&&this.state(entity,state.suspendedBy));
       const staminaEmpty=
         state.mode!=='rewind'&&
-        Math.max(0,Number(entity?.stamina)||0)<=.001&&
+        StaminaService.nominalBudget(entity,now)<=.001&&
         (state.cost?.perDistance>0||state.cost?.min>0||state.cost?.max>0);
       const atDistanceCap=
         state.mode!=='rewind'&&

@@ -18,27 +18,27 @@
       }
     ],
     tooltipSkills: [
-      {key: "LMB", name: "소드오프", attack: "lmb", text: "소드오프 {pellets}발 발사 (탄당 {damage})"},
+      {key: "LMB", name: "소드오프", attack: "lmb", text: "소드오프 산탄 {pellets}발 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]},
       {
         key: "RMB",
         name: "덫",
         attack: "rmb",
         linkedAttack: "trapTrigger",
-        text: "사거리 내 지정 지점에 최대 {maxInstances}개의 덫 설치. 적이 밟을 시 즉시 피해 및 {linkedStunSeconds}초 기절 ({linkedDamage})"
+        text: "지정 지점에 덫 설치. 적이 밟으면 즉시 발동", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "최대 {maxInstances}개"}, {"type": "stun", "text": "기절 {linkedStunSeconds}초"}]}]
       },
       {
         key: "RMB RECALL",
         name: "회수",
         attack: "rmbRecall",
         referenceAttack: "rmb",
-        text: "지정 지점의 덫 제거 후 설치 비용의 {restoreCostPercent}% 스테미나 회복"
+        text: "지정 지점의 덫 회수", "effects": [{"values": [{"type": "stamina", "text": "설치 비용의 {restoreCostPercent}% 스테미나 회복"}]}]
       },
       {
         key: "L-Shift",
         name: "추가 덫",
         attack: "counter",
         linkedAttack: "trapTrigger",
-        text: "전방으로 덫 투척. 미적중 시 착탄 지점에 덫 설치 ({damage})"
+        text: "덫 투척. 빗나가면 착탄 지점에 덫 설치", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
       }
     ],
     attacks: {

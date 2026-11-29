@@ -103,7 +103,10 @@ const DamagePipeline=Object.freeze({
         impact,
         now
       };
-      if(contact.confirmContact)NetworkHitAuthorityService.notify(contact);
+      if(contact.confirmContact){
+        AugmentService.onDamageApplied(contact);
+        NetworkHitAuthorityService.notify(contact);
+      }
       return contact;
     }
 

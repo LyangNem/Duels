@@ -208,7 +208,7 @@ test('티냐 반격 현재 템플릿/마우스 미리보기·빈 템플릿 금�
   assert.deepEqual(geometry(drawn),geometry(actual));assert.equal(actual.length,2);assert.equal(actual[0].x,point.x-45);assert.equal((Math.min(...actual.map(c=>c.x-c.r))+Math.max(...actual.map(c=>c.x+c.r)))/2,point.x);assert.equal(state.pendingManifest,pending);
  }
  state.circles=[];assert.equal(service.resolveModuleCircles(e,module,{}).length,0);
- assert.ok(ch.tooltipSkills.find(x=>x.key==='L-Shift').text.includes('그린 마법진 전체 발동'));
+ assert.match(ch.tooltipSkills.find(x=>x.key==='L-Shift').text,/중심.*조준 지점.*전체 발동/);
  assert.equal(service.resolveModuleCircles(e,{source:'pending'},{}).length,1);assert.equal(state.pendingManifest,null);
 });
 

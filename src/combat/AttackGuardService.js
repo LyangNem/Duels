@@ -274,6 +274,15 @@ const AttackGuardService=Object.freeze({
           !this.containsPoint(guard,Number(target.x)||0,Number(target.y)||0,Number(target.radius)||0))continue;
       }
       if(!this.hostile(guard,attackSource))continue;
+      // A directional guard cannot reach through blocking world geometry.
+      // For travelling bullets use their contact point, not a distant shooter.
+      const incomingPoint=String(context.impact?.type||'')==='projectile'
+        ?context.impact?.point||this.incomingPoint(context)
+        :this.incomingPoint(context);
+      if(guard.module.wallPolicy==='block'&&incomingPoint&&WorldGeometryService.segmentBlocked(
+        Number(guard.source.x)||0,Number(guard.source.y)||0,
+        Number(incomingPoint.x)||0,Number(incomingPoint.y)||0,0
+      ))continue;
 
       if(this.isHitscan(context)){
         // 히트스캔 방어는 공격자/공격 중심의 거리나 위치를 전혀 보지 않는다.

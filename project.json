@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0-character.403",
+  "version": "3.0.0-character.426",
   "source": "3.1717 (65).html",
   "original_script_sha256": "6fd12004e89d39fffe6a916d711147f63a7039b1a1cc995f7cc8532751f0ed8e",
   "load_order": [
@@ -351,9 +351,7 @@
     "src/abilities/CookingService.js",
     "src/core/initialization-336.js",
     "src/core/initialization-337.js",
-    "src/core/initialization-338.js",
     "src/core/initialization-339.js",
-    "src/core/initialization-340.js",
     "src/core/StackMarkService.js",
     "src/combat/StealthModeService.js",
     "src/render/ConditionalTargetLinkPresentationService.js",
@@ -771,406 +769,406 @@
     },
     {
       "path": "src/data/characters/shubi.js",
-      "role": "슈비 전자샷건·평타 짧은반동/스킬반격 완전회전 별도모드",
+      "role": "슈비 전자샷건·평타 짧은반동/스킬반격 완전회전 별도모드 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "shubi"
       ]
     },
     {
       "path": "src/data/characters/ruvu.js",
-      "role": "루뷰 망치/고정못·망치실제공격 반시계회전·투척숨김",
+      "role": "루뷰 망치/고정못·망치실제공격 반시계회전·투척숨김 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "ruvu"
       ]
     },
     {
       "path": "src/data/characters/miaruky.js",
-      "role": "미아루키 순수설정·반격200·설치 넉백 제거/아군200힐 보존 · 평타 비용150·근거리150/원거리100",
+      "role": "미아루키 순수설정·반격200·설치 넉백 제거/아군200힐 보존 · 평타 비용150·근거리150/원거리100 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "miaruky"
       ]
     },
     {
       "path": "src/data/characters/mainmad.js",
-      "role": "mainmad 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. 분할 전 원본의 이동 선 미표시를 presentation:false로 보존. · 342: LMB 홀드반복 기본값 복구",
+      "role": "mainmad 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. 분할 전 원본의 이동 선 미표시를 presentation:false로 보존. · 342: LMB 홀드반복 기본값 복구 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시 / 이동 중 회피 시간 표기 생략",
       "symbols": [
         "mainmad"
       ]
     },
     {
       "path": "src/data/characters/mehugu.js",
-      "role": "mehugu 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구",
+      "role": "mehugu 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "mehugu"
       ]
     },
     {
       "path": "src/data/characters/lian.js",
-      "role": "리안 방패 불투명/공격방향·회피연계평타 시계회전",
+      "role": "리안 방패 불투명/공격방향·회피연계평타 시계회전 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "lian"
       ]
     },
     {
       "path": "src/data/characters/tau.js",
-      "role": "타우 평타·스파크·스킬 적중이동/경계이동 선언·원격 예측 접촉소비 금지",
+      "role": "타우 평타·스파크·스킬 적중이동/경계이동 선언·원격 예측 접촉소비 금지 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "tau"
       ]
     },
     {
       "path": "src/data/characters/veleu.js",
-      "role": "베르 순수데이터·248 강화 바주카 기절 중심범위54의 선명한450ms표시·실제전투수치 유지",
+      "role": "베르 순수데이터·248 강화 바주카 기절 중심범위54의 선명한450ms표시·실제전투수치 유지 / 행동·조건·효과 분리 설명",
       "symbols": [
         "veleu"
       ]
     },
     {
       "path": "src/data/characters/elin.js",
-      "role": "엘린 순수데이터·평타 탄속22.5(25%증가)·유령/치유 공용모듈",
+      "role": "엘린 순수데이터·평타 탄속22.5(25%증가)·유령/치유 공용모듈 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "elin"
       ]
     },
     {
       "path": "src/data/characters/nsonya.js",
-      "role": "엔소냐 공식 캐릭터의 능력치·공격·Trigger·버프·설명 데이터. 평타 설명은 가까운 적 넉백과 공통 피해 보간을 포함. 실행 서비스는 포함하지 않는다.",
+      "role": "엔소냐 공식 캐릭터의 능력치·공격·Trigger·버프·설명 데이터. 평타 설명은 가까운 적 넉백과 공통 피해 보간을 포함. 실행 서비스는 포함하지 않는다. / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "nsonya"
       ]
     },
     {
       "path": "src/data/characters/maisil.js",
-      "role": "메이실 가위절삭·반격귀환 공용무력화넉백; .324 난이도1 · 체력1200; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "메이실 가위절삭·반격귀환 공용무력화넉백; .324 난이도1 · 체력1200; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명",
       "symbols": [
         "maisil"
       ]
     },
     {
       "path": "src/data/characters/erapabi.js",
-      "role": "에라 파비 순수 캐릭터 데이터·평타40/레이저틱120/반격240; .371 반격 앞뒤 delivery 벽 차단",
+      "role": "에라 파비 순수 캐릭터 데이터·평타40/레이저틱120/반격240; .371 반격 앞뒤 delivery 벽 차단 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "erapabi"
       ]
     },
     {
       "path": "src/data/characters/reika.js",
-      "role": "레이카 가호/검격/투척강하/반격 공식 데이터; 상승/강하 이동 수명 회피무적",
+      "role": "레이카 가호/검격/투척강하/반격 공식 데이터; 상승/강하 이동 수명 회피무적 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "reika"
       ]
     },
     {
       "path": "src/data/characters/shairaz.js",
-      "role": "shairaz 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.",
+      "role": "shairaz 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. / 행동·조건·효과 분리 설명",
       "symbols": [
         "shairaz"
       ]
     },
     {
       "path": "src/data/characters/phase.js",
-      "role": "페이즈 순수 데이터: 저체력 강화 설명 ALWAYS 분리·기존 격투/점프/반격 모듈 유지",
+      "role": "페이즈 순수 데이터: 저체력 강화 설명 ALWAYS 분리·기존 격투/점프/반격 모듈 유지 / 행동·조건·효과 분리 설명 / .423 호버 문구·효과·비용 검수 / 이동 중 회피 시간 표기 생략",
       "symbols": [
         "phase"
       ]
     },
     {
       "path": "src/data/characters/kan.js",
-      "role": "kan 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.·성장 진행도 분류 rangeBasis initial 명시",
+      "role": "kan 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.·성장 진행도 분류 rangeBasis initial 명시 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "kan"
       ]
     },
     {
       "path": "src/data/characters/cherity.js",
-      "role": "체리티 순수 캐릭터 데이터: 무제한 평타·단계차징/벽관통·팀색조준선300ms잔광·연막·무기이미지 · 342: LMB 홀드반복 기본값 복구",
+      "role": "체리티 순수 캐릭터 데이터: 무제한 평타·단계차징/벽관통·팀색조준선300ms잔광·연막·무기이미지 · 342: LMB 홀드반복 기본값 복구 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "cherity"
       ]
     },
     {
       "path": "src/data/characters/konyeong.js",
-      "role": "코녕 꼬치무기·스킬선딜장식링제거/실제타격모션",
+      "role": "코녕 꼬치무기·스킬선딜장식링제거/실제타격모션 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "konyeong"
       ]
     },
     {
       "path": "src/data/characters/herjang.js",
-      "role": "herjang 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. 분할 전 원본의 이동 선 미표시를 presentation:false로 보존.·RMB SUMMONER 명령 표기 .365 본체 평타/대포 자동평타/명령점사 탄속20% 증가 및 점사 슬로우 제거.",
+      "role": "herjang 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. 분할 전 원본의 이동 선 미표시를 presentation:false로 보존.·RMB SUMMONER 명령 표기 .365 본체 평타/대포 자동평타/명령점사 탄속20% 증가 및 점사 슬로우 제거. / 행동·조건·효과 분리 설명 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "herjang"
       ]
     },
     {
       "path": "src/data/characters/hatsuhats.js",
-      "role": "하츠하츠 드래그 전투 데이터·붓 이미지·실제 평타/반격/스킬 시계회전·기본 이동선 제외 · 342: LMB 홀드반복 기본값 복구",
+      "role": "하츠하츠 드래그 전투 데이터·붓 이미지·실제 평타/반격/스킬 시계회전·기본 이동선 제외 · 342: LMB 홀드반복 기본값 복구 / 행동·조건·효과 분리 설명",
       "symbols": [
         "hatsuhats"
       ]
     },
     {
       "path": "src/data/characters/prill.js",
-      "role": "프릴 순수 캐릭터 데이터·스킬 청소구역/반격 자신·아군 피해 증가35%·공용 모듈 조합",
+      "role": "프릴 순수 캐릭터 데이터·스킬 청소구역/반격 자신·아군 피해 증가35%·공용 모듈 조합 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "prill"
       ]
     },
     {
       "path": "src/data/characters/dazbin.js",
-      "role": "dazbin 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 .364 평타 크기25/스테미나250·스킬 범위반경216(20% 증가). 스킬 비용500.",
+      "role": "dazbin 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 .364 평타 크기25/스테미나250·스킬 범위반경216(20% 증가). 스킬 비용500. / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "dazbin"
       ]
     },
     {
       "path": "src/data/characters/yui.js",
-      "role": "유이 직선단검·평타반격 반시계/스킬 역행 시계회전; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "유이 직선단검·평타반격 반시계/스킬 역행 시계회전; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명",
       "symbols": [
         "yui"
       ]
     },
     {
       "path": "src/data/characters/peluna.js",
-      "role": "펠루나 교차쌍망치·소형망치/반대회전/단계색; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "펠루나 교차쌍망치·소형망치/반대회전/단계색; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "peluna"
       ]
     },
     {
       "path": "src/data/characters/sherina.js",
-      "role": "셰리나 음파잔향·반격잔향틱 무력화넉백 · 잔향 중심선 수직 넉백 · 반격 직격/잔향 피해 평타 통일 · 342: LMB 홀드반복 기본값 복구",
+      "role": "셰리나409 샤베트식 진행직선 평타/3방향반격·벽관통·독립잔향·차징/더블링 유지 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "sherina"
       ]
     },
     {
       "path": "src/data/characters/sya.js",
-      "role": "스야 순수모듈·은신/빙결·좌우반전낫/시계회전·실제전달모션; .350 은신 벽통과 설명제거·초당150/최초0·본인 감지범위 점선원·반격250; .351 기본파랑/칸수게이지 #2424c2로 소폭 밝게 조정; .353 실제 은신 남은시간 본인 공용 호게이지",
+      "role": "스야 순수모듈·은신/빙결·좌우반전낫/시계회전·실제전달모션; .350 은신 벽통과 설명제거·초당150/최초0·본인 감지범위 점선원·반격250; .351 기본파랑/칸수게이지 #2424c2로 소폭 밝게 조정; .353 실제 은신 남은시간 본인 공용 호게이지 / 행동·조건·효과 분리 설명 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "sya"
       ]
     },
     {
       "path": "src/data/characters/runef.js",
-      "role": "루네프 순수4원소/연계모듈·책마법색/페이드·낙뢰3전달 everyDelivery 색 재반응·260 빙결부채꼴 range245.7(+30%)/피해50·264 현재빙결범위245.7→171.99(-30%)/피해50 유지·265 사용자정정: 증가전 range189 복구/피해50",
+      "role": "루네프 순수4원소/연계모듈·책마법색/페이드·낙뢰3전달 everyDelivery 색 재반응·260 빙결부채꼴 range245.7(+30%)/피해50·264 현재빙결범위245.7→171.99(-30%)/피해50 유지·265 사용자정정: 증가전 range189 복구/피해50 / 행동·조건·효과 분리 설명",
       "symbols": [
         "runef"
       ]
     },
     {
       "path": "src/data/characters/roon.js",
-      "role": "로온 순수데이터·스킬 성공적중 조건부 이동/빙수지대 설치",
+      "role": "로온 순수데이터·스킬 성공적중 조건부 이동/빙수지대 설치 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "roon"
       ]
     },
     {
       "path": "src/data/characters/intu.js",
-      "role": "인투 순수 모듈 데이터·권총420ms 반동/복원 및 다른총회전·재장전반투명·변환탄누적/오른쪽표시 ·139 무기 기본위치 중앙 정렬 · 반격 저격탄 공유 쿨다운600ms",
+      "role": "인투 순수 모듈 데이터·권총420ms 반동/복원 및 다른총회전·재장전반투명·변환탄누적/오른쪽표시 ·139 무기 기본위치 중앙 정렬 · 반격 저격탄 공유 쿨다운600ms;410 반격저격탄 반경을 sniper 참조로 통일 / 행동·조건·효과 분리 설명",
       "symbols": [
         "intu"
       ]
     },
     {
       "path": "src/data/characters/meramona.js",
-      "role": "메라모나 전투/성장마법봉2.0 확대·빈 스킬모듈 슬롯 제거 · 변신 비용600; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "메라모나 전투/성장마법봉2.0 확대·빈 스킬모듈 슬롯 제거 · 변신 비용600; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "meramona"
       ]
     },
     {
       "path": "src/data/characters/tadta.js",
-      "role": "타다타 데이터·스킬 투척440/스테미나500·장판180 유지",
+      "role": "타다타 데이터·스킬 투척440/스테미나500·장판180 유지 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "tadta"
       ]
     },
     {
       "path": "src/data/characters/nanamnang.js",
-      "role": "nanamnang 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구",
+      "role": "nanamnang 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구 / 행동·조건·효과 분리 설명",
       "symbols": [
         "nanamnang"
       ]
     },
     {
       "path": "src/data/characters/raise.js",
-      "role": "raise 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구; .361 LMB repeatWhileHeld:false로 평타 홀드 반복 제외",
+      "role": "raise 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구; .361 LMB repeatWhileHeld:false로 평타 홀드 반복 제외 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "raise"
       ]
     },
     {
       "path": "src/data/characters/levina.js",
-      "role": "레비나 순수 데이터·반격 출발/도착 실제 벽 차단 polygon 연출·자동영역중복 대체 · 342: LMB 홀드반복 기본값 복구",
+      "role": "레비나 순수 데이터·반격 출발/도착 실제 벽 차단 polygon 연출·자동영역중복 대체 · 342: LMB 홀드반복 기본값 복구 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "levina"
       ]
     },
     {
       "path": "src/data/characters/ki.js",
-      "role": "ki 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.·예고 field reactiveEquipmentEntry:false 지정; .331 3타 적중 기존20%회복 코인효과 추가 · 342: LMB 홀드반복 기본값 복구; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "ki 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.·예고 field reactiveEquipmentEntry:false 지정; .331 3타 적중 기존20%회복 코인효과 추가 · 342: LMB 홀드반복 기본값 복구; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "ki"
       ]
     },
     {
       "path": "src/data/characters/sor.js",
-      "role": "sor 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.",
+      "role": "sor 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "sor"
       ]
     },
     {
       "path": "src/data/characters/jerry.js",
-      "role": "jerry 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.",
+      "role": "jerry 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. / 행동·조건·효과 분리 설명",
       "symbols": [
         "jerry"
       ]
     },
     {
       "path": "src/data/characters/ruli.js",
-      "role": "룰리 기존 거리조절/전투·말린 눈금띠 줄자 이미지 및 클릭/홀드 공용흔들림",
+      "role": "룰리 기존 거리조절/전투·말린 눈금띠 줄자 이미지 및 클릭/홀드 공용흔들림 / 행동·조건·효과 분리 설명 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "ruli"
       ]
     },
     {
       "path": "src/data/characters/lete.js",
-      "role": "레테 순수 데이터: 평타 비용350, 자원 보유 대상 유도와 우편함 모듈 조합·RMB SUMMONER 명령 표기",
+      "role": "레테 순수 데이터: 평타 비용350, 자원 보유 대상 유도와 우편함 모듈 조합·RMB SUMMONER 명령 표기 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "lete"
       ]
     },
     {
       "path": "src/data/characters/clea.js",
-      "role": "클레아 달그림자유지·소환수/봇 on-hit 표시창 갱신제외·게이지충전 유지; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "클레아 달그림자유지·소환수/봇 on-hit 표시창 갱신제외·게이지충전 유지; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "clea"
       ]
     },
     {
       "path": "src/data/characters/shello.js",
-      "role": "shello 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "shello 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명",
       "symbols": [
         "shello"
       ]
     },
     {
       "path": "src/data/characters/tinya.js",
-      "role": "티냐 순수설정·일반5별 난이도5·마법진 유지 · 342: LMB 홀드반복 기본값 복구",
+      "role": "티냐 순수설정·일반5별 난이도5·마법진 유지 · 342: LMB 홀드반복 기본값 복구 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "tinya"
       ]
     },
     {
       "path": "src/data/characters/lime.js",
-      "role": "라임 착탄/지속장판틱 무력화넉백",
+      "role": "라임 착탄/지속장판틱 무력화넉백 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시 / 이동 중 회피 시간 표기 생략",
       "symbols": [
         "lime"
       ]
     },
     {
       "path": "src/data/characters/quri.js",
-      "role": "큐리 공식성장·5단계확대큐브/모션·반격폭발무력화넉백 · 342: LMB 홀드반복 기본값 복구; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "큐리 공식성장·5단계확대큐브/모션·반격폭발무력화넉백 · 342: LMB 홀드반복 기본값 복구; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "quri"
       ]
     },
     {
       "path": "src/data/characters/hapupu.js",
-      "role": "하푸푸 데이터·평타넉백47.25/표식/반격; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "하푸푸 데이터·평타넉백47.25/표식/반격; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "hapupu"
       ]
     },
     {
       "path": "src/data/characters/atsuteo.js",
-      "role": "아츠테오 순수 캐릭터 데이터·회전원석 피해120·원석 채굴/보유/이동/반격 모듈 조합 · 스킬 비용300",
+      "role": "아츠테오 순수 캐릭터 데이터·회전원석 피해120·원석 채굴/보유/이동/반격 모듈 조합 · 스킬 비용300 / 행동·조건·효과 분리 설명",
       "symbols": [
         "atsuteo"
       ]
     },
     {
       "path": "src/data/characters/nare.js",
-      "role": "나레 순수공격/탑승 데이터·249 스킬비용400·평타/반격 반경15·거대비행기112 및 기존기동/모션 유지·272 RMB 과거스테1200중복조건 제거/공용 실제소모 검사 사용; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "나레 순수공격/탑승 데이터·249 스킬비용400·평타/반격 반경15·거대비행기112 및 기존기동/모션 유지·272 RMB 과거스테1200중복조건 제거/공용 실제소모 검사 사용; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명",
       "symbols": [
         "nare"
       ]
     },
     {
       "path": "src/data/characters/kines.js",
-      "role": "키네스 기존 방향마법/전투 데이터·무기 이미지 및 표시전용 모드 제거",
+      "role": "키네스 기존 방향마법/전투 데이터·무기 이미지 및 표시전용 모드 제거 / 행동·조건·효과 분리 설명",
       "symbols": [
         "kines"
       ]
     },
     {
       "path": "src/data/characters/ezrail.js",
-      "role": "ezrail 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다.",
+      "role": "ezrail 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "ezrail"
       ]
     },
     {
       "path": "src/data/characters/nyu.js",
-      "role": "nyu 순수 모듈 데이터·무기 모션 실제 전달(on-delivery) 시점 설정·면 그립/끝마개/확대 검 얇은 윤곽",
+      "role": "nyu 순수 모듈 데이터·무기 모션 실제 전달(on-delivery) 시점 설정·면 그립/끝마개/확대 검 얇은 윤곽 / 행동·조건·효과 분리 설명",
       "symbols": [
         "nyu"
       ]
     },
     {
       "path": "src/data/characters/gae.js",
-      "role": "가에 순수설정·FIX 매사용 첫회복 및 주기갱신 설명",
+      "role": "가에 순수설정·FIX 매사용 첫회복 및 주기갱신 설명 / 행동·조건·효과 분리 설명",
       "symbols": [
         "gae"
       ]
     },
     {
       "path": "src/data/characters/cyien.js",
-      "role": "사이엔 공용 단검모션/방어·방어성공650ms 밝은색+불투명 펄스/530ms 복귀 · 342: LMB 홀드반복 기본값 복구; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신; .348 절격 적중 시 최대격50% 충전 참조(현재6), 평타3타4 유지",
+      "role": "사이엔 공용 단검모션/방어·방어성공650ms 밝은색+불투명 펄스/530ms 복귀 · 342: LMB 홀드반복 기본값 복구; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신; .348 절격 적중 시 최대격50% 충전 참조(현재6), 평타3타4 유지 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "cyien"
       ]
     },
     {
       "path": "src/data/characters/kanon.js",
-      "role": "카논 회피이미지 기본표시/제자리회피잔향·실제 공격 시계회전; character.238 일반평타/제자리회피 연타 타당 스테미나 회복70 · 적중 스테미나60",
+      "role": "카논 회피이미지 기본표시/제자리회피잔향·실제 공격 시계회전; character.238 일반평타/제자리회피 연타 타당 스테미나 회복70 · 적중 스테미나60 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "kanon"
       ]
     },
     {
       "path": "src/data/characters/deltroove.js",
-      "role": "deltroove 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구",
+      "role": "deltroove 공식 캐릭터의 능력치·분류·공격·기술·지속효과·설명 원본. 실행 서비스는 포함하지 않는다. · 342: LMB 홀드반복 기본값 복구 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "deltroove"
       ]
     },
     {
       "path": "src/data/characters/xianelli.js",
-      "role": "시아넬리 투척단검·헤브형 평타 유지/스킬반격회전 시계로 반전; .324 난이도5",
+      "role": "시아넬리 투척단검·헤브형 평타 유지/스킬반격회전 시계로 반전; .324 난이도5 / 행동·조건·효과 분리 설명",
       "symbols": [
         "xianelli"
       ]
     },
     {
       "path": "src/data/characters/van.js",
-      "role": "반 순수모듈·내구도/복구·큰/작은스패너상호배타·소형scale2·실제발사회전; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "반 순수모듈·내구도/복구·큰/작은스패너상호배타·소형scale2·실제발사회전; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "van"
       ]
     },
     {
       "path": "src/data/characters/sherbet.js",
-      "role": "샤베트 순수모듈·빙결공격 피격링제외·40%평상시 눈결정/고정표본잔향·기존전투; .317 두 번째 클릭 단회 성공/실패 확정·실패 후 게이지 성공색 차단; .318 이른 두 번째 클릭 즉시 일반공격·원래예약 중복 방지 검증",
+      "role": "샤베트 순수모듈·빙결공격 피격링제외·40%평상시 눈결정/고정표본잔향·기존전투; .317 두 번째 클릭 단회 성공/실패 확정·실패 후 게이지 성공색 차단; .318 이른 두 번째 클릭 즉시 일반공격·원래예약 중복 방지 검증 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "sherbet"
       ]
     },
     {
       "path": "src/data/characters/dira.js",
-      "role": "디라 순수 캐릭터 데이터·체력1200/평타계열 투사체탄속27·스토브적중150스테미나 회복·258 평타/음식 비용100·스토브 식재료 적중 스테미나100회복",
+      "role": "디라408 프라이팬/식재료2.5배·재료20/획득2·스토브제거·직접조리500ms·RMB음식/합산10단계·스테단계20%·섭취넉백 데이터;411 재료수량/용량/소모절반·개당회복두배·반칸UI;412 재료게이지10칸(1~10)으로 수정 / 식재료·음식 구조화 설명 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "dira"
       ]
@@ -1292,7 +1290,7 @@
     },
     {
       "path": "src/data/AUGMENTS.js",
-      "role": "공유 증강의 설명·효과 데이터; 충전 반격 stock 및 최대 스테미나 -20% 공통 modifier 조합",
+      "role": "공유 증강의 설명·효과 데이터; 충전 반격 stock 및 최대 스테미나 -20% 공통 modifier 조합 / 생존 우선순위 및 적중·반사 정책",
       "symbols": [
         "AUGMENTS"
       ]
@@ -1796,7 +1794,7 @@
     },
     {
       "path": "src/core/EntityRespawnService.js",
-      "role": "공통 리스폰 상태/자원 정리·자연회복 틱 기록 초기화",
+      "role": "공통 리스폰 상태/자원 정리·자연회복 틱 기록 초기화 / 부활 시 자원 기준 증강 재계산",
       "symbols": [
         "EntityRespawnService",
         "revive"
@@ -1814,7 +1812,7 @@
     },
     {
       "path": "src/combat/HealthRegenService.js",
-      "role": "공용 자연/버프 재생·250 localOnly 선택옵션으로 복제재생 중복치유 차단",
+      "role": "공용 자연/버프 재생·250 localOnly 선택옵션으로 복제재생 중복치유 차단 / 증강 초당 회복과 자연회복 분리",
       "symbols": [
         "HealthRegenService",
         "update"
@@ -2001,7 +1999,7 @@
     },
     {
       "path": "src/combat/CCService.js",
-      "role": "공통CC적용/누적/만료·기절/빙결/무력화/수면 양의지속시간 적용즉시 공용선딜취소 .370 statusImmunity 판별 및 신규 외부 상태 차단, 부활을 보존하는 공용 정화와 잔여 강제이동 정리.; .383 CC면역 획득/갱신 정화에서 자기출처CC 보존; .384 루네트 수치/독재생XYZ/장판벽차단/고정독표시·독우선순위; 겹친 우선순위 DOT의 피해 시계 공유",
+      "role": "공통CC적용/누적/만료·기절/빙결/무력화/수면 양의지속시간 적용즉시 공용선딜취소 .370 statusImmunity 판별 및 신규 외부 상태 차단, 부활을 보존하는 공용 정화와 잔여 강제이동 정리.; .383 CC면역 획득/갱신 정화에서 자기출처CC 보존; .384 루네트 수치/독재생XYZ/장판벽차단/고정독표시·독우선순위; 겹친 우선순위 DOT의 피해 시계 공유 / 독 재적용 피해 틱 간격 유지",
       "symbols": [
         "CCService",
         "touchPresentation",
@@ -2157,7 +2155,7 @@
     },
     {
       "path": "src/combat/TriggeredAttackService.js",
-      "role": "공통 후속 공격 및 기존 duel-triggered-attack 복제·부모 적중 집합 연결",
+      "role": "공통 후속 공격 및 기존 duel-triggered-attack 복제·부모 적중 집합 연결 / 연결 공격 평타 출처·사망 반사 허용",
       "symbols": [
         "TriggeredAttackService",
         "broadcast",
@@ -2194,7 +2192,7 @@
     },
     {
       "path": "src/core/TriggerConditionService.js",
-      "role": "공용 선언조건·원인 공격 source 소유자와 자기 비교 포함; .356 target.nearest-enemy 공용 거리/대상종류/동률 판정; .378 관계별 장판 조건/전체대상 투척/루네트 등록 지원;388 delivery.hit-count-lte 범용조건",
+      "role": "공용 트리거 조건 평가·408 사용종료한 cooking.own-stove 제거",
       "symbols": [
         "TriggerConditionService",
         "resourceState",
@@ -2238,7 +2236,7 @@
     },
     {
       "path": "src/render/AugmentEffectModuleService.js",
-      "role": "월드 시각 표현·이펙트·게이지。 담당 선언/초기화: AugmentEffectModuleService.",
+      "role": "월드 시각 표현·이펙트·게이지。 담당 선언/초기화: AugmentEffectModuleService. / 평타 출처 추적 및 단일 사망 방지 발동",
       "symbols": [
         "AugmentEffectModuleService",
         "executionAggregateIds",
@@ -2268,7 +2266,7 @@
     },
     {
       "path": "src/core/AugmentService.js",
-      "role": "공용 증강/공격준비·251 formationCost 원수별 기준비용 계산 후 기존비용보정",
+      "role": "공용 증강/공격준비·251 formationCost 원수별 기준비용 계산 후 기존비용보정 / 범위·벽관통·개별 발사체 배율 및 힐링 획득 시각 확정",
       "symbols": [
         "AugmentService",
         "rebuild",
@@ -2351,7 +2349,7 @@
     },
     {
       "path": "src/combat/StaminaService.js",
-      "role": "공용 스테미나 비용·소비·사용 가능·예산·회복. 기존 가산 한도 뒤 staminaCostScale 곱 적용; .356 실제소모만 사건/라운드 누적량 집계 및 원격 누적 증가분 관찰",
+      "role": "공용 스테미나 비용·소비·사용 가능·예산·회복. 기존 가산 한도 뒤 staminaCostScale 곱 적용; .356 실제소모만 사건/라운드 누적량 집계 및 원격 누적 증가분 관찰 / 보정 비용 예산·부족분 체력 대체",
       "symbols": [
         "StaminaService",
         "notifyChanged",
@@ -2569,7 +2567,7 @@
     },
     {
       "path": "src/core/InstalledAreaFieldService.js",
-      "role": "공용 설치 영역·대상 권위 자연회복 시작 onTrigger 처리 · 장판 충격 중심에 축 각도 보존; .378 관계별 장판 조건/전체대상 투척/루네트 등록 지원",
+      "role": "공용 설치 영역·대상 권위 자연회복 시작 onTrigger 처리 · 장판 충격 중심에 축 각도 보존; .378 관계별 장판 조건/전체대상 투척/루네트 등록 지원 / 지속시간 미지정 장판 버프의 이탈·소멸 관리",
       "symbols": [
         "InstalledAreaFieldService",
         "KIND",
@@ -2690,7 +2688,7 @@
     },
     {
       "path": "src/input/DragPathInputService.js",
-      "role": "공용 드래그 경로·실시간 거리예산·놓는 마지막구간 부분소모·기존지불 경로 보존",
+      "role": "공용 드래그 경로·실시간 거리예산·놓는 마지막구간 부분소모·기존지불 경로 보존 / 드래그 증강 비용·예산 연결",
       "symbols": [
         "DragPathInputService",
         "KIND",
@@ -3367,7 +3365,7 @@
     },
     {
       "path": "src/network/OnlineDuelService.js",
-      "role": "온라인 매치/전투·저회원인 sourcePid/attackId 동기화/관찰; .347 착탄 남은 도화선 확정 전달/복원 및0ms 잔류 객체 정리; .356 기존 duel-state 누적소모 전달 및 원격 차이 집계; .359 기존 duel-state의 optional weaponMovementAngle 송수신",
+      "role": "온라인 매치/전투·저회원인 sourcePid/attackId 동기화/관찰; .347 착탄 남은 도화선 확정 전달/복원 및0ms 잔류 객체 정리; .356 기존 duel-state 누적소모 전달 및 원격 차이 집계; .359 기존 duel-state의 optional weaponMovementAngle 송수신;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "OnlineDuelService",
         "active",
@@ -3783,7 +3781,7 @@
     },
     {
       "path": "src/network/NetworkHitAuthorityService.js",
-      "role": "온라인 피격자권위/확정·hitSequence 패킷 중복차단/리셋·실행별 피해숫자; .376 줌80% 좌표·표시경계 동기화/완충효과 전송 복원/확정적중 관계필터/진행형 실제가시길이 판정/호루라기 실루엣",
+      "role": "온라인 피격자권위/확정·hitSequence 패킷 중복차단/리셋·실행별 피해숫자; .376 줌80% 좌표·표시경계 동기화/완충효과 전송 복원/확정적중 관계필터/진행형 실제가시길이 판정/호루라기 실루엣 / 실제 공격자·상태 피해·연결 공격 확정 처리",
       "symbols": [
         "NetworkHitAuthorityService",
         "sequence",
@@ -3858,7 +3856,7 @@
     },
     {
       "path": "src/combat/DamagePipeline.js",
-      "role": "공용 피해 파이프라인. 기존 무피해 contactOnly에서 선택적 confirmContact 통지, 피해/회복 이벤트 없이 실제 접촉 판정 반환",
+      "role": "공용 피해 파이프라인. 기존 무피해 contactOnly에서 선택적 confirmContact 통지, 피해/회복 이벤트 없이 실제 접촉 판정 반환 / 피해 없는 확정 접촉의 증강 처리",
       "symbols": [
         "DamagePipeline",
         "apply"
@@ -3994,7 +3992,7 @@
     },
     {
       "path": "src/combat/AttackModuleService.js",
-      "role": "공용 공격/온힛/연출·탄별 최신이동 방향 원점·선택/전체 발사 회전·착탄전용 충돌 전달; .347 projectile.boundaryMode 공용 설정 전달 .370 전체 상태 정화/면역 시 적대 이동·음수 디버프 차단/아군 적중의 시전자 회복 및 대상 권위 회복/이동 대상 전달.; .375 벨 유도 구조/CC면역 정화·상시표시/기본 줌아웃 관련 조정; .376 줌80% 좌표·표시경계 동기화/완충효과 전송 복원/확정적중 관계필터/진행형 실제가시길이 판정/호루라기 실루엣; .377 effect선언 extraModules와 실행증강 extraModules 병합 보존; .378 관계별 장판 조건/전체대상 투척/루네트 등록 지원;388 after-delivery 자기 status.apply 지원;389 지연 범위전달 previewDuringDelay 공용 옵션; target-volley self관계·타겟ID 전달 및 selfArc 자기투척",
+      "role": "공용 공격모듈·409 syncRangeFromAttack 진행효과 geometry/timing 일치 및 attack-path 필드/위임공격/최근경로;411 Cooking 수량의0.5단위 소수 보존 / 대상별 연사 증강 및 치명타 반사 처리",
       "symbols": [
         "AttackModuleService",
         "progressConditionsMatch",
@@ -4043,7 +4041,7 @@
     },
     {
       "path": "src/world/WallOverlapAttackDeferService.js",
-      "role": "맵·지형·벽·좌표。 담당 선언/초기화: WallOverlapAttackDeferService.",
+      "role": "맵·지형·벽·좌표。 담당 선언/초기화: WallOverlapAttackDeferService.; 지속벽통과 버프 보유시 벽겹침 대기 제외",
       "symbols": [
         "WallOverlapAttackDeferService",
         "movingThroughWalls",
@@ -4057,7 +4055,7 @@
     },
     {
       "path": "src/combat/AttackService.js",
-      "role": "공용 공격 실행/자원·지정점 정책·실시간 조준 사거리 및 가까운공터 보정",
+      "role": "공용 공격 실행/자원·지정점 정책·실시간 조준 사거리 및 가까운공터 보정;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "AttackService",
         "resolveAimTargetPoint"
@@ -4079,7 +4077,7 @@
     },
     {
       "path": "src/combat/AttackPreviewAreaService.js",
-      "role": "공격·피해·상태·자원。 담당 선언/초기화: AttackPreviewAreaService.·명시 이동경로 geometry와 후속 범위 합성",
+      "role": "공용 범위 미리보기·409 진행효과 중첩판정의 각도오프셋/차징사거리 동기화",
       "symbols": [
         "AttackPreviewAreaService",
         "parts"
@@ -4099,7 +4097,7 @@
     },
     {
       "path": "src/combat/CounterModuleService.js",
-      "role": "공용 반격 준비/발동/미리보기·실제 지정점과 동일 공터 보정; .360 원격 반격 networkReplay 표시를300ms선딜/종료까지 보존하여 예측+확정 이중 발사 방지",
+      "role": "공용 반격 준비/발동/미리보기·실제 지정점과 동일 공터 보정; .360 원격 반격 networkReplay 표시를300ms선딜/종료까지 보존하여 예측+확정 이중 발사 방지 / 반격 대상 선택·잠금 유도",
       "symbols": [
         "CounterModuleService",
         "requiredWindup",
@@ -4130,7 +4128,7 @@
     },
     {
       "path": "src/abilities/ChargedAttackService.js",
-      "role": "공용 차징 처리·선택 damageRatio.step 계단화·기존 연속 차징 유지;388 charge.moduleValues 공용 수치보간; 릴리스 공격결과/실행번호/증강 조정/abilityUseId 전달",
+      "role": "공용 차징 처리·선택 damageRatio.step 계단화·기존 연속 차징 유지;388 charge.moduleValues 공용 수치보간; 릴리스 공격결과/실행번호/증강 조정/abilityUseId 전달 / 체력 지불 가능 시 차징 유지",
       "symbols": [
         "ChargedAttackService",
         "KIND",
@@ -4537,7 +4535,7 @@
     },
     {
       "path": "src/abilities/MultiClickAttackService.js",
-      "role": "기술 실행·범용 기능 조합。 담당 선언/초기화: MultiClickAttackService.",
+      "role": "기술 실행·범용 기능 조합。 담당 선언/초기화: MultiClickAttackService. / 입력당 평타 비용 증강",
       "symbols": [
         "MultiClickAttackService",
         "config",
@@ -4610,7 +4608,7 @@
     },
     {
       "path": "src/abilities/AbilityAttackExecutionService.js",
-      "role": "Ability컨텍스트→공통공격실행·선딜완료플래그/비용/네트워크/대상·결과전달 .367 선택형 공격비용 선결제/동일 attackId 중복소모 차단.",
+      "role": "Ability컨텍스트→공통공격실행·선딜완료플래그/비용/네트워크/대상·결과전달 .367 선택형 공격비용 선결제/동일 attackId 중복소모 차단.;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "AbilityAttackExecutionService",
         "execute"
@@ -4618,7 +4616,7 @@
     },
     {
       "path": "src/abilities/AbilityModuleService.js",
-      "role": "공용 능력 모듈 조합; presentationOnly 선딜 연출은 공격 성공과 분리·aim 각도 전달 .367 선택형 공격비용 선결제/동일 attackId 중복소모 차단. .370 선언형 target.select: 포인터 근처 아군·생존/종류/거리/벽 검사 및 원격 확정 대상 재사용.; .373 대상 유효성·선택 반경을 입력/표시 공통 참조; .375 벨 유도 구조/CC면역 정화·상시표시/기본 줌아웃 관련 조정",
+      "role": "공용 Ability 모듈 실행·408 cooking.require-cookable/finish와 기존선택·status.apply/timing.delay 조합, 스토브토글 제거;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "AbilityModuleService"
       ]
@@ -4632,7 +4630,7 @@
     },
     {
       "path": "src/abilities/AbilityService.js",
-      "role": "공통 Trigger/능력 실행·선택 무기 해석·행동 결과의 모드 snapshot/입력 방향",
+      "role": "공통 Trigger/능력 실행·선택 무기 해석·행동 결과의 모드 snapshot/입력 방향;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "AbilityService",
         "attackById",
@@ -4654,7 +4652,7 @@
     },
     {
       "path": "src/ui/CharacterDescriptionService.js",
-      "role": "화면·카드·설명·메뉴。 담당 선언/초기화: CharacterDescriptionService.·선두 대괄호 키 밝기 class·WEAPON/PROTECTION/section 추가 설명 하단 그룹·기존 / 명령·STOPPED SPACE 콤보 하단 분리·한줄 설명/모든 대괄호 공통 색 class·소환수속도0 생략/SUMMONER 그룹·카논 기본 위치",
+      "role": "화면·카드·설명·메뉴。 담당 선언/초기화: CharacterDescriptionService.·선두 대괄호 키 밝기 class·WEAPON/PROTECTION/section 추가 설명 하단 그룹·기존 / 명령·STOPPED SPACE 콤보 하단 분리·한줄 설명/모든 대괄호 공통 색 class·소환수속도0 생략/SUMMONER 그룹·카논 기본 위치 / 호버 기술 그리드·조건·효과·비용·소환수 렌더 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시 / 단계 묶음 또는 상태이상 설명 검수 / 실제 기술 데이터에서 직접 CC·넉백 설명 보완 및 효과 순서 정리 / 단독 단계 묶음·공용 상태 색상·소환수 문장 렌더링",
       "symbols": [
         "CharacterDescriptionService",
         "attackDamage",
@@ -4676,7 +4674,11 @@
         "interpolate",
         "skillCost",
         "skillCostText",
-        "html"
+        "html",
+        "escape",
+        "effectRows",
+        "highlight",
+        "completeEffectRows"
       ]
     },
     {
@@ -4785,7 +4787,7 @@
     },
     {
       "path": "src/projectiles/WaypointProjectileService.js",
-      "role": "투사체 이동·충돌·수명。 담당 선언/초기화: WaypointProjectileService.",
+      "role": "투사체 이동·충돌·수명。 담당 선언/초기화: WaypointProjectileService. / 투사체 추가 지점 입력 비용 보정",
       "symbols": [
         "WaypointProjectileService",
         "HOLD_KIND",
@@ -4840,7 +4842,7 @@
     },
     {
       "path": "src/combat/AttackGuardService.js",
-      "role": "공용 방어 영역/피해/투사체 처리; landing-only 비행 탄은 방어 접촉 제외",
+      "role": "공용 방어 영역/피해/투사체 처리; landing-only 비행 탄은 방어 접촉 제외; block방패의 직접공격/히트스캔 벽가시성 판정",
       "symbols": [
         "AttackGuardService",
         "active",
@@ -4883,7 +4885,7 @@
     },
     {
       "path": "src/projectiles/ProjectileImpactService.js",
-      "role": "공용 착탄 사유/적중/후속공격/필드·sourceRelocate 이동 회피무적 전달; .347 비행 도화선 잔여 시간 산출·착탄 공격/호 시간 주입·예약 취소; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정",
+      "role": "공용 착탄 사유/적중/후속공격/필드·sourceRelocate 이동 회피무적 전달; .347 비행 도화선 잔여 시간 산출·착탄 공격/호 시간 주입·예약 취소; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정; fuse.arrivalDelay 착탄최소대기 및 잔여도화선 합산 / 착탄 연결 공격이 최초 공격의 분류 보존",
       "symbols": [
         "ProjectileImpactService",
         "updatePath",
@@ -4937,7 +4939,7 @@
     },
     {
       "path": "src/projectiles/ProjectileService.js",
-      "role": "공용 투사체 이동/충돌/피해·운반된 적의 단일 비관통 접촉은 carrier를 우선 피해대상으로 선택; .347 벽 관통 유한 투사체 외곽 통과·무한/명시 정리·맵 밖 귀환 좌표 보존; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정 .370 아군 지원 투사체가 원격 아군에 적중할 때 시전자 권위 회복/버프 경로 연결.",
+      "role": "공용 투사체 이동/충돌/피해·운반된 적의 단일 비관통 접촉은 carrier를 우선 피해대상으로 선택; .347 벽 관통 유한 투사체 외곽 통과·무한/명시 정리·맵 밖 귀환 좌표 보존; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정 .370 아군 지원 투사체가 원격 아군에 적중할 때 시전자 권위 회복/버프 경로 연결.; 적 무피해 온힛도 contactOnly 공용 저회/권위 판정 통과",
       "symbols": [
         "ProjectileService",
         "items",
@@ -5152,7 +5154,7 @@
     },
     {
       "path": "src/abilities/CircleFormationService.js",
-      "role": "공용화면기준 마법진 입력/템플릿/발동/피해·시작된activation CC유지·완료플래그/선불비용·사망정리; .376 줌80% 좌표·표시경계 동기화/완충효과 전송 복원/확정적중 관계필터/진행형 실제가시길이 판정/호루라기 실루엣",
+      "role": "공용화면기준 마법진 입력/템플릿/발동/피해·시작된activation CC유지·완료플래그/선불비용·사망정리; .376 줌80% 좌표·표시경계 동기화/완충효과 전송 복원/확정적중 관계필터/진행형 실제가시길이 판정/호루라기 실루엣; 기본FOV에 의한 편집/발동크기 확대 보정 / 시전 확정 피해 배율 복제",
       "symbols": [
         "CircleFormationService",
         "states",
@@ -5499,7 +5501,7 @@
     },
     {
       "path": "src/core/SustainedBuffModeService.js",
-      "role": "엔티티·실행 흐름·공통 서비스。 담당 선언/초기화: SustainedBuffModeService.",
+      "role": "엔티티·실행 흐름·공통 서비스。 담당 선언/초기화: SustainedBuffModeService. / 유지형 능력 비용 보정",
       "symbols": [
         "SustainedBuffModeService",
         "KIND",
@@ -5583,7 +5585,7 @@
     },
     {
       "path": "src/abilities/CookingService.js",
-      "role": "공용요리 자원권위·로컬/원격 음식투사체 크기/자기섭취호 구성",
+      "role": "공용 재료/조리/완성음식 상태·보관상한·500ms조리 예약재료/완료합산·음식 투척/대상선택·실제섭취자 중심 공용넉백·직렬화·사망정리; 스토브 경로 제거;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "CookingService",
         "KIND",
@@ -5613,37 +5615,23 @@
     },
     {
       "path": "src/core/initialization-336.js",
-      "role": "원본 순서에서 실행되는 초기화/등록/연결: GameEvents.on('scripted-projectile-arrived',event=>{ const projectile=event?.projectile; const meta=projectile?.cookingMealMeta; const source=projectile?.source; if(!meta//!source/",
+      "role": "음식 자기투척 anchored-arc 도착 시 섭취 이벤트 연결·408 스토브회수 incoming 삭제",
       "symbols": [
         "initialization-336"
       ]
     },
     {
       "path": "src/core/initialization-337.js",
-      "role": "원본 순서에서 실행되는 초기화/등록/연결: RuntimeValueReferenceService.register( 'cooking-ingredient-count', (entity,ref)=>{ const target=ref.target==='owner'?(EntityService.owner(entity)//entity):entity; return Math.max(0",
+      "role": "원본 순서에서 실행되는 초기화/등록/연결: RuntimeValueReferenceService.register( 'cooking-ingredient-count', (entity,ref)=>{ const target=ref.target==='owner'?(EntityService.owner(entity)//entity):entity; return Math.max(0;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "initialization-337"
       ]
     },
     {
-      "path": "src/core/initialization-338.js",
-      "role": "원본 순서에서 실행되는 초기화/등록/연결: RuntimeValueReferenceService.register( 'cooking-stove-input-count', (entity,ref)=>{ const target=ref.target==='owner'?(EntityService.owner(entity)//entity):entity; return Math.max(",
-      "symbols": [
-        "initialization-338"
-      ]
-    },
-    {
       "path": "src/core/initialization-339.js",
-      "role": "원본 순서에서 실행되는 초기화/등록/연결: RuntimeValueReferenceService.register( 'cooking-meal-ratio', (entity,ref)=>{ const target=ref.target==='owner'?(EntityService.owner(entity)//entity):entity; const count=Math.max(0,",
+      "role": "cooking-meal-ratio 참조를 독립 mealCapacity(기존10단계)로 계산;411 Cooking 수량의0.5단위 소수 보존",
       "symbols": [
         "initialization-339"
-      ]
-    },
-    {
-      "path": "src/core/initialization-340.js",
-      "role": "원본 순서에서 실행되는 초기화/등록/연결: ProjectileTargetFilterService.register( 'cooking.stove-input', ({projectile,target})=>!( CookingService.isOwnStove(projectile?.source,target)&& CookingService.stoveFull(projectile?",
-      "symbols": [
-        "initialization-340"
       ]
     },
     {
@@ -5666,7 +5654,7 @@
     },
     {
       "path": "src/combat/StealthModeService.js",
-      "role": "공격·피해·상태·자원。 담당 선언/초기화: StealthModeService.",
+      "role": "공격·피해·상태·자원。 담당 선언/초기화: StealthModeService. / 모드 유지비 증강 및 예산 적용",
       "symbols": [
         "StealthModeService",
         "KIND",
@@ -5842,14 +5830,15 @@
     },
     {
       "path": "src/ui/CharacterTooltip.js",
-      "role": "화면·카드·설명·메뉴。 담당 선언/초기화: CharacterTooltip.",
+      "role": "화면·카드·설명·메뉴。 담당 선언/초기화: CharacterTooltip. / 화면 경계 보정·긴 설명 휠 스크롤",
       "symbols": [
         "CharacterTooltip",
         "element",
         "ensure",
         "show",
         "move",
-        "hide"
+        "hide",
+        "scroll"
       ]
     },
     {
@@ -6657,7 +6646,7 @@
     },
     {
       "path": "styles/game.css",
-      "role": "공통게임/UI 스타일·동일 메인설정 패널 인게임 고정 중앙/높이제한·스크롤; 준비취소 ready-cancel 어두운 버튼 스타일",
+      "role": "공통게임/UI 스타일·동일 메인설정 패널 인게임 고정 중앙/높이제한·스크롤; 준비취소 ready-cancel 어두운 버튼 스타일 / 캐릭터 호버 1·2열과 효과 계층 / 시안 13 호버 설명 문장·효과 계층 / 소환수 설명 한 문단 표시",
       "symbols": []
     },
     {
@@ -6773,7 +6762,7 @@
     },
     {
       "path": "tools/test-gameplay-fixes.cjs",
-      "role": "실제 서비스 실행 회귀 15개: 사망 관전·방어 경로·선택 상한·불규칙 잔향 수신 보간·종료/축소·독립성·모드 초기값/선택지/증강 제출 차단 회귀·단독 금지 실제 버튼 확정/복귀 회귀·모드별 전환/재실행 저장 복원·자동카운트다운 회귀·금지창 재개방 스크롤/즉시 지정점 미리보기 회귀",
+      "role": "공용 게임플레이·투사체 방어잔향 보정의 합성fixture 회귀;409 셰리나투사체의존 제거",
       "symbols": []
     },
     {
@@ -6813,7 +6802,7 @@
     },
     {
       "path": "src/data/characters/terdion.js",
-      "role": "테르디온 순수 데이터: 단발 평타 비용200/반경14/탄속20.8, 평타 직격150·스킬 직격200, 비행 중 적 통과/착탄 직격150/최대350의 8방향 반격(판정/표시/호 반경14); 500ms 잔류·아군 공개 호·조기 제거 취소·3단계 벽 차단 폭발·스킬 도달/접촉 벽 파괴 반격8방향 마우스 거리 조절(최대350), 선딜 aim-point 갱신.·사용자 설명4개 반영; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신;396 요청밸런스/설명·기대값 최신화",
+      "role": "테르디온 순수 데이터: 단발 평타 비용200/반경14/탄속20.8, 평타 직격150·스킬 직격200, 비행 중 적 통과/착탄 직격150/최대350의 8방향 반격(판정/표시/호 반경14); 500ms 잔류·아군 공개 호·조기 제거 취소·3단계 벽 차단 폭발·스킬 도달/접촉 벽 파괴 반격8방향 마우스 거리 조절(최대350), 선딜 aim-point 갱신.·사용자 설명4개 반영; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신;396 요청밸런스/설명·기대값 최신화 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시",
       "symbols": [
         "terdion"
       ]
@@ -6925,7 +6914,7 @@
     },
     {
       "path": "src/data/characters/geopin.js",
-      "role": "지오핀 순수 모듈데이터: 근거리220/넉백60·탄속30%감소/첫벽감속·타격관측10%/적별20%·느림·버터1200; .320 근거리 조건과 점선링 모두 아이디어범위350 단일참조; .322 난이도4 · 346: 난이도2;396 요청밸런스/설명·기대값 최신화",
+      "role": "지오핀 순수 모듈데이터: 근거리220/넉백60·탄속30%감소/첫벽감속·타격관측10%/적별20%·느림·버터1200; .320 근거리 조건과 점선링 모두 아이디어범위350 단일참조; .322 난이도4 · 346: 난이도2;396 요청밸런스/설명·기대값 최신화 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / 단계 묶음 또는 상태이상 설명 검수 / .423 호버 문구·효과·비용 검수",
       "symbols": [
         "geopin"
       ]
@@ -6954,7 +6943,7 @@
     },
     {
       "path": "src/data/characters/siro.js",
-      "role": "시로 전투/차징/화염 데이터·활 차징 시위/회전당김 제거·발사모션 유지 · 342: LMB 홀드반복 기본값 복구",
+      "role": "시로 전투/차징/화염 데이터·활 차징 시위/회전당김 제거·발사모션 유지 · 342: LMB 홀드반복 기본값 복구 / 시안 13 호버 설명 문장·효과 계층 / v13 기술 설명 또는 고유 효과 표시 / 이동 중 회피 시간 표기 생략",
       "symbols": [
         "siro"
       ]
@@ -6971,7 +6960,7 @@
     },
     {
       "path": "src/data/characters/hab.js",
-      "role": "헤브201·조건형중거리딜러 분류·기존전투유지; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신",
+      "role": "헤브201·조건형중거리딜러 분류·기존전투유지; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "hab"
       ]
@@ -7010,7 +6999,7 @@
     },
     {
       "path": "src/data/WEAPON_IMAGE_DEFS.js",
-      "role": "공용 무기 벡터·기준점·관절; 카샤 네 방향 뾰족한 십자 집행검 .368 카샤 등록/전용 데이터 제거. .370 공용 구조용 호루라기 벡터 이미지 정의.; .375 벨 유도 구조/CC면역 정화·상시표시/기본 줌아웃 관련 조정; .376 줌80% 좌표·표시경계 동기화/완충효과 전송 복원/확정적중 관계필터/진행형 실제가시길이 판정/호루라기 실루엣; .378 관계별 장판 조건/전체대상 투척/루네트 등록 지원;388 공용 경로형 woodcutter-axe",
+      "role": "공용 벡터무기형상·409 아이리 service-pistol 인투식 레이어/독립총몸·그립 형상",
       "symbols": [
         "WEAPON_IMAGE_DEFS"
       ]
@@ -7066,13 +7055,8 @@
       "symbols": []
     },
     {
-      "path": "tools/test-dira-stove.cjs",
-      "role": "디라 평타/음식 비용100·스토브 전용100회복/중복/타소환수/원격 제외 검수",
-      "symbols": []
-    },
-    {
       "path": "docs/DIRA.md",
-      "role": "디라200 식재료스토브 스테미나회복 계약 및 검증",
+      "role": "디라411 현재수량/개당효율·0.5단위 보존·검증 계약;412 재료게이지10칸(1~10)으로 수정",
       "symbols": []
     },
     {
@@ -7210,14 +7194,14 @@
     },
     {
       "path": "src/abilities/PathCarrierService.js",
-      "role": "공용 경로 소환수 운반·벽통과/하차보정·탑승 snapshot·단일투사체 대리피격 선택",
+      "role": "공용 경로 소환수 운반·벽통과/하차보정·탑승 snapshot·단일투사체 대리피격 선택 / 운행 경로 조회와 실제 탑승자 포획 판정 분리",
       "symbols": [
         "PathCarrierService"
       ]
     },
     {
       "path": "tools/test-path-carrier.cjs",
-      "role": "실제 경로 운반 버터400HP/1200속도·소환/파괴/아군픽업·벽통과/하차·대리피격/원격복제·무제한거리0.7/px 실시간 비용 회귀;396 요청밸런스/설명·기대값 최신화",
+      "role": "실제 경로 운반 버터400HP/1200속도·소환/파괴/아군픽업·벽통과/하차·대리피격/원격복제·무제한거리0.7/px 실시간 비용 회귀;396 요청밸런스/설명·기대값 최신화 / 드래그 비용 예산 fixture 반영",
       "symbols": []
     },
     {
@@ -7242,7 +7226,7 @@
     },
     {
       "path": "src/data/characters/huri.js",
-      "role": "후리 선언형 데이터·포식자 스테미나50%감소/타격 최대체력5%회복·기존조건/스킬/반격;386 반격기 기본 무력화 설명 생략",
+      "role": "후리 선언형 데이터·포식자 스테미나50%감소/타격 최대체력5%회복·기존조건/스킬/반격;386 반격기 기본 무력화 설명 생략 / 행동·조건·효과 분리 설명 / v13 기술 설명 또는 고유 효과 표시 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": [
         "huri"
       ]
@@ -7275,7 +7259,7 @@
     },
     {
       "path": "src/data/characters/lena.js",
-      "role": "레나: 500ms 연계 강화·보드 평타·접촉 이동/종료 광역·원형 반격·5초 감전; .315 피해100/150/150·소모100/300·연계호게이지·이동방향/스킬회전·초근거리중복 회귀; .316 후리/레나 완충만 점선링·레나 스킬 설명 및 공용 렌더 회귀 · 난이도1;386 반격기 기본 무력화 설명 생략",
+      "role": "레나: 500ms 연계 강화·보드 평타·접촉 이동/종료 광역·원형 반격·5초 감전; .315 피해100/150/150·소모100/300·연계호게이지·이동방향/스킬회전·초근거리중복 회귀; .316 후리/레나 완충만 점선링·레나 스킬 설명 및 공용 렌더 회귀 · 난이도1;386 반격기 기본 무력화 설명 생략 / 행동·조건·효과 분리 설명",
       "symbols": [
         "lena"
       ]
@@ -7303,7 +7287,7 @@
     },
     {
       "path": "src/data/characters/latis.js",
-      "role": "라티스 공식 데이터·지속전투형 근거리 딜러·체력1300·미끼 및 월척; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신;386 반격기 기본 무력화 설명 생략;396 요청밸런스/설명·기대값 최신화",
+      "role": "라티스 공식 데이터·지속전투형 근거리 딜러·체력1300·미끼 및 월척; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신;386 반격기 기본 무력화 설명 생략;396 요청밸런스/설명·기대값 최신화 / 행동·조건·효과 분리 설명",
       "symbols": [
         "latis"
       ]
@@ -7362,7 +7346,7 @@
     },
     {
       "path": "tools/test-projectile-config337.cjs",
-      "role": "65명 투사체 설정 전달 대조·로온 실제 저회/무적/정상접촉·셰리나 방어 잔향·후속 공격 종료사유 회귀",
+      "role": "공용 투사체착탄/회피 회귀·409 셰리나구투사체검사는 새 진행타격검사로 이전",
       "symbols": []
     },
     {
@@ -7407,7 +7391,7 @@
     },
     {
       "path": "src/data/characters/bell.js",
-      "role": "신규 벨(구조 대원) 데이터: 호루라기/1.5초 차징 정화·지정 아군 구조 이동/도착 지원·적/아군 약물 적중 회복/상태 면역·공용 호루라기 이미지.; .372 샤베트 공용 진행형 직선 타격/완충 빨강; .373 긴급 구조 아군별 선택 범위 점선 표시; .374 평타 완충 시에만 미리보기; .375 벨 유도 구조/CC면역 정화·상시표시/기본 줌아웃 관련 조정; .377 완충 지원효과를 실제 판정 extraModules에 직접 포함;388 홀드 시간1000ms",
+      "role": "신규 벨(구조 대원) 데이터: 호루라기/1.5초 차징 정화·지정 아군 구조 이동/도착 지원·적/아군 약물 적중 회복/상태 면역·공용 호루라기 이미지.; .372 샤베트 공용 진행형 직선 타격/완충 빨강; .373 긴급 구조 아군별 선택 범위 점선 표시; .374 평타 완충 시에만 미리보기; .375 벨 유도 구조/CC면역 정화·상시표시/기본 줌아웃 관련 조정; .377 완충 지원효과를 실제 판정 extraModules에 직접 포함;388 홀드 시간1000ms / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수 / 반격 대상 선택·잠금 유도",
       "symbols": []
     },
     {
@@ -7437,7 +7421,7 @@
     },
     {
       "path": "src/render/AbilityTargetRangePresentationService.js",
-      "role": "공용 target.select 유효 대상 주변에 디라 음식과 같은 점선 선택 반경 표시, 본인 화면 전용",
+      "role": "공용 target.select 유효 대상 주변에 디라 음식과 같은 점선 선택 반경 표시, 본인 화면 전용; 공용은신 hideWorldUi 적용",
       "symbols": [
         "AbilityTargetRangePresentationService"
       ]
@@ -7459,7 +7443,7 @@
     },
     {
       "path": "src/data/characters/lunet.js",
-      "role": "루네트 술 투척/관계별3초 장판 피해·치유/완전체력 치유 취기/전체대상 XYZ 선언형 데이터; .380 영문 표기 Lunet; .381 루네트 접촉후3초 DOT/재생·단발XYZ·에즈레일형 장판/단방향1회전·독 flat 지원; .382 전스킬 공용재생/독 refresh-type 틱보존/본인회복/전체벽관통; .382 내부ID/공격/상태키/파일 lunet 통일; .384 루네트 수치/독재생XYZ/장판벽차단/고정독표시·독우선순위;396 요청밸런스/설명·기대값 최신화",
+      "role": "루네트 술 투척/관계별3초 장판 피해·치유/완전체력 치유 취기/전체대상 XYZ 선언형 데이터; .380 영문 표기 Lunet; .381 루네트 접촉후3초 DOT/재생·단발XYZ·에즈레일형 장판/단방향1회전·독 flat 지원; .382 전스킬 공용재생/독 refresh-type 틱보존/본인회복/전체벽관통; .382 내부ID/공격/상태키/파일 lunet 통일; .384 루네트 수치/독재생XYZ/장판벽차단/고정독표시·독우선순위;396 요청밸런스/설명·기대값 최신화 / 평타·스킬 장판 외곽선 팀 색상 / 행동·조건·효과 분리 설명 / .423 호버 문구·효과·비용 검수",
       "symbols": []
     },
     {
@@ -7509,7 +7493,7 @@
     },
     {
       "path": "src/data/characters/airi.js",
-      "role": "아이리 정의의 집행자: 공용2연사/벽관통 수갑·침묵/테이저 반격 선언형 캐릭터;396 요청밸런스/설명·기대값 최신화",
+      "role": "아이리 정의의 집행자: 공용2연사/벽관통 수갑·침묵/테이저 반격 선언형 캐릭터;396 요청밸런스/설명·기대값 최신화 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": []
     },
     {
@@ -7524,7 +7508,7 @@
     },
     {
       "path": "src/data/characters/gereta.js",
-      "role": "게레타 도끼 평타/스킬 차징·미스 자기기절/투척 반격 선언형 데이터;389 차징·선딜 미리보기 및 반격반경36;394 사용자첨부389기준 회색 직접수정;395 스킬피해200~500 반영;396 요청밸런스/설명·기대값 최신화",
+      "role": "게레타 도끼 평타/스킬 차징·미스 자기기절/투척 반격 선언형 데이터;389 차징·선딜 미리보기 및 반격반경36;394 사용자첨부389기준 회색 직접수정;395 스킬피해200~500 반영;396 요청밸런스/설명·기대값 최신화 / 행동·조건·효과 분리 설명 / 단계 묶음 또는 상태이상 설명 검수",
       "symbols": []
     },
     {
@@ -7580,6 +7564,71 @@
     {
       "path": "tools/test-lunet403.cjs",
       "role": "난이도4/5·루네트 자기투척 상승낙하/지연착탄회복 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-balance404.cjs",
+      "role": "12항목 수치·벨 아군우선·티냐FOV크기·하푸푸벽통과회피타격 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-airi405.cjs",
+      "role": "실제 아이리 수갑/반격 저회·무적·정상 접촉의 침묵/넉백 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-bell406.cjs",
+      "role": "벨 실제점선원 렌더의 적은신 차단/아군은신·해제 유지 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-balance407.cjs",
+      "role": "요청수치·최소착탄500ms·3방패벽가시성·아이리 독립권총 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-dira408.cjs",
+      "role": "디라408 실제 입력/적중/조리500ms/자기기절/합산·최대치/자기음식/벽너머아군섭취·넉백 및 독립2runtime 온라인 패킷 회귀;411 수량절반/효율두배 기대값으로 갱신;412 재료게이지10칸(1~10)으로 수정",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-sherina409.cjs",
+      "role": "셰리나409 실제진행피해/벽관통/차징/방어잔향/더블링/3방향미리보기·독립2runtime 온라인실행 회귀",
+      "symbols": []
+    },
+    {
+      "path": "docs/SHERINA.md",
+      "role": "셰리나409 진행형직선공격/독립잔향·공용옵션·검증 계약",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-intu410.cjs",
+      "role": "인투410 실제반격첫발/전환저격탄의 표시·판정반경14.7 동일성 검사",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-dira411.cjs",
+      "role": "디라411 재료획득/0.5소모/반개조리·음식회복/스냅샷·용량상한 실제runtime 검사",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-augment413.cjs",
+      "role": "증강 피해·비용·부활·스턴샷 연결타·버터와 빙수지대 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-character-descriptions.cjs",
+      "role": "전체 호버 출력·입력/단계 분류·소환수 표시·대표 수치/색상 검증",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-cherity-smoke.cjs",
+      "role": "체리티 두 연막의 은신 진입·노출·재진입·만료 회귀",
+      "symbols": []
+    },
+    {
+      "path": "tools/test-bell-counter426.cjs",
+      "role": "벨 반격 클릭 범위·아군 우선·선딜 후 유도 및 회복 검증",
       "symbols": []
     }
   ],
@@ -7643,10 +7692,10 @@
   "baseline_rules_sha256": "eaaf531ff3eedf5244ec6829d0fe12d1932bab4c252c79b68ecf839e27ea6bac",
   "old_rule_16": "16. Duels 3.0은 반드시 단일 HTML 파일로 유지한다.\n- 외부 JS/CSS 파일로 게임 코드를 분리하지 않는다.\n- 단일 파일 내부에서도 시스템별 영역과 책임을 명확하게 구획한다.\n- 단일 파일 조건은 모듈화 금지를 의미하지 않는다.",
   "new_rule_16": "16. DUELS 3.0은 역할별 여러 소스 파일로 개발한다.\n- 캐릭터는 캐릭터별 데이터 원본, 실행 기능은 공통 서비스 단위로 분리한다.\n- 실행 순서와 공유 문맥을 유지하는 조립은 허용한다. 생성 결과를 직접 수정하지 않는다.\n- 배포 파일명은 Duels.zip, 진입 HTML은 Duels.html로 고정한다.",
-  "current_script_sha256": "24baf7d6165f54a643564c668aef6ed934c9aa4170d279a4c81e095da7a543e2",
+  "current_script_sha256": "7802e611d30bfd40e7a73d00ae18be0b2835f1f2eb3904915fe26b72f32966d8",
   "baseline_layout_sha256": "91b3fa54ece362a30852be9cdb5fccd051c0afda78cc6e891b240eab54747aac",
   "current_resource_sha256": {
-    "styles/game.css": "b416d3b214a49765699bbefcd8a42fb534ae39d14c3554563cbfdae51df50a0c",
+    "styles/game.css": "0f2f53a5d3ec66be99a2d140fc989cc3f10d7dd0f74b1a6fadad649a10798608",
     "styles/debug.css": "441cd61a3e19f337100b2cbf102519090ce58dd3b7d4040945a0b001f5237d27"
   },
   "current_layout_sha256": "e9f68357753e4b912df956f713c72d6740557ebf89f67968b4bd963a24acbe80",

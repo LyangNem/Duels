@@ -5,6 +5,7 @@ const AugmentService=Object.freeze({
   rebuild(entity){
     if(!entity)return;
     const rebuildNow=performance.now();
+    const previousHealing=entity.augmentCache?.counts?.has('healing');
     const counts=new Map();
     const effects=[];
     const effectsByEvent=new Map();
@@ -42,6 +43,7 @@ const AugmentService=Object.freeze({
     }
     this.cleanupRemovedTriggerBuffs(entity);
     this.syncConstantBuffs(entity);
+    if(!previousHealing&&counts.has('healing'))entity.buffRegenTickAt=rebuildNow;
     this.syncVitals(entity);
     AugmentEffectModuleService.runTrigger(entity,'resource.changed',{source:entity,target:entity,resource:'health',now:rebuildNow});
     AugmentEffectModuleService.runTrigger(entity,'augment.rebuilt',{
@@ -962,6 +964,9 @@ const AugmentService=Object.freeze({
         ){
           return {...module,wallPolicy:'ignore'};
         }
+        if(type==='effect.spawn'&&module.damage?.module){
+          return {...module,wallPolicy:'ignore',damage:{...module.damage,module:{...module.damage.module,wallPolicy:'ignore'}}};
+        }
         if(type==='delivery.projectile'||type==='delivery.range-projectile'){
           hasProjectile=true;
           return module;
@@ -1013,6 +1018,9 @@ const AugmentService=Object.freeze({
         modules[index]={
           ...module,
           homing,
+          speedStages:Array.isArray(module.speedStages)?module.speedStages.map(stage=>({
+            ...stage,speed:(Number(stage.speed)||0)*Math.max(0,combatStats.projectileSpeedMult)*Math.max(0,1+projectileSpeedBonusTotal)
+          })):module.speedStages,
           radius:
             Math.max(0,Number(module.radius)||0)*
             projectileRadiusMultiplier,
@@ -1032,6 +1040,16 @@ const AugmentService=Object.freeze({
         continue;
       }
 
+      if(module.type==='delivery.delayed-projectile-volley'&&Array.isArray(module.perShotProjectileOverrides)){
+        modules[index]={...module,perShotProjectileOverrides:module.perShotProjectileOverrides.map(override=>{
+          if(!override)return override;
+          const next={...override};
+          for(const key of ['radius','hitRadius'])if(Number.isFinite(override[key]))next[key]=override[key]*projectileRadiusMultiplier;
+          if(Number.isFinite(override.radius)&&!Number.isFinite(override.hitRadius)&&projectileRadiusMultiplier!==1)next.hitRadius=next.radius;
+          if(Number.isFinite(override.speed))next.speed=override.speed*Math.max(0,combatStats.projectileSpeedMult)*Math.max(0,1+projectileSpeedBonusTotal);
+          return next;
+        })};
+      }
       if(module.type==='projectile.return'){
         modules[index]={
           ...module,
@@ -1095,7 +1113,7 @@ const AugmentService=Object.freeze({
                 )
               )
             )||
-            rangeLinkedMovement
+            rangeLinkedMovement||modules.some(module=>module?.syncRangeFromAttack===true)
           )
             ?attackRangeMultiplier
             :1

@@ -75,20 +75,20 @@
       "key": "LMB",
       "name": "과냉각",
       "attack": "lmb",
-      "costText": "스테미나 150",
-      "text": "선딜레이 후 피해. 두 번째 클릭의 타이밍이 맞으면 과냉각시켜 빙결. 일찍 누르면 즉시 일반 공격 (100/200)"
+      "costAttack": "lmbWindup", "linkedAttack": "lmbFrozen",
+      "text": "선딜 후 냉기 공격. 두 번째 클릭의 타이밍을 맞추면 빙결, 너무 일찍 누르면 즉시 일반 공격", "effects": [{"label":"일반","values":[{"type":"damage","text":"피해 {damage}"}]},{"label":"타이밍 성공","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"freeze","text":"빙결 {v:attacks.lmbFrozen.modules.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "분쇄",
       "attack": "rmb",
-      "text": "날카로운 냉기를 내보내 피해. 빙결 상태의 적에게 적중 시 빙결을 강제로 해제하며 높은 피해 (100/400)"
+      "text": "날카로운 냉기 방출. 빙결된 적을 맞히면 빙결을 깨고 강화 피해", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}, 빙결된 적에게 {v:attacks.rmb.frozenDamageMultiplier}배"}]}]
     },
     {
       "key": "L-Shift",
       "name": "냉기",
       "attack": "counter",
-      "text": "전방으로 냉기를 날려 적중한 적에게 피해를 주고 빙결 ({damage})"
+      "text": "전방에 냉기 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {v:attacks.counter.freezeDuration|seconds}초"}]}]
     }
   ],
   "attacks": {

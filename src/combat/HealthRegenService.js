@@ -5,8 +5,7 @@ const HealthRegenService=Object.freeze({
   update(entity,now=performance.now()){
     const policy=entity?.healthRegenPolicy;
     if(
-      !entity?.alive||
-      !policy
+      !entity?.alive
     )return false;
 
     const forcedAt=
@@ -20,8 +19,9 @@ const HealthRegenService=Object.freeze({
     }
 
     const stats=CombatStatsService.current(entity,now);
+    if(stats.regenFlatPerSec===0&&stats.regenPercentPerSec===0)entity.buffRegenTickAt=now;
     // 체력 정지는 기본 자연 회복만 막는다. 피해, 직접 회복, 버프 회복에는 관여하지 않는다.
-    if(!entity.debugControl?.healthFrozen){
+    if(policy&&!entity.debugControl?.healthFrozen){
       const lastCombatAt=
         NaturalHealthRegenActivityService
           .latest(entity);

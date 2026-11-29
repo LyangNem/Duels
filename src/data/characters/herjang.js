@@ -23,13 +23,13 @@
       "name": "대포 운반",
       "attack": "rmb",
       "showCost": false,
-      "text": "대포에 가까이 다가갈 시 대포를 들고 이동. 평타/스킬 사용으로 내려놓기"
+      "text": "대포에 접근하면 들어 올림. 평타나 스킬로 내려놓기"
     },
     {
       "key": "LMB",
       "name": "미니 대포",
       "attack": "lmb",
-      "text": "대포를 발사하고 반동으로 빠르게 뒤로 이동 ({damage})"
+      "text": "대포 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백"}]}]
     },
     {
       "key": "RMB",
@@ -47,13 +47,13 @@
         "module": "summon.toggle",
         "property": "activeCommand.cost"
       },
-      "text": "설치된 대포가 조준 위치를 향해 포탄 {burstCount}발 점사 (탄당 {damage})"
+      "text": "설치된 대포로 조준 지점에 포탄 {burstCount}발 점사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "L-Shift",
       "name": "과반동",
       "attack": "counter",
-      "text": "적을 관통하는 강력한 포탄을 발사하고 강하게 뒤로 넉백 ({damage})"
+      "text": "적을 관통하는 포탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "강한 자체 넉백"}]}]
     }
   ],
   "summonSpecs": [
@@ -70,7 +70,7 @@
         },
         {
           "key": "ABILITY",
-          "text": "주변 적을 자동 공격 ({autoAttackDamage})"
+          "text": "주변 적을 자동 공격. 피해 {autoAttackDamage}"
         },
         {
           "key": "DEATH",

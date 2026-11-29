@@ -25,10 +25,10 @@
       palette: ["#735800"]
     },
     tooltipSkills: [
-      {key: "ALWAYS", name: "떠오르는 원석", attack: "oreHit", showCost: false, text: "채굴한 원석이 주변을 회전하며 피해 ({damage})"},
-      {key: "LMB", name: "곡괭이", attack: "lmb", text: "곡괭이를 휘둘러 피해. 벽을 채굴하면 원석 획득 ({damage})"},
+      {key: "ALWAYS", name: "떠오르는 원석", attack: "oreHit", showCost: false, text: "채굴한 원석이 몸 주위를 돌며 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "LMB", name: "곡괭이", attack: "lmb", text: "곡괭이 휘두르기. 벽을 채굴하면 원석 획득", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {key: "RMB", name: "광석 발견", attack: "rmbLand", costAttack: "rmb", text: "지정 방향으로 빠르게 이동"},
-      {key: "L-Shift", name: "원석 충전", attack: "counter", text: "제자리를 내려쳐 피해를 주고 모든 원석을 충전 ({damage})"}
+      {key: "L-Shift", name: "원석 충전", attack: "counter", text: "제자리를 내려치며 모든 원석 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {

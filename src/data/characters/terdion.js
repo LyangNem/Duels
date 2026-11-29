@@ -17,33 +17,34 @@
     "difficulty": 3
   },
   "desc": "폭약을 지속적으로 투척하고 폭발과 넉백으로 전장을 제어하는 캐릭터",
+  "tooltipKeywords": ["도화선"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "폭발 주의",
       "showCost": false,
-      "text": "비행 중 도화선이 감소하며 착탄 후 남은 시간이 지나면 폭발. 중심에 가까울수록 피해와 넉백 증가"
+      "text": "비행 중 도화선이 줄어들며 착탄 후 잠시 뒤 폭발. 폭발 중심에 가까울수록 피해와 넉백 증가"
     },
     {
       "key": "LMB",
       "name": "폭약 카트리지",
       "attack": "lmb",
       "linkedAttack": "lmbExplosion",
-      "text": "폭약 카트리지를 투척하며 적중하거나 사거리 끝에 착탄({damage}/{linkedMinDamage}~{linkedMaxDamage})"
+      "text": "폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~중)"}]}]
     },
     {
       "key": "RMB",
       "name": "발파 폭약",
       "attack": "rmb",
       "linkedAttack": "rmbExplosion",
-      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 폭발이 닿은 벽 파괴 ({damage}/{linkedMinDamage}~{linkedMaxDamage})"
+      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 닿은 벽 파괴", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~강)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "폭약밭",
       "attack": "counter",
       "linkedAttack": "counterExplosion",
-      "text": "주변 {v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척 ({damage}/{linkedMinDamage}~{linkedMaxDamage})"
+      "text": "{v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutralize", "text": "무력화 넉백(약~중)"}]}]
     }
   ],
   "attacks": {
@@ -94,7 +95,8 @@
             },
             "speed": {
               "$ref": "attacks.lmb.modules.0.speed"
-            }
+            },
+            "arrivalDelay": 500
           }
         },
         {
@@ -260,7 +262,8 @@
             },
             "speed": {
               "$ref": "attacks.rmb.modules.0.speed"
-            }
+            },
+            "arrivalDelay": 500
           }
         },
         {
@@ -442,7 +445,8 @@
             },
             "speed": {
               "$ref": "attacks.counter.modules.0.speed"
-            }
+            },
+            "arrivalDelay": 500
           }
         },
         {

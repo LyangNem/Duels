@@ -49,24 +49,7 @@ for(const avoided of ['just-dodge','invulnerable','none']){
 }
 console.log('PASS Roon real projectile contact: just dodge/invulnerability cannot create zone/relocate/send hit impact; successful hit creates zone');
 
-for(const attackKey of ['lmb','counter']){
-  start('sherina');
-  run(`AttackService.execute(Training.player,Training.player.character.attacks.${attackKey},0);
-    var shot=ProjectileService.items[0];shot.x=800;shot.y=500;shot.travel=300;
-    ProjectileImpactService.updatePath(shot);`);
-  assert.equal(fields().length,1);
-  assert.equal(fields()[0].module.range,300);
-  run(`shot.x=650;shot.travel=150;
-    var savedGuardFx=AttackGuardService.parryFx,savedOccurrence=AttackGuardService.registerBlockOccurrence,savedBroadcast=AttackGuardService.broadcastProjectileResolution;
-    AttackGuardService.parryFx=()=>{};AttackGuardService.registerBlockOccurrence=()=>{};AttackGuardService.broadcastProjectileResolution=()=>{};
-    try{AttackGuardService.remove(shot,0,{source:Training.dummy},1000);}
-    finally{AttackGuardService.parryFx=savedGuardFx;AttackGuardService.registerBlockOccurrence=savedOccurrence;AttackGuardService.broadcastProjectileResolution=savedBroadcast;}`);
-  assert.equal(fields().length,1);
-  assert.equal(fields()[0].module.range,150);
-  assert.equal(fields()[0].module.liveProjectilePath,false);
-  assert.equal(run('ProjectileService.items.includes(shot)'),false);
-}
-console.log('PASS Sherina LMB/counter: actual guard removal finalizes existing echo at stopped distance');
+// Sherina no longer uses a projectile; actual progressive strikes and guard-surviving echoes are covered by test-sherina409.cjs.
 
 for(const [character,attackKey,allowed,denied] of [
   ['jerry','lmb','arrival','target'],

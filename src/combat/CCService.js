@@ -145,12 +145,14 @@ const CCService=Object.freeze({
       };
     }
 
+    let replacedTick=null;
     if(params.stackMode==='replace-source'){
       let preservedPresentation=null;
       let write=0;
       for(let read=0;read<list.length;read++){
         const item=list[read];
         if(item.sourceId===sourceId){
+          if(item.end>=now&&Number(item.data?.interval||1000)===Number(params.interval||1000)&&Number.isFinite(item.nextTick))replacedTick=item.nextTick;
           if(!preservedPresentation){
             preservedPresentation={
               presentationAppliedAt:item.data?.presentationAppliedAt,
@@ -198,7 +200,7 @@ const CCService=Object.freeze({
         Number(item.data?.interval||1000)===tickInterval&&item.end>=now&&
         Number.isFinite(item.nextTick))
       :null;
-    let nextTick=now+tickInterval;
+    let nextTick=replacedTick??(now+tickInterval);
     if(cadence){
       nextTick=cadence.nextTick;
       // Do not give a newly applied source ticks from before its application.

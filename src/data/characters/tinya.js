@@ -39,37 +39,38 @@
       }
     },
     worldEffectModules: [{type:"effect.spawn",renderType:"weaponImage",style:"formation-template",formationKey:"circleFormation",idleAlpha:0.45,scale:2.5}],
-    tooltipSkills: [
-      {key: "LMB", name: "발동", attack: "lmb", costText: "스테미나 {v:attacks.lmb.formationCost.perCircle} × 마법진 수", text: "마우스 위치에서 그린 마법진 전체 발동"},
-      {key: "RMB", name: "마법진 제거", attack: "remove", text: "선택한 마법진 중 가장 최근 마법진 제거"},
-      {key: "RMB HOLD", name: "마법진 위치 조정", attack: "lmb", showCost: false, text: "선택한 마법진과 연결된 모든 마법진의 위치 조정"},
+    "tooltipKeywords": ["증폭 마법진", "마법진"],
+  tooltipSkills: [
+      {key: "LMB", name: "발동", attack: "lmb", costText: "스테미나 {v:attacks.lmb.formationCost.perCircle} × 마법진 수", condition: "그린 마법진 보유", text: "마법진 묶음의 중심을 조준 지점에 맞춰 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]},
+      {key: "RMB", name: "마법진 제거", attack: "remove", text: "선택한 마법진 중 가장 최근에 그린 마법진 제거"},
+      {key: "RMB HOLD", name: "마법진 위치 조정", costText: "스테미나 0", text: "선택한 마법진과 연결된 모든 마법진 이동"},
       {
         key: "RMB DRAG",
         name: "마법진",
         attack: "lmb",
         costAttack: "rmb",
-        text: "드래그로 마법진을 생성. 마법진의 생성 형태에 따라 추가 효과 적용 ({damage})"
+        text: "드래그로 마법진 그리기. 배치 방식에 따라 발동 효과 변경"
       },
       {
         key: "INCLUDE", section: "CIRCLE",
         name: "",
         showCost: false,
-        text: "큰 마법진이 작은 마법진을 완전히 포함하면 작은 마법진의 효과가 {v:circleFormation.damage.containMultiplier}배로 증폭. 일정 크기 이상은 포함 불가"
+        text: "큰 마법진이 작은 마법진을 완전히 포함하면 작은 쪽의 효과 증폭. 일정 크기 이상은 포함 불가", "effects": [{"values": [{"type": "neutral", "text": "효과 {v:circleFormation.damage.containMultiplier}배"}]}]
       },
-      {key: "LINK", section: "CIRCLE", name: "", showCost: false, text: "겹치지 않고 서로 이어진 마법진이 효과를 공유"},
+      {key: "LINK", section: "CIRCLE", name: "", showCost: false, text: "겹치지 않고 이어진 마법진끼리 효과 공유"},
       {
         key: "CROSS", section: "CIRCLE",
         name: "",
         showCost: false,
-        text: "마법진이 교차되면 마법진의 피해가 {v:circleFormation.damage.crossMultiplier}배 증가하며 교차지점은 추가로 {v:circleFormation.damage.intersectionMultiplier}배 증가"
+        text: "교차하는 마법진의 피해 증가", "effects": [{"values": [{"type": "damage", "text": "마법진 피해 {v:circleFormation.damage.crossMultiplier}배"}, {"type": "damage", "text": "교차 지점 피해 추가 {v:circleFormation.damage.intersectionMultiplier}배"}]}]
       },
       {
         key: "AMP", section: "CIRCLE",
         name: "",
         showCost: false,
-        text: "마법진 최소 크기 및 타 마법진의 윤곽선에 배치해 사용. 직간접적으로 연결된 마법진에 증폭 마법진 하나당 {v:circleFormation.amplifier.durationPerSource|seconds}초 빙결. 포함된 증폭 마법진은 지속시간 {v:circleFormation.amplifier.containedStageWeight}배"
+        text: "최소 크기의 마법진을 다른 마법진 윤곽선에 배치. 직간접으로 연결된 마법진에 빙결 부여", "effects": [{"values": [{"type": "freeze", "text": "증폭 마법진당 빙결 {v:circleFormation.amplifier.durationPerSource|seconds}초"}, {"type": "neutral", "text": "포함된 증폭 마법진은 지속시간 {v:circleFormation.amplifier.containedStageWeight}배"}]}]
       },
-      {key: "L-Shift", name: "무영창 주문서", attack: "counter", text: "마우스 위치에서 그린 마법진 전체 발동"}
+      {key: "L-Shift", name: "무영창 주문서", attack: "counter", condition: "그린 마법진 보유", text: "마법진 묶음의 중심을 조준 지점에 맞춰 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {

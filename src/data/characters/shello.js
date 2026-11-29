@@ -40,25 +40,25 @@
       "key": "LMB",
       "name": "방패 베기",
       "attack": "lmb",
-      "text": "방패의 옆면으로 휘둘러 베어냄 ({damage})"
+      "text": "방패 옆면으로 베기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "방어자세",
       "attack": "rmb",
-      "text": "방패를 내세워 찰나동안 모든 공격을 방어. 방어 성공 시 패리 반격기 활성화"
+      "text": "방패로 찰나간 모든 공격을 방어. 성공하면 패리 반격 활성화"
     },
     {
       "key": "RMB/L-Shift",
       "name": "쉴드 어택",
       "attack": "counterParry",
-      "text": "방패를 먼저 날리고 적중 시 이동 ({damage})"
+      "text": "방패 투척. 적중하면 그 위치로 이동", "condition": "패리 반격 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "스피닝",
       "attack": "counter",
-      "text": "방패를 날려 주변을 회전 (타당 {damage})"
+      "text": "방패를 날려 주변 회전 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}]}]
     }
   ],
   "attacks": {

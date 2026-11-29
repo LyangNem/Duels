@@ -20,16 +20,16 @@
       }
     ],
     tooltipSkills: [
-      {key: "LMB", name: "차막이", attack: "lmb", text: "차막이를 휘둘러 전방에 피해 ({damage})"},
+      {key: "LMB", name: "차막이", attack: "lmb", text: "차막이 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "LMB HOLD",
         name: "차막이 설치",
         attack: "lmb",
         costText: "스테미나 {fullCost}",
-        text: "최대 차징 시 지정 지점에 이동을 막는 {v:attacks.lmb.charge.fullSpec.modules.0.shortCells}×{v:attacks.lmb.charge.fullSpec.modules.0.longCells} 차막이를 설치. 최대 {v:attacks.lmb.charge.fullSpec.modules.0.maxInstances}개"
+        text: "지정 지점에 이동을 막는 차막이 설치", "condition": "차징 최대", "effects": [{"values": [{"type": "neutral", "text": "크기 {v:attacks.lmb.charge.fullSpec.modules.0.shortCells}×{v:attacks.lmb.charge.fullSpec.modules.0.longCells}"}, {"type": "neutral", "text": "최대 {v:attacks.lmb.charge.fullSpec.modules.0.maxInstances}개"}]}]
       },
-      {key: "RMB", name: "광차", attack: "rmb", text: "벽과 적을 관통하는 광차로 적을 벽까지 밀어냄. 벽 충돌 시 기절 ({damage})"},
-      {key: "L-Shift", name: "집어던지기", attack: "counter", text: "차막이를 집어던져 적을 장거리 넉백. 벽 충돌 시 기절 ({damage})"}
+      {key: "RMB", name: "광차", attack: "rmb", text: "벽과 적을 관통하는 광차로 적을 벽까지 밀어냄", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:attacks.rmb.modules.3.wallImpactStatus.duration|seconds}초 (벽 충돌)"}]}]},
+      {key: "L-Shift", name: "집어던지기", attack: "counter", text: "차막이를 던져 적을 멀리 밀어냄", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:abilities.counter.trigger.modules.0.cc.wallImpactStatus.duration|seconds}초 (벽 충돌)"}]}]}
     ],
     attacks: {
       lmb: {
@@ -79,7 +79,7 @@
       rmb: {
         id: "attack.deltroove.rmb",
         damageRatio: 2,
-        cost: 400,
+        cost: 500,
         cd: 1200,
         range: 500,
         modules: [

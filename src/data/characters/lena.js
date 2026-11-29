@@ -22,26 +22,26 @@
       "key": "ALWAYS",
       "name": "짜릿할거야!",
       "showCost": false,
-      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 강한 넉백 및 5초 감전 추가"
+      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "강한 넉백"}, {"type": "zap", "text": "감전 5초"}]}]
     },
     {
       "key": "LMB",
       "name": "보드 스윙!",
       "attack": "lmb",
-      "text": "보드로 전방의 적을 후려쳐 피해 ({damage})"
+      "text": "보드로 전방 후려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "샹큼하게 전진!",
       "attack": "rmb",
       "linkedAttack": "rmbImpact",
-      "text": "적 또는 벽에 적중 시 주변에 피해 ({linkedDamage})"
+      "text": "적이나 벽에 닿으면 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "앗, 셔!",
       "attack": "counter",
-      "text": "보드를 한 바퀴 휘둘러 주변에 피해 ({damage})"
+      "text": "보드를 한 바퀴 휘둘러 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -154,7 +154,7 @@
     "rmb": {
       "id": "attack.lena.rmb",
       "damageRatio": 0.0,
-      "cost": 300,
+      "cost": 400,
       "cd": 1200,
       "range": 360,
       "modules": [
@@ -280,7 +280,7 @@
     "rmbBoost": {
       "id": "attack.lena.rmbBoost",
       "damageRatio": 0.0,
-      "cost": 300,
+      "cost": 400,
       "cd": 1200,
       "range": 360,
       "modules": [

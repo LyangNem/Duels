@@ -35,38 +35,38 @@
       "key": "LMB",
       "name": "마법탄",
       "attack": "lmb",
-      "text": "마법 에너지 발사. 일정 시간 내 재사용 가능 ({damage})"
+      "text": "마법 에너지 발사. 일정 시간 동안 재입력 가능", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB/LMB",
       "name": "연쇄 마법탄",
       "attack": "lmbChain",
-      "text": "더 강한 마법 에너지 발사 ({damage})"
+      "text": "더 강한 마법 에너지 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "화염 마법",
       "attack": "fireExplosion",
       "costAttack": "rmbSelect",
-      "text": "화염구를 발사해 폭발 피해 및 {burnSeconds}초 화염 ({damage})"
+      "text": "화염구 발사 후 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
     },
     {
       "key": "RMB/LMB",
       "name": "얼음 마법",
       "attack": "ice",
-      "text": "부채꼴 범위에 피해 및 {freezeSeconds}초 빙결 ({damage})"
+      "text": "부채꼴 범위에 냉기 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "번개 마법",
       "attack": "lightning",
-      "text": "지정 위치에 낙뢰 {repeatCount}회 및 {zapSeconds}초 감전 (타당 {damage})"
+      "text": "지정 위치에 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "바람 마법",
       "attack": "counter",
-      "text": "벽 관통 토네이도 생성. 적을 사거리 끝까지 밀어냄 ({damage})"
+      "text": "벽을 통과하는 토네이도 생성. 적을 사거리 끝까지 밀어냄", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

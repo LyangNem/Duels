@@ -335,6 +335,7 @@ const CounterModuleService=Object.freeze({
       releaseRequested:false,
       holding:true,
       angle:context.angle,
+      targetEntityId:String(context.targetEntityId||''),
       targetPointMode:String(module.targetPointMode||''),
       targetPoint:
         String(module.targetPointMode||'')==='aim-point'
@@ -434,7 +435,10 @@ const CounterModuleService=Object.freeze({
     const windup=source?.counterWindup;
     if(!windup)return false;
 
-    const angle=Number(resolveAim?.());
+    const target=windup.targetEntityId?EntityService.items.get(windup.targetEntityId):null;
+    const angle=windup.targetEntityId
+      ?(target?.alive?Math.atan2(target.y-source.y,target.x-source.x):windup.angle)
+      :Number(resolveAim?.());
     if(Number.isFinite(angle)){
       windup.angle=angle;
     }
@@ -861,6 +865,7 @@ const CounterModuleService=Object.freeze({
       windup.angle,
       {
         completedWindup:true,
+        targetEntityId:windup.targetEntityId,
         networkReplay:windup.networkReplay===true,
         extraModules:resolvedCounterCc?[resolvedCounterCc]:[],
         targetPoint:

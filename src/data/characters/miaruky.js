@@ -58,16 +58,21 @@
     "rotationRadians": -6.283185307179586
   }
 ],
-    tooltipSkills: [
-      {key: "LMB RANGED", name: "공구 투척", attack: "lmbRanged", text: "원거리 시 공구를 꺼내 투척 ({damage})"},
-      {key: "LMB MELEE", name: "공구함 휘두르기", attack: "lmbMelee", text: "근접 시 공구함 휘두르기 ({damage})"},
+    "tooltipKeywords": ["공구함 설치", "공구함 회수"],
+  tooltipSkills: [
+      {key: "LMB RANGED", name: "공구 투척", attack: "lmbRanged", "text": "공구 투척",
+      "condition": "원거리 공격",
+      "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "LMB MELEE", name: "공구함 휘두르기", attack: "lmbMelee", "text": "공구함 휘두르기",
+      "condition": "근거리 공격",
+      "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "RMB",
         name: "회복지대",
         attack: "rmb",
-        text: "공구함을 내려놓아 아군 체력 {v:attacks.toolboxDeployKnockback.modules.2.amount} 회복. 재사용 또는 평타 사용 시 회수"
+        "text": "공구함 설치. 스킬을 다시 쓰거나 평타로 회수", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.toolboxDeployKnockback.modules.2.amount}"}]}]
       },
-      {key: "L-Shift", name: "회복 반격", attack: "counter", text: "범위 내 아군 체력 {healAmount} 회복 및 적에게 피해 ({damage})"}
+      {key: "L-Shift", name: "회복 반격", attack: "counter", "text": "주변 원형 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {healAmount}"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]}
     ],
     summonSpecs: [
       {
@@ -75,7 +80,7 @@
         stats: [
           {key: "HEALTH", text: "{maxHealth}"},
           {key: "MOVE SPEED", text: "{moveLabel}"},
-          {key: "ABILITY", text: "주변 아군에게 {regenerationLabel} 부여"},
+          {key: "ABILITY", text: "주변 아군에게 재생 부여 (회복 {regenerationValue}/{regenerationSeconds}초)"},
           {key: "DEATH", text: "사망 시 {respawnSeconds}초간 재사용 불가"}
         ]
       }

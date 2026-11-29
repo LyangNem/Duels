@@ -22,25 +22,25 @@
       "key": "ALWAYS",
       "name": "취기",
       "showCost": false,
-      "text": "최대 체력인 아군에게 재생 부여 시 재생 지속시간 동안 이동속도 {v:attacks.lmb.modules.2.field.onTrigger.0.value|percent}% 증가"
+      "text": "체력이 가득 찬 아군에게 재생을 부여하면 재생이 유지되는 동안 이동속도 증가", "effects": [{"values": [{"type": "neutral", "text": "이동속도 +{v:attacks.lmb.modules.2.field.onTrigger.0.value|percent}%"}]}]
     },
     {
       "key": "LMB",
       "name": "블루 큐라소",
       "attack": "lmb",
-      "text": "술을 투척해 지대 생성. 밟은 적에게 독, 아군에게 재생 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초 부여 (초당 피해 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/회복 {v:attacks.lmb.modules.2.field.onTrigger.1.value})"
+      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초, 피해 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초, 회복 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초"}]}]
     },
     {
       "key": "RMB",
       "name": "스피릭터스 렉티피코와니",
       "attack": "rmb",
-      "text": "독한 술을 투척해 넓은 지대 생성. 밟은 적에게 독, 아군에게 재생 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초 부여 (초당 피해 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/회복 {v:attacks.rmb.modules.2.field.onTrigger.1.value})"
+      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초, 피해 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초, 회복 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "XYZ",
       "attack": "counter",
-      "text": "자신과 모든 아군 및 적에게 칵테일 투척. 착탄 범위의 적에게 피해 및 독, 아군에게 착탄 회복 및 재생 {v:attacks.cocktailBurst.modules.2.duration|seconds}초 부여 (착탄 {linkedDamage} / 초당 피해 {v:attacks.cocktailBurst.modules.4.data.value}/회복 {v:attacks.cocktailBurst.modules.2.value})",
+      "text": "전장의 모든 대상에게 칵테일 투척", "effects": [{"label":"적","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"neutralize","text":"무력화 넉백(중)"},{"type":"poison","text":"독 {v:attacks.cocktailBurst.modules.4.duration|seconds}초, 피해 {v:attacks.cocktailBurst.modules.4.data.value}/초"}]},{"label":"아군","values":[{"type":"heal","text":"회복 {v:attacks.cocktailBurst.modules.5.amount}"},{"type":"regen","text":"재생 {v:attacks.cocktailBurst.modules.2.duration|seconds}초, 회복 {v:attacks.cocktailBurst.modules.2.value}/초"}]}],
       "linkedAttack": "cocktailBurst"
     }
   ],
@@ -49,7 +49,7 @@
       "id": "attack.lunet.lmb",
       "damageRatio": 0,
       "effectsOnly": true,
-      "cost": 250,
+      "cost": 350,
       "cd": 500,
       "range": 422.5,
       "modules": [
@@ -145,8 +145,7 @@
             "presentation": {
               "type": "areaCircle",
               "color": "#8f183b",
-              "strokeColor": "#8f183b",
-              "strokeColorMode": "explicit",
+              "strokeColorMode": "source-team",
               "fillAlpha": 0.08,
               "strokeAlpha": 0.72,
               "lineWidth": 2.5,
@@ -185,7 +184,7 @@
       "id": "attack.lunet.rmb",
       "damageRatio": 0,
       "effectsOnly": true,
-      "cost": 500,
+      "cost": 600,
       "cd": 1000,
       "range": 455.0,
       "modules": [
@@ -281,8 +280,7 @@
             "presentation": {
               "type": "areaCircle",
               "color": "#8f183b",
-              "strokeColor": "#8f183b",
-              "strokeColorMode": "explicit",
+              "strokeColorMode": "source-team",
               "fillAlpha": 0.08,
               "strokeAlpha": 0.72,
               "lineWidth": 2.5,

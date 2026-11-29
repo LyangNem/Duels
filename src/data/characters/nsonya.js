@@ -7,22 +7,22 @@
     stats: {maxHealth: 1000, speed: 4.5, radius: 20, baseDamage: 100, difficulty: 4},
     desc: "석궁 연사와 스피드 버프로 전장을 누비는 캐릭터",
     tooltipSkills: [
-      {key: "LMB", name: "석궁 연사", attack: "lmb", text: "석궁 화살 연사 및 가까운 적 넉백 ({damage})"},
+      {key: "LMB", name: "석궁 연사", attack: "lmb", text: "석궁 화살 연사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "가까운 적 넉백(약)"}]}]},
       {
         key: "RMB",
         name: "볼륨 업!",
         attack: "rmb",
         detailAttack: "rmbPulse",
-        text: "속박과 선딜레이 후 주변에 {buffSeconds}초 버프. 엔소냐에게 버프가 지속되는 동안 주변 아군의 버프 지속시간 증가"
+        text: "주변에 버프 부여. 자신의 버프가 유지되는 동안 주변 아군의 버프 지속시간 연장", "effects": [{"values": [{"type": "neutral", "text": "버프 {buffSeconds}초"}, {"type":"bind","text":"자신 속박 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]
       },
       {
         inlineStages: [
-          {key: "RMB I", text: "이동 속도 증가"},
-          {key: "RMB II", text: "스테미나 회복 속도 증가"},
-          {key: "RMB III", attack: "rmbPulse", text: "회피 거리 {dodgeDistancePercent}% 증가"}
+          {key: "RMB I", text: "이동속도 +{v:attacks.rmbPulse.modules.2.stages.0.value|percent}%"},
+          {key: "RMB II", text: "스테미나 회복 속도 +{v:attacks.rmbPulse.modules.2.stages.1.value|percent}%"},
+          {key: "RMB III", attack: "rmbPulse", text: "회피 거리 증가", "effects": [{"values": [{"type": "neutral", "text": "회피 거리 {dodgeDistancePercent}% 증가"}]}]}
         ]
       },
-      {key: "L-Shift", name: "볼트 해제!", attack: "counter", text: "전방에 {burstCount}발 부채꼴 연사 (발당 {damage})"}
+      {key: "L-Shift", name: "볼트 해제!", attack: "counter", text: "부채꼴로 {burstCount}발 연사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]}
     ],
     attacks: {
       lmb: {

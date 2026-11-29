@@ -22,19 +22,19 @@
       "key": "LMB",
       "name": "삼지창",
       "attack": "lmb",
-      "text": "창의 경로 지정. 창은 벽과 적을 관통 ({damage})"
+      "text": "창이 이동할 경로 지정. 창은 벽과 적을 통과", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "악마의 거래",
       "attack": "rmb",
-      "text": "창의 경로 지정. 창은 해당 경로에서 더 높은 피해로 더 빠르게 이동하며 적중한 적을 넉백시킴 ({damage})"
+      "text": "창의 경로를 지정해 탄속과 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "영혼의 계약",
       "attack": "counter",
-      "text": "창의 위치로 순간이동하며 두 지점에서 피해 ({damage})"
+      "text": "창 위치로 순간이동. 출발점과 도착점에서 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

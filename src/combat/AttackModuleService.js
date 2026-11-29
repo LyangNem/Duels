@@ -702,7 +702,8 @@ const AttackModuleService=Object.freeze({
         const targets=[...EntityService.items.values()].filter(target=>target?.alive&&!target.hidden&&
           (module.targetRelations||['enemy']).includes(RelationService.relation(source,target))&&
           (!Array.isArray(module.targetKinds)||module.targetKinds.includes(target.kind)));
-        for(const target of targets)TriggeredAttackService.execute(source,attack,Math.atan2(target.y-source.y,target.x-source.x),{targetPoint:{x:target.x,y:target.y},targetEntityId:target.id});
+        const prepared=AugmentService.prepareAttack(source,attack,performance.now());
+        for(const target of targets)TriggeredAttackService.execute(source,prepared,Math.atan2(target.y-source.y,target.x-source.x),{targetPoint:{x:target.x,y:target.y},targetEntityId:target.id});
         continue;
       }
 
@@ -1127,7 +1128,7 @@ const AttackModuleService=Object.freeze({
           }
 
           const executeArea=()=>{
-            if(!source?.alive)return;
+            if(!source?.alive&&volley?.execution?.allowDefeatedSource!==true)return;
             const repeatProgress=
               repeatCount<=1
                 ?.5
@@ -1509,9 +1510,10 @@ const AttackModuleService=Object.freeze({
       AttackModuleService.type(module.damage.module)==='delivery.area'
         ?module.damage.module
         :null;
-    const rawArea=
-      topLevelArea||
-      nestedDamageArea;
+    const baseArea=topLevelArea||nestedDamageArea;
+    const rawArea=baseArea&&module.syncRangeFromAttack===true
+      ?{...baseArea,range:Math.max(0,Number(spec.range)||0),angleOffset:(Number(baseArea.angleOffset)||0)+(Number(module.angleOffset)||0)}
+      :baseArea;
     const attackCenter=
       module.position==='hit-target'&&hitTarget
         ?hitTarget
@@ -1664,6 +1666,11 @@ const AttackModuleService=Object.freeze({
       }
     }
 
+    if(module.syncRangeFromAttack===true){
+      effect.range=Math.max(0,Number(spec.range)||0);
+      if(Number(module.travelSpeed)>0)effect.dur=Math.max(GAME_DATA.frameMs,effect.range/Number(module.travelSpeed)*1000);
+      if(effect.damage?.module)effect.damage={...effect.damage,module:{...effect.damage.module,range:effect.range}};
+    }
     if(effect.damage){
       if(Number.isFinite(Number(spec.resolvedChargeProgress)))effect.damage={...effect.damage,resolvedChargeProgress:Number(spec.resolvedChargeProgress)};
       effect.damage={
@@ -2231,9 +2238,10 @@ const AttackModuleService=Object.freeze({
 
       if(type==='cooking.launch-ingredient'&&(!module.when||module.when==='after-attack')){CookingService.launchIngredient(source,execution);return;}
 
-      if(type==='cooking.consume-ingredient'&&(!module.when||module.when==='after-attack')){if(EntitySimulationAuthorityService.isLocal(source))CookingService.consumeIngredient(source,Math.max(1,Number(module.amount)||1));return;}
+      if(type==='cooking.consume-ingredient'&&(!module.when||module.when==='after-attack')){if(EntitySimulationAuthorityService.isLocal(source))CookingService.consumeIngredient(source,Math.max(0,Number(module.amount??1)||0));return;}
 
       if(type==='cooking.meal-commit'&&(!module.when||module.when==='after-attack')){CookingService.commitMealThrow(source,execution);return;}
+      if(type==='cooking.start'&&module.when==='after-attack'){if(execution?.networkReplay!==true)CookingService.startCooking(source);return;}
 
 
       if(
@@ -2406,7 +2414,8 @@ const AttackModuleService=Object.freeze({
             TriggeredAttackService.execute(
               sequenceSource,
               prepared,
-              stepAngle
+              stepAngle,
+              {originAttack:spec}
             );
           };
 
@@ -2588,6 +2597,22 @@ const AttackModuleService=Object.freeze({
         return;
       }
 
+      if(type==='field.area'&&module.anchorMode==='attack-path'&&EntitySimulationAuthorityService.isLocal(source)){
+        const now=performance.now(),range=Math.max(0,Number(spec.range)||0);
+        const field={...module,anchorMode:'point',range,angle:(Number(angle)||0)+(Number(module.angleOffset)||0)};
+        if(field.pathTimeline&&Number(module.revealSpeed)>0)field.pathTimeline={...field.pathTimeline,revealRatio:Math.max(.001,Math.min(.49,range/Number(module.revealSpeed)*1000/Math.max(1,Number(module.duration)||1)))};
+        const linked=AbilityService.attackById(source.character,String(module.attackId||''));
+        const attack=linked?AugmentService.prepareAttack(source,linked,now):(module.damageOnTrigger===false?null:spec);
+        const state=InstalledAreaFieldService.activatePoint(source,field,{x:source.x,y:source.y},{attack,execution,now});
+        if(state&&module.retainRecentPath===true){
+          if(!(source._recentProjectilePathFields instanceof Map))source._recentProjectilePathFields=new Map();
+          const key=String(module.stateKey),history=source._recentProjectilePathFields.get(key)||[];
+          history.unshift({pointX:source.x,pointY:source.y,startedAt:now,module:{...field}});
+          history.length=Math.min(history.length,Math.max(1,Number(module.recentPathLimit)||3));
+          source._recentProjectilePathFields.set(key,history);
+        }
+        return;
+      }
       if(
         type==='field.area'&&
         module.anchorMode==='self'&&
@@ -3347,17 +3372,11 @@ const AttackModuleService=Object.freeze({
         return;
       }
 
-      if(type==='cooking.stove-input'&&module.when==='on-hit'){
-        if(!EntitySimulationAuthorityService.isLocal(source)||!CookingService.isOwnStove(source,target))return;
-        CookingService.addStoveInput(source,Math.max(1,Number(module.amount)||1));
-        return;
-      }
-
       if(type==='cooking.consume-ingredient'&&module.when==='on-hit'){
         if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(source))return;
         const key=`cooking.consume-ingredient:${String(module.effectKey||module.stateKey||'default')}`;
         if(module.oncePerExecution&&AttackExecutionService.hasEffect(execution,key))return;
-        const used=CookingService.consumeIngredient(source,Math.max(1,Number(module.amount)||1));
+        const used=CookingService.consumeIngredient(source,Math.max(0,Number(module.amount??1)||0));
         if(used>0&&module.oncePerExecution)AttackExecutionService.markEffect(execution,key);
         return;
       }
@@ -3365,7 +3384,7 @@ const AttackModuleService=Object.freeze({
       if(type==='cooking.meal-heal'&&module.when==='on-hit'){
         if((relation!=='self'&&relation!=='ally')||String(target?.kind||'')!=='player')return;
         if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(target))return;
-        const mealCount=Math.max(0,Math.floor(Number(deliveryModule?.projectile?.cookingMealMeta?.count)||Number(execution?.cookingMealCount)||0));
+        const mealCount=Math.max(0,Number(deliveryModule?.projectile?.cookingMealMeta?.count)||Number(execution?.cookingMealCount)||0);
         CookingService.applyThrownMeal(source,target,mealCount);
         return;
       }

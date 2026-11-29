@@ -341,7 +341,7 @@ const AttackService=Object.freeze({
     execution.abilityUseId=
       options.abilityUseId||null;
     execution.targetEntityId=options.targetEntityId?String(options.targetEntityId):'';
-    execution.cookingMealCount=Math.max(0,Math.floor(Number(options.cookingMealCount)||0));
+    execution.cookingMealCount=Math.max(0,Number(options.cookingMealCount)||0);
     const resolvedTargetPoint=
       this.resolveTargetPoint(
         spec,

@@ -800,14 +800,17 @@ html.duels3-auth-pending button{
   position:fixed;
   z-index:2147482500;
   pointer-events:none;
-  width:max-content;
-  max-width:min(520px,calc(100vw - 20px));
+  width:600px;
+  max-width:calc(100vw - 16px);
+  max-height:calc(100vh - 16px);
+  overflow:hidden auto;
+  scrollbar-width:thin;
   background:#0d1520;
   border:1px solid #2a4a6a;
   border-radius:4px;
-  padding:8px 12px;
+  padding:12px 15px;
   font-size:11px;
-  color:#778;
+  color:#c7d3e0;
   line-height:1.5;
   text-align:left;
   white-space:normal;
@@ -816,6 +819,23 @@ html.duels3-auth-pending button{
   box-shadow:0 8px 28px rgba(0,0,0,.55),0 0 12px rgba(68,170,255,.16);
   box-sizing:border-box;
 }
+.duels-tip-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;border-top:1px solid #293949;margin-top:7px}
+.duels-tip-skill{min-width:0;padding:8px 0;display:flex;flex-direction:column;gap:3px;border-bottom:1px solid #213142}
+.duels-tip-skill-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font-size:12px;line-height:18px;color:#9eafc0}
+.duels-tip-skill-head .duels-skill-key{font-size:10px}
+.duels-tip-body{font-size:12px;line-height:18px;color:#f5f8fc}
+.duels-tip-condition{font-size:10px;line-height:14px;color:#90a4b8}
+.duels-tip-effects,.duels-tip-cost,.duels-tip-summon-details{font-size:11px;line-height:16px}
+.duels-tip-effects,.duels-tip-summon-details{display:flex;flex-wrap:wrap;gap:2px 9px}
+.duels-tip-token,.duels-tip-cost,.duels-tip-summon-effect{opacity:.60}
+.duels-tip-damage{color:#f09b9b}.duels-tip-heal{color:#7dd7ad}
+.duels-tip-cost,.duels-tip-stamina{color:#efd08a}
+.duels-tip-unique{color:var(--tip-accent)}
+.duels-tip-summon{margin-top:9px;padding-top:8px;border-top:1px solid #293949}
+.duels-tip-summon-details{margin-top:3px}
+.duels-tip-summon-effect{margin-top:2px;font-size:11px;line-height:16px}
+@media(max-width:540px){.duels-tip-grid{grid-template-columns:minmax(0,1fr)}}
+
 
 /* 증강 HUD */
 #aug-wrapper{position:fixed;top:48px;left:12px;z-index:40;display:flex;flex-direction:column;gap:4px;}

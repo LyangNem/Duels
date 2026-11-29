@@ -167,7 +167,9 @@ const AttackPreviewAreaService=Object.freeze({
           module?.damage?.module&&
           AttackModuleService.type(module.damage.module)==='delivery.area'
         ){
-          previewAreaModules.push(module.damage.module);
+          previewAreaModules.push({...module.damage.module,
+            ...(module.syncRangeFromAttack===true?{range:Math.max(0,Number(preparedAttack.range)||0)}:{}),
+            angleOffset:(Number(module.damage.module.angleOffset)||0)+(Number(module.angleOffset)||0)});
         }
       }
     }

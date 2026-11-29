@@ -21,19 +21,19 @@
       "key": "LMB HOLD",
       "name": "드릴 건틀렛",
       "attack": "lmb",
-      "text": "누르고 있으면 차징 후 떼면 발동 ({minDamage}~{maxDamage})"
+      "text": "홀드 시간에 비례해 직선 공격의 피해, 사거리, 소모량 증가. 떼면 발동", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "RMB",
       "name": "굴파기",
       "attack": "rmb",
-      "text": "지하로 땅을 파고 이동"
+      "text": "지하로 땅을 파고 이동", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "내려치기",
       "attack": "counter",
-      "text": "원형 범위를 내려치며 적중 시 기절 ({damage})"
+      "text": "주변 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]
     }
   ],
   "attacks": {
@@ -99,7 +99,7 @@
           "range": {
             "$ref": "attacks.lmb.range"
           },
-          "halfWidth": 40,
+          "halfWidth": 56,
           "contactType": "melee"
         }
       ],

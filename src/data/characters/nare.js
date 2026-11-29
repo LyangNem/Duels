@@ -13,15 +13,15 @@
         key: "LMB",
         name: "종이 비행기",
         attack: "lmb",
-        text: "벽과 적을 관통하는 종이 비행기를 발사. 적중 후 가까운 적을 향해 방향을 꺾어 날아가며 사거리 증가 ({damage})"
+        text: "벽과 적을 관통하는 종이비행기 발사. 적중 후 가까운 적을 향해 꺾이며 사거리 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
       },
-      {key: "RMB", name: "거대 종이 비행기", attack: "rmb", text: "벽과 적을 관통하는 거대 종이 비행기를 날리고 탑승해 조종. 맵 외곽에 부딪히면 소멸 ({damage})"},
-      {key: "RMB/RMB", name: "긴급 탈출!", attack: "rmbExit", text: "재사용 시 비행기에서 내리며, 비행기는 이동하던 방향으로 계속 날아감"},
+      {key: "RMB", name: "거대 종이 비행기", attack: "rmb", text: "벽과 적을 관통하는 거대 종이비행기에 탑승해 조종. 맵 외곽에서 소멸", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "RMB/RMB", name: "긴급 탈출!", attack: "rmbExit", text: "비행기에서 내림. 비행기는 기존 방향으로 계속 이동", "condition": "탑승 중"},
       {
         key: "L-Shift",
         name: "비행기 무리",
         attack: "counter",
-        text: "왼쪽부터 순차적으로 종이 비행기 {v:attacks.counter.modules.1.count}개를 날림 ({damage})"
+        text: "왼쪽부터 종이비행기 {v:attacks.counter.modules.1.count}개 순차 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
       }
     ],
     attacks: {

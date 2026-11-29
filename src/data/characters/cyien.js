@@ -44,28 +44,29 @@
     ]
   }
 ],
-    tooltipSkills: [
-      {key: "ALWAYS", name: "격의 차이", attack: "rmbCharged", showCost: false, text: "격 최대치 시 절격 활성화"},
+    "tooltipKeywords": ["절격", "격"],
+  tooltipSkills: [
+      {key: "ALWAYS", name: "격의 차이", attack: "rmbCharged", showCost: false, text: "격이 가득 차면 절격 활성화"},
       {
         key: "LMB",
         name: "양손 단검",
         attack: "lmb",
         linkedAttack: "lmbSecond",
         secondaryAttack: "lmbBack",
-        text: "전방을 크게 한 번, 작게 한 번 벤 뒤, 뒤로 칼을 집어넣으며 후방 타격. 각각 격 {progressAmount}/{linkedProgressAmount}/{secondaryProgressAmount} 충전. ({damage}/{linkedDamage}/{secondaryDamage})"
+        text: "앞을 크게 한 번, 작게 한 번 벤 뒤 칼을 집어넣으며 후방 타격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}, {"type": "neutral", "text": "격 {progressAmount}/{linkedProgressAmount}/{secondaryProgressAmount} 충전"}]}]
       },
-      {key: "RMB", name: "패리", attack: "rmb", text: "전방의 공격을 패리하여 격 {guardProgressAmount} 충전"},
+      {key: "RMB", name: "패리", attack: "rmb", text: "전방 공격을 패리", "effects": [{"values": [{"type": "neutral", "text": "격 {guardProgressAmount} 충전"}]}]},
       {
         key: "RMB CHARGED",
         name: "절격",
         attack: "rmbCharged",
-        text: "전방으로 이동하며 이동 경로의 적 공격. 적중 시 격 {progressAmount} 충전. 체력 {targetHealthThresholdPercent}% 미만인 적에게 피해 +{targetHealthDamageIncreasePercent}% ({damage})"
+        text: "앞으로 이동하며 경로 공격", "condition": "절격 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "적중 시 최대 격 50% 충전"}, {"type": "damage", "text": "체력 {targetHealthThresholdPercent}% 미만인 적에게 피해 +{targetHealthDamageIncreasePercent}%"}]}]
       },
       {
         key: "L-Shift",
         name: "쌍도낙엽",
         attack: "counter",
-        text: "빠르게 대시하며 경로상의 적에게 피해. 적중 시 격 {progressAmount} 충전 ({damage})"
+        text: "빠르게 돌진하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "적중 시 격 {progressAmount} 충전"}]}]
       }
     ],
     attacks: {

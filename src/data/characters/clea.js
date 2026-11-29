@@ -63,38 +63,39 @@
       "shadowBlur": 6
     }
   ],
+  "tooltipKeywords": ["달 그림자"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "정밀 공격",
       "attack": "lmb",
       "showCost": false,
-      "text": "평타 홀드로 자동 연사 비활성화"
+      "text": "평타는 클릭마다 한 번 발사"
     },
     {
       "key": "LMB",
       "name": "달 전륜",
       "attack": "lmb",
-      "text": "클릭 시 달 전륜을 던져 적중 시 달 그림자와 스테미나가 충전되며 날아갈수록 피해가 감소하며 느려짐 ({maxDamage}~{minDamage})"
+      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자와 스테미나 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
     },
     {
       "key": "RMB",
       "name": "달 그림자",
       "attack": "rmb",
-      "text": "{v:attacks.rmb.modules.0.duration|seconds}초 동안 달 그림자를 활성화. 지속시간동안 미적중 또는 모든 달 그림자 소모 시 비활성화"
+      "text": "달 그림자 활성화. 효과 중 적을 맞히지 못하거나 달 그림자를 모두 쓰면 종료", "effects": [{"values": [{"type": "neutral", "text": "지속 {v:attacks.rmb.modules.0.duration|seconds}초"}]}]
     },
     {
       "key": "RMB/LMB",
       "name": "추가 전륜",
       "attack": "lmbShadow",
       "costAttack": "lmb",
-      "text": "평타와 추가 전륜을 날림 ({maxDamage}~{minDamage})"
+      "text": "전륜을 하나 더 발사", "condition": "달 그림자 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "슬라이딩",
       "attack": "counter",
-      "text": "빠르게 슬라이딩하며 경로상의 적에게 피해. 달 그림자 {progressPercent}% 충전 ({damage})"
+      "text": "빠르게 슬라이딩하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "달 그림자 {progressPercent}% 충전"}]}]
     }
   ],
   "attacks": {

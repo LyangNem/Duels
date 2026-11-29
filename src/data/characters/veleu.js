@@ -35,14 +35,14 @@
       "key": "LMB",
       "name": "초콜릿 쌍권총",
       "attack": "lmb",
-      "text": "쌍권총 {burstCount}발 순차 발사 (탄당 {damage})"
+      "text": "쌍권총 {burstCount}발 순차 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "RMB",
       "name": "초콜릿 로켓포",
       "attack": "rmbImpact",
       "costAttack": "rmb",
-      "text": "초콜릿 로켓 발사. 폭발 시 피해 및 감속 지대 생성 ({damage})"
+      "text": "초콜릿 로켓 발사. 폭발 지점에 감속 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB/RMB",
@@ -50,13 +50,13 @@
       "attack": "rmbBoostedImpact",
       "costAttack": "rmbBoost",
       "baseAttack": "rmbImpact",
-      "text": "로켓이 일정 거리 이상 비행 시 가속 가능. 폭발 피해 {damageIncreasePercent}% 증가 및 중앙 {stunSeconds}초 기절 ({damage})"
+      "text": "로켓 가속", "condition": "로켓이 일정 거리 이상 비행", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "damage", "text": "폭발 피해 {damageIncreasePercent}% 증가"}, {"type": "stun", "text": "기절 {stunSeconds}초(폭발 중앙)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "초콜릿 폭탄 투척",
       "attack": "counter",
-      "text": "전방에 초콜릿 폭탄 {bombCount}개 순차 폭발 (타당 {damage})"
+      "text": "초콜릿 폭탄 {bombCount}개 순차 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}]}]
     }
   ],
   "attacks": {

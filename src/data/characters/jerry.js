@@ -13,7 +13,7 @@
         key: "LMB",
         name: "유탄발사기",
         attack: "lmb",
-        text: "지정 지점으로 유탄을 곡사해 폭발 ({detailDamage})",
+        text: "지정 지점에 유탄을 곡사해 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}"}]}],
         detailAttack: "grenadeExplosion"
       },
       {
@@ -21,9 +21,9 @@
         name: "C4",
         attack: "rmb",
         detailAttack: "c4Explosion",
-        text: "C4 {pellets}개를 부채꼴로 직사하며, 사거리 끝에서 폭발 ({detailDamage})"
+        text: "C4 {pellets}개를 부채꼴로 직사. 사거리 끝에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}"}]}]
       },
-      {key: "L-Shift", name: "폭발 점프", attack: "counter", text: "제자리 폭발로 주변에 피해를 주고 점프 ({damage})"}
+      {key: "L-Shift", name: "폭발 점프", attack: "counter", text: "제자리에서 폭발을 일으키며 점프", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {

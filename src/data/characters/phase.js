@@ -50,25 +50,25 @@
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "체력이 낮을수록 공격 속도 증가 및 스테미나 소모 감소"
+      "text": "체력이 낮을수록 공격 속도 증가, 스테미나 소모 감소"
     },
     {
       "key": "LMB",
       "name": "패스트 펀치",
       "attack": "lmb",
-      "text": "근거리 연속 펀치 ({damage})"
+      "text": "근거리 연속 펀치", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "점프 업",
       "attack": "rmb",
-      "text": "지정 방향으로 점프"
+      "text": "벽을 넘어 지정 방향으로 점프", "effects":[{"values":[{"type":"neutral","text":"이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "그래핑",
       "attack": "counter",
-      "text": "적중한 적을 끌어당김 ({damage})"
+      "text": "적중한 적 끌어당김", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

@@ -35,14 +35,14 @@
   }
 ],
     tooltipSkills: [
-      {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝에서 피해 ({damage})"},
-      {key: "RMB", name: "길이 증가", attack: "rangeAdjust", showCost: false, text: "줄자의 길이 증가"},
-      {key: "RMB HOLD", name: "길이 감소", attack: "rangeAdjust", showCost: false, text: "줄자의 길이 감소"},
+      {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "RMB", name: "길이 증가", attack: "rangeAdjust", text: "줄자 늘리기"},
+      {key: "RMB HOLD", name: "길이 감소", attack: "rangeAdjust", text: "줄자 줄이기"},
       {
         key: "L-Shift",
         name: "되감기",
         attack: "counter",
-        text: "줄자를 {stageMax}단계까지 즉시 늘린 뒤 {stageMin}단계까지 순차적으로 되감으며 피해 (타당 {damage})"
+        text: "줄자를 {stageMax}단계까지 늘린 뒤 {stageMin}단계까지 순차적으로 되감으며 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}]}]
       }
     ],
     attacks: {

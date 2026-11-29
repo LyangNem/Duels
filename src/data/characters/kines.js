@@ -9,43 +9,43 @@
     desc: "스킬의 사용 방향에 따라 여러가지 마법진을 구사하는 화염 술사 캐릭터",
     directionalArcIndicator: {color: "#910101", inactiveColor: "rgba(145,1,1,.18)", lineWidth: 3, lineCap: "butt", gap: 0.12},
     tooltipSkills: [
-      {key: "ALWAYS", name: "타오르는 불꽃", attack: "lmbExplosion", showCost: false, text: "키네스의 화염은 지속 시간 내에 재타격 시 피해량 중첩"},
+      {key: "ALWAYS", name: "타오르는 불꽃", attack: "lmbExplosion", showCost: false, text: "지속시간 내에 다시 맞히면 화염 피해 중첩"},
       {
         key: "LMB",
         name: "화염구",
         attack: "lmbExplosion",
         costAttack: "lmb",
-        text: "착탄 지점에서 폭발하는 화염구 발사. 주변 적에게 피해 및 {burnSeconds}초 화염 ({damage})"
+        text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
       },
       {
         key: "RMB UP",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
-        text: "현재 비행 중인 화염구가 즉시 폭발. 폭발 범위와 피해 증가 ({damage})"
+        text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
       },
       {
         key: "RMB LEFT",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
-        text: "이동 방향으로 순간이동. 출발점과 도착점에 폭발 및 {burnSeconds}초 화염 (타당 {damage})"
+        text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
       },
       {
         key: "RMB DOWN",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
-        text: "주변에 화염 방출. 피해 및 {burnSeconds}초 화염 ({damage})"
+        text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
       },
       {
         key: "RMB RIGHT",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
-        text: "최대 체력의 {restoreMaxResourcePercent}% 보호막 획득. 주변 적에게 {burnSeconds}초 화염 및 강한 넉백"
+        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnSeconds}초"}, {"type": "neutral", "text": "강한 넉백"}]}]
       },
-      {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염을 방출해 {burnSeconds}초 화염 부여"}
+      {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염 방출", "effects": [{"values": [{"type": "burn", "text": "화염 {burnSeconds}초"}]}]}
     ],
     attacks: {
       lmb: {

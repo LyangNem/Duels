@@ -1725,7 +1725,7 @@ charRow.appendChild(card);
         result?.skipAttackWindup===true,
       resolvedAttackId:String(result?.attackId||''),
       targetEntityId:String(result?.targetEntityId||''),
-      cookingMealCount:Math.max(0,Math.floor(Number(result?.cookingMealCount)||0)),
+      cookingMealCount:Math.max(0,Number(result?.cookingMealCount)||0),
       executionSequence:
         Number.isFinite(Number(result?.executionSequence))
           ?Math.max(
@@ -3370,7 +3370,7 @@ charRow.appendChild(card);
               payload.skipAttackWindup===true,
             resolvedAttackId:String(payload.resolvedAttackId||''),
             targetEntityId:String(payload.targetEntityId||''),
-            cookingMealCount:Math.max(0,Math.floor(Number(payload.cookingMealCount)||0)),
+            cookingMealCount:Math.max(0,Number(payload.cookingMealCount)||0),
             executionSequence:
               Number.isFinite(Number(payload.executionSequence))
                 ?Math.max(

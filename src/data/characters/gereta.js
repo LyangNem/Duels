@@ -22,19 +22,19 @@
       "key": "LMB",
       "name": "나무를 베듯",
       "attack": "lmb",
-      "text": "도끼를 휘둘러 피해 ({damage})"
+      "text": "도끼 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB HOLD",
       "name": "롱 엑슬래시",
       "attack": "rmb",
-      "text": "최대 {chargeSeconds}초 홀드. 홀드할수록 피해·사거리와 빗나갔을 때의 기절 시간 증가 ({minDamage}~{maxDamage})"
+      "text": "홀드할수록 피해와 사거리, 빗나갔을 때의 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자신 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "날려 찍기",
       "attack": "counter",
-      "text": "도끼를 던져 적중한 적에게 피해 ({damage})"
+      "text": "도끼 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -91,8 +91,8 @@
           {
             "type": "status.apply",
             "property": "duration",
-            "from": 400,
-            "to": 1200
+            "from": 200,
+            "to": 800
           }
         ],
         "preview": true,
@@ -104,7 +104,7 @@
           "type": "delivery.area",
           "shape": "rect",
           "range": 180,
-          "halfWidth": 48,
+          "halfWidth": 72,
           "delay": 350,
           "aimMode": "live-source",
           "contactType": "melee",
@@ -116,7 +116,7 @@
           "when": "after-delivery",
           "recipient": "source",
           "status": "stun",
-          "duration": 400,
+          "duration": 200,
           "conditions": [
             {
               "type": "delivery.hit-count-lte",

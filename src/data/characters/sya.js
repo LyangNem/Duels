@@ -52,22 +52,22 @@
       }
     ],
     tooltipSkills: [
-      {key: "LMB", name: "대낫베기", attack: "lmb", text: "대낫 횡베기 ({damage})"},
+      {key: "LMB", name: "대낫베기", attack: "lmb", text: "대낫 횡베기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "RMB RANGED",
         name: "서리안개 은신",
         attack: "rmb",
         costText: "초당 스테미나 {v:abilities.rmb.trigger.modules.0.drainPerSecond}",
-        text: "최대 {stealthDurationSeconds}초 동안 이동속도 {stealthSpeedPercent}% 증가 및 은신. 지속시간동안 스테미나를 소모하며 재사용 시 해제"
+        text: "스테미나를 소모하며 은신. 재입력으로 해제", "effects": [{"values": [{"type": "neutral", "text": "최대 {stealthDurationSeconds}초"}, {"type": "neutral", "text": "이동속도 +{stealthSpeedPercent}%"}]}]
       },
       {
-        key: "RMB MELEE",
+        key: "RMB MELEE", showCost: false,
         name: "안개 기습",
         attack: "rmb",
         costText: "스테미나 0",
-        text: "은신 중 적이 근접하면 은신을 해제하고 주변 적 {v:attacks.stealthFreeze.modules.1.steps.0.modules.0.duration|seconds}초 빙결. 다음 평타 {stealthBoostCount}회 공격속도 증가"
+        text: "가까운 적이 들어오면 은신 해제. 다음 평타 {stealthBoostCount}회 공격 속도 증가", "condition": "은신 중", "effects": [{"values": [{"type": "freeze", "text": "빙결 {v:attacks.stealthFreeze.modules.1.steps.0.modules.0.duration|seconds}초"}]}]
       },
-      {key: "L-Shift", name: "서리폭풍 베기", attack: "counter", text: "주변 원형 베기. 적중 시 {freezeSeconds}초 빙결 ({damage})"}
+      {key: "L-Shift", name: "서리폭풍 베기", attack: "counter", text: "주변 원형 베기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]}
     ],
     attacks: {
       lmb: {

@@ -44,19 +44,19 @@
       "key": "LMB",
       "name": "텔레포트 단검",
       "attack": "lmb",
-      "text": "전방 부채꼴 베기. 적중 시 조준 방향으로 순간이동 ({damage})"
+      "text": "전방 부채꼴 베기. 적중하면 조준 방향으로 순간이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "공간 역행",
       "attack": "rmb",
-      "text": "{rewindSeconds}초 전의 위치로 되돌아가며 해당 시점으로 스테미나 복원"
+      "text": "{rewindSeconds}초 전 위치로 돌아가며 당시 스테미나 복원"
     },
     {
       "key": "L-Shift",
       "name": "순간이동 베기",
       "attack": "counter",
-      "text": "전방으로 순간이동하며 경로상 적 피해 ({damage})"
+      "text": "전방으로 순간이동하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
