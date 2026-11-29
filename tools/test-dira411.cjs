@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');const {run,setClock}=require('./support/runtime-harness.cjs');
+run(`Training.selectedCharacterId='dira';Training.start();Training.settings.infiniteStamina=false;Training.player.x=500;Training.player.y=500;Training.dummy.x=850;Training.dummy.y=500;DebugMapService.walls=()=>[];DebugMapService.movementWalls=()=>[];Training.mouseWorld=()=>({x:1300,y:900});var d=Training.player,ch=d.character,cs=CookingService.state(d,true);`);
+const eq=(s,v)=>assert.equal(run(s),v,s);
+for(const [k,v]of Object.entries({ingredientCapacity:10,mealCapacity:5,cookBatchCapacity:5,fryingPanIngredientGain:1,counterIngredientGain:1,ingredientConsumeCount:1,ingredientHealRatio:.2,mealHealthRatioPerIngredient:.2,mealStaminaRatioPerIngredient:.4}))eq('ch.cooking.'+k,v);
+run(`var ex=AttackExecutionService.create(d,ch.attacks.fryingPan,0);AttackModuleService.onHit(d,Training.dummy,ch.attacks.fryingPan,{execution:ex},0,{});`);eq('cs.ingredients',1);
+run(`var ally=EntityService.create({id:'ally411',kind:'player',teamId:d.teamId,x:600,y:500,maxHealth:1000,maxStamina:2000,stamina:0});ally.character=GAME_DATA.characters.shubi;ally.health=100;var hit=AttackExecutionService.create(d,ch.attacks.ingredient,0);AttackModuleService.onHit(d,ally,ch.attacks.ingredient,{execution:hit},0,{});`);eq('cs.ingredients',0);eq('ally.health',300);
+run(`CookingService.acquire(d,1);CookingService.applyRemote(d,JSON.parse(JSON.stringify(CookingService.serialize(d))));Training.use('rmb')`);eq('cs.cookingCount',1);eq('cs.ingredients',0);
+setClock(1500);run('SimulationScheduleService.update(1500);CCService.update(d,1500)');eq('cs.mealCount',1);
+setClock(1600);run(`d.health=100;StaminaService.set(d,100);Training.mouseWorld=()=>({x:d.x,y:d.y});Training.use('rmb');`);eq('ProjectileService.items.at(-1).cookingMealMeta.count',1);eq('cs.mealCount',0);
+setClock(2120);run('ScriptedProjectileMotionService.update(ProjectileService.items.at(-1),1,2120)');eq('d.health',340);eq('d.stamina',800);
+run(`CookingService.acquire(d,100);`);eq('cs.ingredients',10);eq('CookingService.capacity(d)',10);eq('CookingService.mealCapacity(d)',5);
+console.log('PASS411 whole ingredient consumption, caps, double effect, real ingredient hit/cook/self throw/healing and snapshot roundtrip');

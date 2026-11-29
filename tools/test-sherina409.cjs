@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');const {run,setClock}=require('./support/runtime-harness.cjs');
+setClock(1000);run(`Training.selectedCharacterId='sherina';Training.start();Training.settings.infiniteStamina=false;Training.player.x=500;Training.player.y=500;Training.dummy.x=800;Training.dummy.y=500;Training.dummy.healthPolicy.invulnerable=false;DebugMapService.walls=()=>[];DebugMapService.movementWalls=()=>[];var s=Training.player,t=Training.dummy,ch=s.character;`);
+assert.equal(run('!!AttackModuleService.projectile(ch.attacks.lmb)'),false);assert.equal(run('!!AttackModuleService.projectile(ch.attacks.counter)'),false);
+for(const [progress,range] of [[0,159.6],[.5,478.8],[1,798]]){
+ run('Training.fx.length=0;InstalledAreaFieldService.clearAll?.(s);');
+ run(`var a=ChargedAttackService.dynamicSpec(ch.attacks.lmb,${progress});TriggeredAttackService.execute(s,a,0);`);
+ assert.ok(Math.abs(run('Training.fx.find(f=>f.damage).range')-range)<1e-6);assert.ok(Math.abs(run('InstalledAreaFieldService.states(s,"sherina-lmb-echo").at(-1).module.range')-range)<1e-6);
+ const p=run('AttackPreviewService.fromAttack(s,a,0,2000)');assert.ok(Math.abs(p.parts[0].range-range)<1e-6);
+}
+// Wall-passing direct attack uses actual progressive hit timing; no projectile exists.
+run(`s.actionState.clear();s._recentProjectilePathFields=new Map();Training.fx.length=0;t.health=10000;DebugMapService.walls=()=>[{x:640,y:400,w:20,h:200}];TriggeredAttackService.execute(s,ch.attacks.lmb,0);`);
+setClock(1050);run('EffectSpawnService.update(1050)');assert.equal(run('t.health'),10000);
+setClock(1120);run('EffectSpawnService.update(1120)');assert.equal(run('t.health'),9750);assert.equal(run('ProjectileService.items.length'),0);
+// Block the real animated hit with Lian's guard; echo and retained history survive.
+setClock(2000);run(`Training.fx.length=0;s.actionState.clear();s._recentProjectilePathFields=new Map();DebugMapService.walls=()=>[];t.character=GAME_DATA.characters.lian;t.health=10000;var guard=t.character.attacks.lmb.modules.find(m=>m.type==='attack.guard');AttackGuardService.active.clear();AttackGuardService.activate(t,guard,Math.PI,2000);TriggeredAttackService.execute(s,ch.attacks.lmb,0);`);
+setClock(2120);run('EffectSpawnService.update(2120)');assert.equal(run('t.health'),10000,'guard must block the initial strike');assert.equal(run('InstalledAreaFieldService.states(s,"sherina-lmb-echo").length'),1);assert.equal(run('s._recentProjectilePathFields.get("sherina-lmb-echo").length'),1);
+run(`AttackGuardService.active.clear();InstalledAreaFieldService.update(2120)`);setClock(2620);run('InstalledAreaFieldService.update(2620)');assert.equal(run('t.health'),9850,'surviving echo must deal the old 150 damage');
+run('StaminaService.set(s,2000);Training.use("rmb")');assert.equal(run('InstalledAreaFieldService.states(s,"sherina-rmb-echo").length'),1);assert.equal(run('InstalledAreaFieldService.states(s,"sherina-rmb-echo")[0].module.halfWidth'),45);
+// All three counter lines share exact preview angle/geometry and independent echoes.
+setClock(3000);run('Training.fx.length=0;s.actionState.clear();TriggeredAttackService.execute(s,ch.attacks.counter,0);var preview=AttackPreviewService.fromAttack(s,ch.attacks.counter,0,4000);');
+assert.equal(run('Training.fx.filter(f=>f.damage).length'),3);assert.equal(run('InstalledAreaFieldService.states(s,"sherina-counter-echo").length'),3);assert.equal(run('preview.parts.length'),3);
+for(let i=0;i<3;i++)assert.equal(run(`preview.parts[${i}].angle`),run(`Training.fx.filter(f=>f.damage)[${i}].angle`));
+assert.equal(run('ch.attacks.lmb.damageRatio'),1.25);assert.equal(run('ch.attacks.counter.damageRatio'),1.25);assert.equal(run('ch.attacks.counterEchoTick.damageRatio'),.75);
+assert.notEqual(run("JSON.stringify(WEAPON_IMAGE_DEFS['service-pistol'])"),run('JSON.stringify(WEAPON_IMAGE_DEFS.pistol)'));assert.ok(run("WEAPON_IMAGE_DEFS['service-pistol'].paths.some(p=>p.fillColor)"));
+console.log('PASS409 real progressive strike/charge/preview/wallpass/guard + retained damaging echo/doubling/three-way counter; distinct layered pistol');
+// Independent online clients: charge release creates the same traveling hit and echo.
+const hp=require('node:path').join(__dirname,'support/runtime-harness.cjs');
+function peer(pid){delete require.cache[require.resolve(hp)];const h=require(hp);h.run(`Training.selectedCharacterId='sherina';Training.start();Training.settings.infiniteStamina=false;Training.sessionMode='online';OnlineDuelService.active=true;OnlineDuelService.localPid='${pid}';OnlineDuelService.roundToken=1;OnlineDuelService.remotePids=['${pid==='P1'?'P2':'P1'}'];RoomService.localPid='${pid}';EntityService.clear();Training.remotePlayers=new Map();globalThis.sent=[];RoomService.sendGameplay=p=>{sent.push(p);return true};for(const [id,x] of [['P1',500],['P2',800]]){const e=EntityService.create({id:'net:'+id,kind:'player',teamId:id,simulationAuthorityPid:id,x,y:500,radius:20,maxHealth:10000,stamina:2000,maxStamina:2000,baseDamage:200,speed:4});e.character=GAME_DATA.characters.sherina;if(id==='${pid}')Training.player=e;else Training.remotePlayers.set(id,e)}var source=EntityService.items.get('net:P1'),target=EntityService.items.get('net:P2');DebugMapService.walls=()=>[];DebugMapService.movementWalls=()=>[];Training.mouseWorld=()=>({x:1000,y:500});Training.aimAngle=()=>0;`);return h}
+const peers=[peer('P1'),peer('P2')];
+function flush(){for(let pass=0;pass<12;pass++){let changed=false;for(let i=0;i<2;i++){for(const packet of JSON.parse(peers[i].run('JSON.stringify(sent.splice(0))'))){changed=true;peers[1-i].c.packet=packet;peers[1-i].run(`OnlineDuelService.receive('P${i+1}',packet)`);}}if(!changed)return;}throw Error('loop')}
+peers[0].run('Training.use("lmb")');flush();for(const h of peers)h.setClock(1700);peers[0].run('Training.releaseInput("lmb")');flush();
+for(const h of peers){assert.equal(h.run('ProjectileService.items.length'),0);assert.equal(h.run('InstalledAreaFieldService.states(source,"sherina-lmb-echo").length'),1);h.setClock(1820);h.run('EffectSpawnService.update(1820)')}flush();assert.equal(peers[1].run('target.health'),9750);
+console.log('PASS409 independent online runtimes: real full-charge input/release, no projectile, replicated echo, victim-owned progressive 250 damage');
