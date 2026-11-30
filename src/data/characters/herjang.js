@@ -1,4 +1,8 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"cannon-crew-rammer","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"herjang-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.51},"conditions":[{"type":"summon.not-carrying","stateKey":"cannon"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}],"rotationStateKey":"herjang-weapon-spin","rotationMs":350,"rotationRadians":-6.283185307179586},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"carriage-mini-cannon","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"herjang-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.51},"conditions":[{"type":"summon.carrying","stateKey":"cannon"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}],"rotationStateKey":"herjang-weapon-spin","rotationMs":350,"rotationRadians":-6.283185307179586}
+  ],
   "id": "herjang",
   "name": "헤르쟝",
   "englishName": "Herjang",
@@ -81,6 +85,7 @@
   ],
   "summons": {
     "cannon": {
+      "worldEffectModules": [{"type": "effect.spawn","renderType": "weaponImage","style": "carriage-mini-cannon","scale": 1.35,"angle": 0,"x": 0,"y": 0,"alpha": 0.66,"motionStateKey": "herjang-weapon-action","motionMs": 380,"motion": {"rotation": -0.25,"travelX": -0.51},"facing": "aim","conditionTarget": "owner","conditions": [{"type": "summon.not-carrying","stateKey": "cannon"}]}],
       "id": "summon.herjang.cannon",
       "name": "이동형 대포",
       "maxHealth": 1000,
@@ -171,7 +176,8 @@
           },
           "tags": [],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -184,7 +190,8 @@
       "cd": 800,
       "range": 0,
       "effectsOnly": true,
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "herjang-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -205,7 +212,8 @@
           "type": "projectile.pierce",
           "targets": false,
           "walls": true
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "소환수 공격"
@@ -233,7 +241,8 @@
           "type": "projectile.pierce",
           "targets": false,
           "walls": true
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬",
@@ -272,7 +281,8 @@
           },
           "tags": [],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"herjang-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"

@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"tag-runners-ribbon","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"hapupu-weapon-action","motionMs":380,"motion":{"rotation":-0.74,"travelX":0.4},"activityColors":[{"color":"#87dcff","conditions":[{"type":"state.exists","stateKey":"hapupu-catch-me"}]}],"rotationStateKey":"hapupu-weapon-spin","rotationMs":350}
+  ],
   "id": "hapupu",
   "name": "하푸푸",
   "englishName": "Hapupu",
@@ -23,7 +26,7 @@
       "key": "LMB",
       "name": "네가 술래!",
       "attack": "lmb",
-      "text": "적을 밀치며 술래 표식 부여. 대상과 멀어지면 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
+      "text": "적을 밀치며 아군과 공유하는 술래 표식 부여. 마지막으로 표식을 쌓은 하푸푸가 대상과 멀어지면 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -77,6 +80,7 @@
         },
         {
           "type": "stack.mark",
+          "scope": "team",
           "when": "on-hit",
           "stateKey": "hapupu-tag",
           "operation": "add",
@@ -134,7 +138,8 @@
               ]
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "hapupu-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -181,7 +186,8 @@
       "presentation": {
         "color": "#ffe6f7"
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "hapupu-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"hapupu-weapon-spin","when":"after-attack","values":["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -215,6 +221,7 @@
         },
         {
           "type": "stack.mark",
+          "scope": "team",
           "when": "on-hit",
           "stateKey": "hapupu-tag",
           "operation": "burst",
@@ -273,7 +280,8 @@
               ]
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "hapupu-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"hapupu-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -335,6 +343,7 @@
         "modules": [
           {
             "type": "sustain.toggle",
+            "onStartModes":[{"stateKey":"hapupu-weapon-spin","values":["a","b"]}],
             "stateKey": "hapupu-catch-me",
             "maxDuration": 0,
             "resource": "stamina",

@@ -129,10 +129,17 @@ const ModeGearPresentationService=Object.freeze({
     return DamageResourceLayerService.spawnTransitionEffect(entity,{type:'areaCircle',radiusMultiplier:2.8,minRadius:40,color,strokeColor:ColorService.rgbString(color,'255,255,255'),fillAlpha:.04,strokeAlpha:.72,lineWidth:2,pulse:true,pulseStrokeMin:.5,pulseStrokeMax:.8,pulseSpeed:.02,fadeOut:true,duration:240},now);
   },
   rotation(entity,gear,duration,now){
-    const state=ModeStateService.state(entity,gear.stateKey||gear.rotationStateKey);
+    const actor=gear.rotationOwner===true?EntityService.owner(entity)||entity:entity;
+    const state=ModeStateService.state(actor,gear.stateKey||gear.rotationStateKey);
+    const mode=gear.rotationModeStateKey?ModeStateService.current(actor,gear.rotationModeStateKey):null;
+    duration=gear.rotationDurationByMode?.[mode]||duration;
+    if(Number(gear.rotationMsAtZeroHealth)>0){
+      const ratio=Math.max(0,Math.min(1,(Number(actor?.health)||0)/Math.max(1,Number(actor?.maxHealth)||1)));
+      duration=Number(gear.rotationMsAtZeroHealth)+(duration-Number(gear.rotationMsAtZeroHealth))*ratio;
+    }
     const current=Number(state?.turns)||0,previous=Number(state?.previousTurns)||0;
     const progress=state?Math.max(0,Math.min(1,(now-Number(state.changedAt??now))/duration)):1;
-    return (previous+(current-previous)*EffectSpawnService.ease(progress,'ease-out'))*(Number(gear.turnRadians??gear.rotationRadians)||Math.PI*2);
+    return (previous+(current-previous)*(gear.rotationTurnsByMode?.[mode]?progress:EffectSpawnService.ease(progress,'ease-out'))*(gear.rotationTurnsByMode?.[mode]||1))*(Number(gear.turnRadians??gear.rotationRadians)||Math.PI*2);
   },
   weaponPose(entity,config,now){
     const state=config.motionStateKey?ModeStateService.state(entity,config.motionStateKey):null;

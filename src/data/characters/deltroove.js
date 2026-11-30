@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"rail-wheel-stop","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"deltroove-weapon-action","motionMs":180,"motion":{"rotation":0.92,"travelX":-0.42},"rotationStateKey":"deltroove-weapon-spin","rotationMs":450,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "deltroove",
     name: "델트루브",
     englishName: "Deltroove",
@@ -60,7 +63,7 @@
                 maxInstances: 2,
                 maxRange: characterValue("attacks.lmb.charge.fullSpec.range"),
                 color: "#b5652b"
-              }
+              },{"type":"mode.toggle","stateKey":"deltroove-weapon-spin","when":"after-attack","values":["a","b"]}
             ]
           }
         },
@@ -72,7 +75,8 @@
             range: characterValue("attacks.lmb.range"),
             halfAngle: 1.15,
             wallPolicy: "block"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "deltroove-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -108,7 +112,8 @@
             speed: 18,
             oncePerExecution: false,
             wallImpactStatus: {status: "stun", duration: 800}
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "deltroove-weapon-action","values": ["a","b"]},{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"imageConfig":{"renderType":"weaponImage","style":"rail-minecart","scale":1.42,"angle":-0.48},"when":"after-attack"}
         ],
         tags: ["스킬"]
       },
@@ -137,7 +142,9 @@
             perpendicularOffset: 60
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "hit.once-per-execution"}
+          {type: "hit.once-per-execution"},
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "deltroove-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "deltroove-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

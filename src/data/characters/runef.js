@@ -47,19 +47,19 @@
       "key": "RMB",
       "name": "화염 마법",
       "attack": "fireExplosion",
-      "costAttack": "rmbSelect",
-      "text": "화염구 발사 후 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+      "costAttack": "rmbSelect", "windupAttack": "fire",
+      "text": "선딜레이 후 화염구 발사. 착탄 시 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
     },
     {
       "key": "RMB/LMB",
       "name": "얼음 마법",
-      "attack": "ice",
+      "attack": "ice", "ability": "rmb",
       "text": "부채꼴 범위에 냉기 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "번개 마법",
-      "attack": "lightning",
+      "attack": "lightning", "ability": "rmb",
       "text": "지정 위치에 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
     },
     {

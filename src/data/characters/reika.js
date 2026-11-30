@@ -89,7 +89,7 @@
       "name": "태양의 검격",
       "attack": "lmbBlessed",
       "linkedAttack": "lmbWave",
-      "text": "대검을 휘두르며 화염 검기 소환", "condition": "가호 활성", "effects": [{"label":"대검","values":[{"type":"damage","text":"피해 {damage}"},{"type":"burn","text":"화염 {burnSeconds}초"}]},{"label":"검기","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"burn","text":"화염 {v:attacks.lmbWave.modules.3.duration|seconds}초"}]}]
+      "text": "대검을 휘두르며 화염 검기 소환", "condition": "가호 활성", "effects": [{"label":"대검","values":[{"type":"damage","text":"피해 {damage}"},{"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]},{"label":"검기","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"burn","text":"화염 {linkedBurnRate}/초 {v:attacks.lmbWave.modules.3.duration|seconds}초"}]}]
     }
   ],
   "triggers": [

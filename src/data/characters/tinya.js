@@ -41,7 +41,7 @@
     worldEffectModules: [{type:"effect.spawn",renderType:"weaponImage",style:"formation-template",formationKey:"circleFormation",idleAlpha:0.45,scale:2.5}],
     "tooltipKeywords": ["증폭 마법진", "마법진"],
   tooltipSkills: [
-      {key: "LMB", name: "발동", attack: "lmb", costText: "스테미나 {v:attacks.lmb.formationCost.perCircle} × 마법진 수", condition: "그린 마법진 보유", text: "마법진 묶음의 중심을 조준 지점에 맞춰 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]},
+      {key: "LMB", name: "발동", attack: "lmb", costText: "스테미나 {v:attacks.lmb.formationCost.perCircle} × 마법진 수", condition: "그린 마법진 보유", text: "마법진 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]},
       {key: "RMB", name: "마법진 제거", attack: "remove", text: "선택한 마법진 중 가장 최근에 그린 마법진 제거"},
       {key: "RMB HOLD", name: "마법진 위치 조정", costText: "스테미나 0", text: "선택한 마법진과 연결된 모든 마법진 이동"},
       {
@@ -70,7 +70,7 @@
         showCost: false,
         text: "최소 크기의 마법진을 다른 마법진 윤곽선에 배치. 직간접으로 연결된 마법진에 빙결 부여", "effects": [{"values": [{"type": "freeze", "text": "증폭 마법진당 빙결 {v:circleFormation.amplifier.durationPerSource|seconds}초"}, {"type": "neutral", "text": "포함된 증폭 마법진은 지속시간 {v:circleFormation.amplifier.containedStageWeight}배"}]}]
       },
-      {key: "L-Shift", name: "무영창 주문서", attack: "counter", condition: "그린 마법진 보유", text: "마법진 묶음의 중심을 조준 지점에 맞춰 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]}
+      {key: "L-Shift", name: "무영창 주문서", attack: "counter", condition: "그린 마법진 보유", text: "마법진 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {

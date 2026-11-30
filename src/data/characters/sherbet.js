@@ -76,7 +76,7 @@
       "name": "과냉각",
       "attack": "lmb",
       "costAttack": "lmbWindup", "linkedAttack": "lmbFrozen",
-      "text": "선딜 후 냉기 공격. 두 번째 클릭의 타이밍을 맞추면 빙결, 너무 일찍 누르면 즉시 일반 공격", "effects": [{"label":"일반","values":[{"type":"damage","text":"피해 {damage}"}]},{"label":"타이밍 성공","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"freeze","text":"빙결 {v:attacks.lmbFrozen.modules.1.duration|seconds}초"}]}]
+      "text": "선딜레이 후 냉기 공격. 선딜레이 도중 다시 클릭하면 즉시 공격하며, 타이밍을 맞추면 적을 빙결", "effects": [{"label":"일반","values":[{"type":"damage","text":"피해 {damage}"}]},{"label":"타이밍 성공","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"freeze","text":"빙결 {v:attacks.lmbFrozen.modules.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",

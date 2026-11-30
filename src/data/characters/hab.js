@@ -28,13 +28,13 @@
       "key": "LMB",
       "name": "작살",
       "attack": "lmb",
-      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
+      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 최대 체력 {bleedRate}%/초 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "녀석을 노려!",
       "attack": "rmb",
-      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
+      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 최대 체력 {bleedRate}%/초 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",

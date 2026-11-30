@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"water-spirit-conch","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"dazbin-weapon-action","motionMs":380,"motion":{"rotation":0.62,"travelX":0.43},"rotationStateKey":"dazbin-weapon-spin","rotationMs":450}
+  ],
   "id": "dazbin",
   "name": "다즈빈",
   "englishName": "Dazbin",
@@ -57,7 +60,8 @@
               "enemy"
             ]
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "dazbin-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -107,7 +111,8 @@
             "innerAlpha": 0.5,
             "innerStrokeWidth": 2
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "dazbin-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -151,12 +156,8 @@
             "attackId": "attack.dazbin.counter",
             "hitMode": "progressive-rect",
             "projectileClear": {
-              "targetRelations": [
-                "self",
-                "ally",
-                "enemy",
-                "neutral"
-              ]
+              "targetRelations": ["enemy"],
+              "weaponEcho": {"duration":560,"expansion":0.48,"imageAlpha":0.86}
             },
             "module": {
               "type": "delivery.area",
@@ -166,7 +167,8 @@
               "wallPolicy": "ignore"
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "dazbin-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"

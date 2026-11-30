@@ -500,21 +500,14 @@ const OnlineDuelService={
                 :'#67a'
             );
 
+        const ownerProfile=CharacterRecordLiveRefreshService.profileFor(pid,{isGuest:true});
+
         card.innerHTML=`
-          <div class="char-tooltip">${CharacterDescriptionService.html(char)}</div>
+          <div class="char-tooltip">${CharacterDescriptionService.html(char,{recordPoints:CharacterRecordService.points(char.id,ownerProfile)})}</div>
           <div class="char-icon" style="${CharacterCardColorService.inlineIconStyle(char)}"></div>
           <div class="char-name" style="${CharacterCardColorService.inlineNameStyle(char)}">${CharacterCardColorService.inlineNameHtml(char)}</div>
           <div style="font-size:9px;color:${labelColor};letter-spacing:2px;margin-bottom:4px;">${label}</div>
           <div class="char-stats">${statsHtml}</div>`;
-
-        const ownerProfile=
-          RoomService.members.get(pid)?.profile||
-          (
-            pid===RoomService.localPid
-              ?PlayerProfileService.snapshot()
-              :null
-          )||
-          {isGuest:true};
 
         card.dataset.masteryPid=pid||'';
         card._recordAccountData=
@@ -2038,7 +2031,7 @@ charRow.appendChild(card);
     }
 
     if(payload.type==='duel-effect-event'){
-      return GameplayEffectEventSyncService.apply(payload);
+      return GameplayEffectEventSyncService.apply(payload,pid);
     }
 
     if(payload.type==='duel-field-clear'){
@@ -4958,10 +4951,11 @@ this.betweenReadyPids=new Set();
     card.dataset.id=character.id;
     card.dataset.charTooltip='true';
 
+    const ownerProfile=CharacterRecordLiveRefreshService.profileFor(ownerPid,{isGuest:true});
     const tooltip=document.createElement('div');
     tooltip.className='char-tooltip';
     tooltip.innerHTML=
-      CharacterDescriptionService.html(character);
+      CharacterDescriptionService.html(character,{recordPoints:CharacterRecordService.points(character.id,ownerProfile)});
 
     const icon=document.createElement('div');
     icon.className='char-icon';
@@ -5006,16 +5000,6 @@ this.betweenReadyPids=new Set();
       role,
       statsNode
     );
-
-    const ownerProfile=
-      ownerPid===RoomService.localPid
-        ?PlayerProfileService.snapshot(
-          AccountState.current
-        )
-        :(
-          RoomService.members.get(ownerPid)?.profile||
-          {isGuest:true}
-        );
 
     card.dataset.masteryPid=ownerPid||'';
     card._recordAccountData=ownerProfile;

@@ -14,7 +14,7 @@
     "speed": 4,
     "radius": 20,
     "baseDamage": 150,
-    "difficulty": 5
+    "difficulty": 3
   },
   "desc": "도끼를 차징해 긴 사거리와 강한 일격으로 적을 베어내는 캐릭터",
   "tooltipSkills": [
@@ -26,9 +26,9 @@
     },
     {
       "key": "RMB HOLD",
-      "name": "롱 엑슬래시",
+      "name": "엑슬래시",
       "attack": "rmb",
-      "text": "홀드할수록 피해와 사거리, 빗나갔을 때의 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자신 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
+      "text": "선딜레이 후 베기. 홀드할수록 피해와 사거리, 빗나갔을 때의 자체 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자체 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
     },
     {
       "key": "L-Shift",

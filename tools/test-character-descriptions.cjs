@@ -24,12 +24,28 @@ for(const [id,{html,keys,summons}] of Object.entries(result)){
 }
 const plain=id=>result[id].html.replace(/<[^>]*>/g,'');
 assert.match(plain('reika'),/대검 투척피해 200강하피해 200/);
-assert.match(plain('reika'),/대검피해 100화염 2초검기피해 100화염 2초/);
+assert.match(plain('reika'),/대검피해 100화염 100\/초 2초검기피해 100화염 100\/초 2초/);
 assert.match(plain('sherbet'),/일반피해 100타이밍 성공피해 200빙결 0\.5초스테미나 150/);
-assert.match(plain('lunet'),/적피해 50무력화 넉백\(중\)독 3초, 피해 50\/초아군회복 50재생 3초, 회복 100\/초/);
+assert.match(plain('lunet'),/적피해 50무력화 넉백\(중\)독 50\/초 3초아군회복 100재생 100\/초 3초/);
 assert.ok(result.lunet.html.includes('rgb(170,255,90)'));
 assert.match(plain('tinya'),/\[RMB DRAG\][^[]*스테미나 0/);
 assert.doesNotMatch(plain('tinya').split('[RMB DRAG]')[1].split('[L-Shift]')[0],/피해 20/);
-assert.match(plain('miaruky'),/재생 부여 \(회복 40\/0\.25초\)/);
+assert.match(plain('miaruky'),/재생 160\/초 부여/);
 assert.ok(!result.miaruky.html.split('[SUMMON]')[1].includes('[MOVE SPEED]'));
 console.log('PASS roster, skill keys, stages, summon layout, values and shared effect colors');
+const sections=id=>result[id].html.split('<section class="duels-tip-skill">').slice(1);
+const row=(id,key)=>sections(id).find(section=>section.includes('>['+key+']</strong>'));
+for(const id of Object.keys(result)){
+  for(const section of sections(id)){
+    if(/>\[L-Shift(?: |\])/.test(section))assert.doesNotMatch(section,/선딜/,id);
+  }
+}
+assert.match(row('sherbet','LMB'),/0\.3초의 선딜레이 후 냉기 공격\. 선딜레이 도중 다시 클릭하면 즉시 공격/);
+assert.match(row('gereta','RMB HOLD'),/0\.35초의 선딜레이 후/);
+assert.match(row('intu','LMB SNIPER'),/0\.3초의 선딜레이 후/);
+assert.match(row('runef','RMB/LMB'),/0\.3초의 선딜레이 후/);
+assert.match(row('tinya','LMB'),/0\.375초의 선딜레이 후/);
+assert.doesNotMatch(row('tinya','RMB DRAG'),/선딜/);
+console.log('PASS counter windup omitted, timed attacks show configured seconds');
+assert.match(row('kanon','STOPPED SPACE/LMB'),/짧게 전진하며 두 번 연속 타격/);
+assert.doesNotMatch(row('kanon','STOPPED SPACE/LMB'),/선딜/);

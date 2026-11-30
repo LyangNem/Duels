@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"prospector-pick","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"atsuteo-weapon-action","motionMs":380,"motion":{"rotation":1.1,"travelX":0.24},"rotationStateKey":"atsuteo-weapon-spin","rotationMs":450,"rotationRadians":6.283185307179586}
+  ],
     id: "atsuteo",
     name: "아츠테오",
     englishName: "Atsuteo",
@@ -49,6 +52,7 @@
           },
           {
             type: "orbit.inventory.mine-wall",
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             when: "after-attack",
             stateKey: "atsuteo-ore",
             range: 105,
@@ -73,7 +77,8 @@
             replaceAutoAreaEffect: true,
             endChord: true,
             endChordWidth: 3.5
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -104,7 +109,8 @@
               alpha: 0.4,
               duration: characterValue("attacks.rmb.modules.0.duration")
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "atsuteo-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"after-attack","stateKey":"atsuteo-weapon-spin","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -158,7 +164,9 @@
             durationFrames: 14,
             animation: false,
             scaleWithAttackRange: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       },

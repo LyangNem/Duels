@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"slime-membrane-comet","scale":1.58,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"lime-weapon-action","motionMs":380,"motion":{"rotation":0.31,"travelX":0.54},"conditions":[{"type":"state.mode-is","stateKey":"lime-revived-stage","initial":"normal","value":"normal"}],"rotationStateKey":"lime-weapon-spin","rotationMs":350}
+  ],
   "id": "lime",
   "name": "라임",
   "englishName": "Lime",
@@ -26,7 +29,8 @@
       "activeAlpha": 0.95,
       "valueRef": {
         "type": "summon.cluster-max-stage",
-        "summonKey": "slime"
+        "summonKey": "slime",
+        "replacementStageMode": "lime-revived-stage"
       },
       "segments": [
         {
@@ -52,6 +56,7 @@
     "type": "summon.cluster-strongest",
     "summonKey": "slime",
     "setStateOnReplace": "lime-slime-revived",
+    "presentationStageMode": "lime-revived-stage",
     "absorbRemainingAfterMs": 500
   },
   "replacementAttackScaling": {
@@ -362,7 +367,8 @@
             "contactRadius": 44,
             "stopAfterFirstContact": false
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -384,7 +390,9 @@
           "summonKey": "slime",
           "maxHealthCost": "missing-health",
           "spawnDistance": 46
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]},
+        {"type": "effect.spawn","when": "after-attack","renderType": "weaponImageEcho","position": "source","target": "source","duration": 570,"expansion": 0.48,"imageAlpha": 0.84}
       ],
       "tags": [
         "스킬"
@@ -432,7 +440,8 @@
               "duration": "movement"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -452,7 +461,8 @@
             "$ref": "attacks.jumpLand.range"
           },
           "wallPolicy": "block"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -492,7 +502,8 @@
           "attackIds": [
             "attack.lime.sticky-field"
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "lime-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"lime-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"

@@ -67,7 +67,7 @@
       "name": "끊어치기",
       "attack": "lmbStopped",
       "linkedAttack": "lmbStoppedSecond",
-      "text": "짧게 전진하며 {hitCount}회 연속 타격", "condition": "제자리 회피 직후", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "stamina", "text": "스테미나 {v:attacks.lmbStopped.modules.3.amount} 회복/타"}]}]
+      "text": "짧게 전진하며 두 번 연속 타격", "condition": "제자리 회피 직후", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "stamina", "text": "스테미나 {v:attacks.lmbStopped.modules.3.amount} 회복/타"}]}]
     },
     {
       "key": "RMB",

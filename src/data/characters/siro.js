@@ -23,14 +23,14 @@
       "key": "LMB",
       "name": "파이어 애로우",
       "attack": "lmb",
-      "text": "불 화살 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}],
+      "text": "불 화살 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.cost}"
     },
     {
       "key": "LMB HOLD",
       "name": "다중 사격",
       "attack": "lmb",
-      "text": "차징 시간에 비례해 화살을 최대 3발까지 산탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}],
+      "text": "차징 시간에 비례해 화살을 최대 3발까지 산탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.charge.costStages.1.cost}/{v:attacks.lmb.charge.costStages.2.cost}"
     },
     {
@@ -38,14 +38,14 @@
       "name": "백드래프트",
       "attack": "rmb",
       "linkedAttack": "rmbExplosion",
-      "text": "폭발 화살 발사 및 후방 저공 점프", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "넉백(중)"}, {"type": "burn", "text": "화염 {burnSeconds}초"}], "label": "폭발"}, {"values": [{"type": "neutral", "text": "이동 중 회피"}]}]
+      "text": "폭발 화살 발사 및 후방 저공 점프", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "폭발"}, {"values": [{"type": "neutral", "text": "이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "토끼뜀",
       "attack": "counter",
       "linkedAttack": "rainTick",
-      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/{v:attacks.counterArrow.modules.2.field.interval|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnSeconds}초"}], "label": "지대"}]
+      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/{v:attacks.counterArrow.modules.2.field.interval|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "지대"}]
     }
   ],
   "attacks": {

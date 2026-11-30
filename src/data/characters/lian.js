@@ -135,13 +135,13 @@
           },
           "halfAngle": 1.3,
           "duration": 180,
-          "onBlockExtend": 180,
           "visualState": {
             "effectStateKey": "lian-lmb-shield",
             "duration": 180,
             "color": "0,220,255"
           },
           "onBlock": {
+            "refreshGuardDuration": true,
             "modes": [
               {
                 "type": "mode.toggle",

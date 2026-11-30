@@ -153,7 +153,8 @@ const TriggerConditionService=Object.freeze({
       return !!source&&source?.[condition.property]===condition.value;
     }
     if(condition.type==='counter.ready'){
-      return CounterStockService.ready(source,now);
+      return CounterStockService.ready(source,now)&&
+        (!condition.kind||CounterStockService.peekKind(source,now)===condition.kind);
     }
     if(condition.type==='cooldowns.ready'){
       return !!source&&(condition.attackIds||[]).every(
@@ -717,6 +718,13 @@ const TriggerConditionService=Object.freeze({
       }
       return (value===String(condition.value||''))!==(condition.invert===true);
     }
+    if(condition.type==='aim.point-distance-lte'||condition.type==='aim.point-distance-gt'){
+      const point=context.targetPoint;
+      if(!source||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
+      const distance=Math.hypot(point.x-source.x,point.y-source.y);
+      const limit=Math.max(0,Number(condition.value)||0);
+      return condition.type==='aim.point-distance-lte'?distance<=limit:distance>limit;
+    }
     if(condition.type==='aim.cardinal-is'){
       return CardinalDirectionService.resolve(
         Number(context.angle)||0
@@ -758,6 +766,10 @@ const TriggerConditionService=Object.freeze({
           false
         );
       return state?.active===true;
+    }
+    if(condition.type==='summon.carrying'||condition.type==='summon.not-carrying'){
+      const state=SummonDeployService.state(source,String(condition.stateKey||''),false);
+      return (state?.carrying===true)===(condition.type==='summon.carrying');
     }
     if(condition.type==='summon.inactive'){
       const state=

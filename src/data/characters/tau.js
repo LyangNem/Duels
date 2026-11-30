@@ -29,7 +29,7 @@
       "name": "",
       "attack": "lmbCharged",
       "showCost": true,
-      "text": "강화 평타", "condition": "스파크 완충", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
+      "text": "사슬낫 휘두르기", "condition": "스파크 완충", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "RMB",

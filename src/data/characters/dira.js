@@ -175,7 +175,7 @@
       "key": "RMB FOOD",
       "name": "최상급 요리",
       "attack": "meal",
-      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 1단계 기준", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}% 회복"}, {"type": "stamina", "text": "최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복"}]}]
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}% 회복"}, {"type": "stamina", "text": "최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복"}]}]
     },
     {
       "key": "L-Shift",
@@ -503,10 +503,7 @@
           "targetRelations": [
             "enemy"
           ],
-          "color": "243,179,111",
-          "fillAlpha": 0.06,
-          "strokeAlpha": 0.8,
-          "lineWidth": 2,
+          "renderType": "areaCircle",
           "durationFrames": 16
         },
         {

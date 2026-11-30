@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {run,setClock}=require('./support/runtime-harness.cjs');
+setClock(1000);
+run(`Training.selectedCharacterId='prill';Training.start();var p=Training.player,t=Training.dummy;
+p.x=500;p.y=500;t.x=620;t.y=800;t.healthPolicy.invulnerable=false;
+DebugMapService.walls=()=>[];Training.aimAngle=()=>0;Training.use('rmb');ChannelAttackService.update(p,1000)`);
+const update=ms=>{setClock(ms);run(`ChannelAttackService.update(p,${ms});EffectSpawnService.update(${ms})`);};
+update(1700);update(1760);
+assert.equal(run('t.health'),10000);
+run('t.y=500');update(1770);
+assert.equal(run('t.health'),9900,'entering the already revealed cleaning sweep should hit');
+update(1790);assert.equal(run('t.health'),9900,'same sweep must not hit twice');
+update(2400);update(2450);assert.equal(run('t.health'),9800,'next sweep can hit again');
+console.log('PASS Prill cleaning sweep entry, no duplicate and next tick');

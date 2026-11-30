@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"phase-impact-mark","scale":1.6,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"phase-weapon-action","motionMs":260,"rotationStateKey":"phase-weapon-action","rotationMs":350,"rotationMsAtZeroHealth":145}
+  ],
   "id": "phase",
   "name": "페이즈",
   "englishName": "Phase",
@@ -87,7 +90,8 @@
           },
           "halfWidth": 50,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -151,7 +155,8 @@
               "durationFrames": 14
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -172,7 +177,8 @@
           },
           "halfWidth": 50,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "반격"

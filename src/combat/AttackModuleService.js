@@ -1646,6 +1646,7 @@ const AttackModuleService=Object.freeze({
           ?Math.max(0,Number(source.radius)||0)
           :Number(module.startDistance)||0,
       start:now+Math.max(0,Number(module.startDelay)||0),
+      ...(module.hidePresentation===true?{hidePresentation:true}:{}),
       dur:Math.max(
         GAME_DATA.frameMs,
         Number(module.duration)||
@@ -2248,7 +2249,9 @@ const AttackModuleService=Object.freeze({
         type==='orbit.inventory.mine-wall'&&
         (!module.when||module.when==='after-attack')
       ){
-        OrbitInventoryService.mineWall(source,module,angle);
+        if(OrbitInventoryService.mineWall(source,module,angle)&&module.onAppliedEffects?.length){
+          this.statusPresentation(source,source,spec,execution,angle,module.onAppliedEffects);
+        }
         return;
       }
 
@@ -3191,18 +3194,20 @@ const AttackModuleService=Object.freeze({
       AttackExecutionService.hasEffect(execution,key)
     )return false;
 
-    BuffService.set(
+    (module.stackGroup?BuffService.refresh:BuffService.set).call(BuffService,
       target,
       String(module.stat),
       Number(module.value)||0,
       String(
-        module.sourceId||
+        module.sourceId||(module.stackGroup?InstalledAreaFieldService.modifierSourceId(source,null,module,String(module.stat)):null)||
         `${source.id}:${spec.id}:${target.id}:${module.stat}`
       ),
       Number.isFinite(Number(module.duration))
         ?Math.max(0,Number(module.duration)||0)
         :Infinity,
       {
+        ...(module.data||{}),
+        sourceEntityId:source.id,
         tags:TagService.effectTags({
           type:'modifier.constant',
           value:Number(module.value)||0
@@ -3758,14 +3763,12 @@ const AttackModuleService=Object.freeze({
           )
         )return;
 
-        this.spawnAttackEffect(
-          source,
-          spec,
-          attackAngle,
-          execution,
-          module,
-          target
-        );
+        const present=()=>this.spawnAttackEffect(source,spec,attackAngle,execution,module,target);
+        const delay=Math.max(0,Number(module.delay)||0);
+        if(delay>0)SimulationScheduleService.scheduleContinuation({
+          source,at:performance.now()+delay,continue:present
+        });
+        else present();
 
         if(module.oncePerExecution===true){
           AttackExecutionService.markEffect(
@@ -3935,7 +3938,7 @@ const AttackModuleService=Object.freeze({
           module.oncePerExecution&&
           AttackExecutionService.hasEffect(execution,key)
         )return;
-        if(sourceOnHitMayResolveLocally){
+        if(module.scope==='team'?NetworkHitAuthorityService.targetAuthoritative(target):sourceOnHitMayResolveLocally){
           StackMarkService.apply(
             source,
             target,

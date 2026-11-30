@@ -2635,7 +2635,6 @@ const CHARACTER_DATA=freezeCharacterData({
     classification: {style: 3, range: 0, role: 4},
     stats: {maxHealth: 1300, speed: 3.75, radius: 20, baseDamage: 100, difficulty: 3},
     desc: "공구함으로 회복지대를 생성하며 장기전을 이끄는 캐릭터",
-    worldGaugeModules: [{type:"range.circle",range:characterValue("attacks.lmbMelee.range"),visibility:"owner",color:characterValue("color"),alpha:0.42,lineWidth:1.5,dash:[5,5]}],
     worldEffectModules: [
   {
     "type": "effect.spawn",
@@ -2687,6 +2686,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rotationRadians": -6.283185307179586
   }
 ],
+    worldGaugeModules: [{type:"range.circle",range:characterValue("attacks.lmbMelee.range"),visibility:"owner",color:characterValue("color"),alpha:0.42,lineWidth:1.5,dash:[5,5]}],
     "tooltipKeywords": ["공구함 설치", "공구함 회수"],
   tooltipSkills: [
       {key: "LMB RANGED", name: "공구 투척", attack: "lmbRanged", "text": "공구 투척",
@@ -2709,13 +2709,14 @@ const CHARACTER_DATA=freezeCharacterData({
         stats: [
           {key: "HEALTH", text: "{maxHealth}"},
           {key: "MOVE SPEED", text: "{moveLabel}"},
-          {key: "ABILITY", text: "주변 아군에게 재생 부여 (회복 {regenerationValue}/{regenerationSeconds}초)"},
+          {key: "ABILITY", text: "주변 아군에게 재생 {regenerationRate}/초 부여"},
           {key: "DEATH", text: "사망 시 {respawnSeconds}초간 재사용 불가"}
         ]
       }
     ],
     summons: {
       toolbox: {
+        worldEffectModules: [{"type":"effect.spawn","renderType":"weaponImage","style":"toolbox","scale":1.65,"alpha":1}],
         id: "summon.miaruky.toolbox",
         name: "공구함",
         maxHealth: 400,
@@ -2768,7 +2769,7 @@ const CHARACTER_DATA=freezeCharacterData({
             halfAngle: 1.309,
             contactType: "melee"
           },
-{"type": "mode.toggle", "when": "on-delivery", "stateKey": "miaruky-toolbox-motion", "values": ["a", "b"], "step": 1}
+{"type":"mode.toggle","when":"on-delivery","stateKey":"miaruky-toolbox-motion","values":["a","b"]}
 ],
         tags: ["평타"]
       },
@@ -2781,7 +2782,7 @@ const CHARACTER_DATA=freezeCharacterData({
         attackDelay: 450,
         range: 700,
         modules: [{type: "delivery.projectile", speed: 18, radius: 15},
-{"type": "mode.set", "when": "on-delivery", "stateKey": "miaruky-weapon-image", "value": "wrench"},
+{"type":"mode.set","when":"on-delivery","stateKey":"miaruky-weapon-image","value":"wrench"},
 {"type":"mode.toggle","when":"on-delivery","stateKey":"miaruky-image-life","values":["a","b"],"step":1}
 ],
         tags: ["평타"]
@@ -2951,6 +2952,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 메인마드: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   mainmad: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"borer-gauntlet","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"mainmad-weapon-action","motionMs":380,"motion":{"rotation":0.22,"travelX":0.72},"rotationStateKey":"mainmad-weapon-spin","rotationMs":450}
+  ],
   "id": "mainmad",
   "name": "메인마드",
   "title": "광산의 엘리트",
@@ -3053,7 +3057,8 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "halfWidth": 56,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -3123,7 +3128,9 @@ const CHARACTER_DATA=freezeCharacterData({
             }
           ],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mainmad-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"after-attack","stateKey":"mainmad-weapon-spin","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -3143,7 +3150,9 @@ const CHARACTER_DATA=freezeCharacterData({
             "$ref": "attacks.counter.range"
           },
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -3302,6 +3311,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 메후구: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   mehugu: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"knotted-lariat","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"mehugu-weapon-action","motionMs":430,"motion":{"rotation":1.55,"travelX":0.26},"rotationStateKey":"mehugu-weapon-spin","rotationMs":450}
+  ],
     id: "mehugu",
     name: "메후구",
     title: "최고의 모험가",
@@ -3374,7 +3386,8 @@ const CHARACTER_DATA=freezeCharacterData({
                 halfWidth: 40,
                 contactType: "melee"
               },
-              {type: "status.apply", status: "bind", duration: 1000, oncePerExecution: true}
+              {type: "status.apply", status: "bind", duration: 1000, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]},
+              {"type":"mode.toggle","when":"after-attack","stateKey":"mehugu-weapon-spin","values":["a","b"]}
             ]
           }
         },
@@ -3388,7 +3401,8 @@ const CHARACTER_DATA=freezeCharacterData({
             endChord: true,
             endChordWidth: 2,
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -3472,9 +3486,11 @@ const CHARACTER_DATA=freezeCharacterData({
             wallOutline: true,
             wallLineWidth: 3,
             wallAlpha: 0.82,
-            onTrigger: [{type: "status.apply", status: "bind", duration: 1000}]
+            onTrigger: [{type: "status.apply", status: "bind", duration: 1000, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]}]
           },
-          {type: "status.apply", status: "bind", duration: 500, oncePerExecution: true}
+          {type: "status.apply", status: "bind", duration: 500, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"after-attack","stateKey":"mehugu-weapon-spin","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -3497,7 +3513,9 @@ const CHARACTER_DATA=freezeCharacterData({
             repeatInterval: 220,
             repeatAngleFrom: -0.47123889803846897,
             repeatAngleTo: 0.47123889803846897
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -3568,7 +3586,7 @@ const CHARACTER_DATA=freezeCharacterData({
               windup: 300,
               consumeState: "counter-ready",
               preview: {type: "preview.create", shape: "attack-shape"},
-              cc: {type: "status.apply", status: "bind", duration: 2000, oncePerExecution: true}
+              cc: {type: "status.apply", status: "bind", duration: 2000, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]}
             }
           ]
         }
@@ -3713,13 +3731,13 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "halfAngle": 1.3,
           "duration": 180,
-          "onBlockExtend": 180,
           "visualState": {
             "effectStateKey": "lian-lmb-shield",
             "duration": 180,
             "color": "0,220,255"
           },
           "onBlock": {
+            "refreshGuardDuration": true,
             "modes": [
               {
                 "type": "mode.toggle",
@@ -4145,7 +4163,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "",
       "attack": "lmbCharged",
       "showCost": true,
-      "text": "강화 평타", "condition": "스파크 완충", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
+      "text": "사슬낫 휘두르기", "condition": "스파크 완충", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "RMB",
@@ -5384,10 +5402,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "scale": 1.9,
       "motionStateKey": "veleu-bazooka-motion",
       "motionMs": 450,
-      "motion": {
-        "rotation": -0.32,
-        "travelX": -0.24
-      },
+      "rotationStateKey": "veleu-bazooka-motion", "rotationMs": 450, "rotationRadians": -6.283185307179586,
       "conditions": [
         {
           "type": "state.mode-is",
@@ -5419,10 +5434,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "scale": 1.9,
       "motionStateKey": "veleu-bomb-motion",
       "motionMs": 450,
-      "motion": {
-        "rotation": -0.65,
-        "travelY": -0.2
-      },
+      "rotationStateKey": "veleu-bomb-motion", "rotationMs": 450, "rotationRadians": 6.283185307179586,
       "conditions": [
         {
           "type": "state.mode-is",
@@ -6452,6 +6464,11 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 엔소냐: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   nsonya: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"repeating-crossbow","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"rotationStateKey":"nsonya-counter-spin","rotationMs":480,"motionStateKey":"nsonya-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.35},"activityColors":[{"color":"#bdf8ff","stateKey":"nsonya-weapon-volley","duration":510,"fadeMs":340}],"conditions":[{"type":"state.mode-is","stateKey":"nsonya-skill-note-mode","initial":"crossbow","value":"crossbow","ageStateKey":"nsonya-skill-note-mode","expiresAfterMs":650,"expiredValue":"crossbow"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+,
+    {"type":"effect.spawn","renderType":"weaponImage","style":"nsonya-music-note","scale":1.55,"alpha":0.85,"conditions":[{"type":"state.mode-is","stateKey":"nsonya-skill-note-mode","initial":"crossbow","value":"note","ageStateKey":"nsonya-skill-note-mode","expiresAfterMs":650,"expiredValue":"crossbow"}]}
+  ],
     id: "nsonya",
     name: "엔소냐",
     title: "음악 애호가",
@@ -6466,7 +6483,7 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "볼륨 업!",
         attack: "rmb",
         detailAttack: "rmbPulse",
-        text: "주변에 버프 부여. 자신의 버프가 유지되는 동안 주변 아군의 버프 지속시간 연장", "effects": [{"values": [{"type": "neutral", "text": "버프 {buffSeconds}초"}, {"type":"bind","text":"자신 속박 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]
+        text: "주변에 버프 부여. 자신의 버프가 유지되는 동안 주변 아군의 버프 지속시간 연장", "effects": [{"values": [{"type": "neutral", "text": "버프 {buffSeconds}초"}, {"type":"bind","text":"자체 속박 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]
       },
       {
         inlineStages: [
@@ -6494,7 +6511,8 @@ const CHARACTER_DATA=freezeCharacterData({
             speed: 10,
             maxProjectileTravelRatio: 0.25,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nsonya-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -6562,7 +6580,8 @@ const CHARACTER_DATA=freezeCharacterData({
               {stat: "staminaRegen", value: 1, thresholdMs: 5000},
               {stat: "dodgeDistance", value: 0.3, thresholdMs: 10000}
             ]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nsonya-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"after-attack","stateKey":"nsonya-skill-note-mode","values":["a","b"]},{"type":"mode.set","when":"after-attack","stateKey":"nsonya-skill-note-mode","value":"note"}
         ],
         tags: []
       },
@@ -6582,7 +6601,10 @@ const CHARACTER_DATA=freezeCharacterData({
             interval: 55,
             aimMode: "locked",
             phaseKey: "nsonya-counter"
-          }
+          },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "nsonya-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nsonya-weapon-volley","values": ["a","b"]},
+        {"type":"mode.set","when":"on-delivery","stateKey":"nsonya-skill-note-mode","value":"crossbow"},{"type":"mode.toggle","when":"on-delivery","stateKey":"nsonya-counter-spin","values":["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -6699,7 +6721,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "attack": "lmb",
       "linkedAttack": "lmbCritical",
       "showCost": false,
-      "text": "가위 중앙으로 베기", "condition": "중앙 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {combinedDamage}"}]}]
+      "text": "가위로 베기", "condition": "중앙 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {combinedDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -7165,6 +7187,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 에라 파비: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   erapabi: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"twin-armor-emitter","scale":1.53,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"erapabi-weapon-action","motionMs":180,"rotationStateKey":"erapabi-weapon-spin","rotationMs":450,"activityColors":[{"color":"#79d8ff","conditions":[{"type":"state.progress-ratio-gte","stateKey":"erapabi-charge-armor","value":0.5}]}]}
+  ],
     id: "erapabi",
     name: "에라 파비",
     title: "파비 빔!!!!!!!!!!!!!!!!!!!!",
@@ -7176,7 +7201,7 @@ const CHARACTER_DATA=freezeCharacterData({
   tooltipSkills: [
       {key: "ALWAYS", name: "차지 타입 아머", showCost: false, text: "받은 피해를 아머로 저장"},
       {key: "LMB", name: "레이저 건 아머", attack: "lmb", text: "레이저를 {pellets}발씩 {burstCount}회 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]},
-      {key: "RMB", name: "파비 레이저", attack: "megaLaserTick", ability: "rmb", text: "아머를 소모해 레이저 발사. 아머가 100% 미만이면 저장된 아머 소모 속도 2배", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "neutral", "text": "선딜 {channelChargeSeconds}초"}]}]},
+      {key: "RMB", name: "파비 레이저", attack: "megaLaserTick", ability: "rmb", text: "선딜레이 후 아머를 소모해 레이저 발사. 아머가 100% 미만이면 저장된 아머 소모 속도 2배", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{channelIntervalSeconds}초"}]}]},
       {key: "L-Shift", name: "한바퀴 회전", attack: "counter", text: "땅을 짚고 빠르게 회전해 앞뒤 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     passives: [{type: "state.progress-rate", stateKey: "erapabi-charge-armor", maxHealthRatio: 2, ratePerSecond: 0, initial: 0,
@@ -7237,7 +7262,8 @@ const CHARACTER_DATA=freezeCharacterData({
               coreColor: "125,211,252",
               centerColor: "255,255,255"
             }
-          }
+          },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"erapabi-weapon-spin","values":["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -7307,7 +7333,8 @@ const CHARACTER_DATA=freezeCharacterData({
             followSource: true,
             replaceAutoAreaEffect: true,
             scaleWithAttackRange: true
-          }
+          },
+          {"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76,"when":"on-hit"}
         ],
         tags: ["스킬"]
       },
@@ -7333,7 +7360,9 @@ const CHARACTER_DATA=freezeCharacterData({
             angleOffset: 3.141592653589793,
             delay: 200,
             wallPolicy: "block"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "erapabi-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "erapabi-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -7503,7 +7532,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "태양의 검격",
       "attack": "lmbBlessed",
       "linkedAttack": "lmbWave",
-      "text": "대검을 휘두르며 화염 검기 소환", "condition": "가호 활성", "effects": [{"label":"대검","values":[{"type":"damage","text":"피해 {damage}"},{"type":"burn","text":"화염 {burnSeconds}초"}]},{"label":"검기","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"burn","text":"화염 {v:attacks.lmbWave.modules.3.duration|seconds}초"}]}]
+      "text": "대검을 휘두르며 화염 검기 소환", "condition": "가호 활성", "effects": [{"label":"대검","values":[{"type":"damage","text":"피해 {damage}"},{"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]},{"label":"검기","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"burn","text":"화염 {linkedBurnRate}/초 {v:attacks.lmbWave.modules.3.duration|seconds}초"}]}]
     }
   ],
   "triggers": [
@@ -8382,6 +8411,10 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 샤이라즈: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   shairaz: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"sawed-twin-barrel","scale":1.42,"angle":-0.55,"x":0,"y":0,"alpha":0.66,"motionStateKey":"shairaz-weapon-action","motionMs":180,"conditions":[{"type":"state.mode-is","stateKey":"shairaz-weapon-style","initial":"sawed-twin-barrel","value":"sawed-twin-barrel","expiresAfterMs":650,"expiredValue":"sawed-twin-barrel","ageStateKey":"shairaz-weapon-action"}],"rotationStateKey":"shairaz-weapon-action","rotationMs":430,"rotationRadians":-6.28318530718},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"shairaz-jaw-trap","scale":1.42,"angle":-0.55,"x":0,"y":0,"alpha":0.66,"motionStateKey":"shairaz-weapon-action","motionMs":180,"conditions":[{"type":"state.mode-is","stateKey":"shairaz-weapon-style","initial":"sawed-twin-barrel","value":"shairaz-jaw-trap","expiresAfterMs":650,"expiredValue":"sawed-twin-barrel","ageStateKey":"shairaz-weapon-action"}],"rotationStateKey":"shairaz-weapon-action","rotationMs":430,"rotationRadians":6.28318530718}
+  ],
     id: "shairaz",
     name: "샤이라즈",
     title: "고요한 사냥꾼",
@@ -8431,7 +8464,8 @@ const CHARACTER_DATA=freezeCharacterData({
         cost: 250,
         cd: 500,
         range: 220,
-        modules: [{type: "pattern.scatter", count: 7, spread: 0.55}, {type: "delivery.projectile", speed: 18, radius: 8}],
+        modules: [{type: "pattern.scatter", count: 7, spread: 0.55}, {type: "delivery.projectile", speed: 18, radius: 8},
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"shairaz-weapon-action","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shairaz-weapon-style","value":"sawed-twin-barrel"}],
         tags: ["평타"]
       },
       rmb: {
@@ -8460,6 +8494,7 @@ const CHARACTER_DATA=freezeCharacterData({
             interval: 0,
             triggerOnEnter: true,
             removeOnTrigger: true,
+            triggerWeaponEcho: {origin:"source",style:"shairaz-jaw-trap",scale:1.42,duration:560,expansion:0.44,imageAlpha:0.84},
             wallPolicy: "ignore",
             presentation: {
               type: "areaCircle",
@@ -8474,7 +8509,8 @@ const CHARACTER_DATA=freezeCharacterData({
               detonationDuration: 1500,
               detonationFadeOut: true
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "shairaz-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"after-attack","stateKey":"shairaz-weapon-style","value":"shairaz-jaw-trap"}
         ],
         tags: ["스킬"]
       },
@@ -8590,6 +8626,7 @@ const CHARACTER_DATA=freezeCharacterData({
               interval: 0,
               triggerOnEnter: true,
               removeOnTrigger: true,
+              triggerWeaponEcho: {origin:"source",style:"shairaz-jaw-trap",scale:1.42,duration:560,expansion:0.44,imageAlpha:0.84},
               wallPolicy: "ignore",
               presentation: {
                 type: "areaCircle",
@@ -8603,7 +8640,8 @@ const CHARACTER_DATA=freezeCharacterData({
                 detonationFadeOut: true
               }
             }
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shairaz-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shairaz-weapon-style","value":"shairaz-jaw-trap"}
         ],
         tags: ["반격"]
       }
@@ -8687,6 +8725,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 페이즈: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   phase: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"phase-impact-mark","scale":1.6,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"phase-weapon-action","motionMs":260,"rotationStateKey":"phase-weapon-action","rotationMs":350,"rotationMsAtZeroHealth":145}
+  ],
   "id": "phase",
   "name": "페이즈",
   "englishName": "Phase",
@@ -8775,7 +8816,8 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "halfWidth": 50,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -8839,7 +8881,8 @@ const CHARACTER_DATA=freezeCharacterData({
               "durationFrames": 14
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -8860,7 +8903,8 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "halfWidth": 50,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -8987,6 +9031,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 칸: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   kan: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"kan-devour-mark","scale":1.6,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"kan-weapon-action","motionMs":380,"activityColors":[{"conditions":[{"type":"state.progress-ratio-gte","stateKey":"kan-feast","value":0.75}],"color":"#f4a37a"}],"rotationStateKey":"kan-weapon-action","rotationMs":350}
+  ],
     id: "kan",
     name: "칸",
     englishName: "Kan",
@@ -9001,9 +9048,9 @@ const CHARACTER_DATA=freezeCharacterData({
         key: "LMB",
         name: "악식",
         attack: "lmb",
-        text: "팔의 기생 생물로 공격. 적중 시 악식 게이지 차오름", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}, {"type": "damage", "text": "악식 게이지에 비례해 피해 증가"}]}]
+        text: "팔의 기생 생물로 공격. 적중 시 악식 게이지 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}, {"type": "damage", "text": "악식 게이지에 비례해 피해 증가"}]}]
       },
-      {key: "RMB MELEE", name: "붙들기", attack: "rmb", text: "가까운 적을 붙잡아 끌어당긴 뒤 밀쳐내기", "effects": [{"values": [{"type": "damage", "text": "피해 {throwDamage}"}, {"type": "stun", "text": "붙잡힌 적 기절 {v:attacks.rmb.modules.1.steps.0.modules.1.duration|seconds}초"}, {"type":"neutral","text":"넉백(중)"}]}, {"label":"사용 시","values":[{"type":"stun","text":"자신 기절 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]},
+      {key: "RMB MELEE", name: "붙들기", attack: "rmb", text: "가까운 적을 붙잡아 끌어당긴 뒤 밀쳐내기", "effects": [{"values": [{"type": "damage", "text": "피해 {throwDamage}"}, {"type": "stun", "text": "붙잡힌 적 기절 {v:attacks.rmb.modules.1.steps.0.modules.1.duration|seconds}초"}, {"type":"neutral","text":"넉백(중)"}]}, {"label":"사용 시","values":[{"type":"stun","text":"자체 기절 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]},
       {key: "L-Shift", name: "역류", attack: "counter", text: "악식 게이지에 비례해 범위가 커지는 충격파 발산", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]}
     ],
     attacks: {
@@ -9032,7 +9079,8 @@ const CHARACTER_DATA=freezeCharacterData({
             max: 10,
             oncePerExecution: true,
             presentation: {type: "arc-gauge", color: "#1a6b35", lineWidth: 3, maxChargeFlash: true}
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kan-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -9073,7 +9121,8 @@ const CHARACTER_DATA=freezeCharacterData({
               },
               {delay: 550, modules: [{type: "action.trigger-attack", attackId: "attack.kan.rmb-throw"}]}
             ]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kan-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -9092,7 +9141,8 @@ const CHARACTER_DATA=freezeCharacterData({
             distance: 116,
             speed: 10,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kan-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -9115,7 +9165,8 @@ const CHARACTER_DATA=freezeCharacterData({
             }
           ]
         },
-        modules: [{type: "delivery.area", shape: "circle", range: characterValue("attacks.counter.range"), wallPolicy: "block"}],
+        modules: [{type: "delivery.area", shape: "circle", range: characterValue("attacks.counter.range"), wallPolicy: "block"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kan-weapon-action","values": ["a","b"]}],
         tags: ["반격"]
       }
     },
@@ -9766,7 +9817,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB CRIT",
       "name": "",
       "attack": "lmb",
-      "text": "창 끝으로 찌르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
+      "text": "창 찌르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -9785,7 +9836,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift CRIT",
       "name": "",
       "attack": "counter",
-      "text": "창 끝으로 휘두르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
+      "text": "마시멜로 창으로 원형 휘두르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
     }
   ],
   "attacks": {
@@ -10313,6 +10364,10 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 헤르쟝: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   herjang: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"cannon-crew-rammer","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"herjang-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.51},"conditions":[{"type":"summon.not-carrying","stateKey":"cannon"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}],"rotationStateKey":"herjang-weapon-spin","rotationMs":350,"rotationRadians":-6.283185307179586},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"carriage-mini-cannon","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"herjang-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.51},"conditions":[{"type":"summon.carrying","stateKey":"cannon"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}],"rotationStateKey":"herjang-weapon-spin","rotationMs":350,"rotationRadians":-6.283185307179586}
+  ],
   "id": "herjang",
   "name": "헤르쟝",
   "englishName": "Herjang",
@@ -10395,6 +10450,7 @@ const CHARACTER_DATA=freezeCharacterData({
   ],
   "summons": {
     "cannon": {
+      "worldEffectModules": [{"type": "effect.spawn","renderType": "weaponImage","style": "carriage-mini-cannon","scale": 1.35,"angle": 0,"x": 0,"y": 0,"alpha": 0.66,"motionStateKey": "herjang-weapon-action","motionMs": 380,"motion": {"rotation": -0.25,"travelX": -0.51},"facing": "aim","conditionTarget": "owner","conditions": [{"type": "summon.not-carrying","stateKey": "cannon"}]}],
       "id": "summon.herjang.cannon",
       "name": "이동형 대포",
       "maxHealth": 1000,
@@ -10485,7 +10541,8 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "tags": [],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -10498,7 +10555,8 @@ const CHARACTER_DATA=freezeCharacterData({
       "cd": 800,
       "range": 0,
       "effectsOnly": true,
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "herjang-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -10519,7 +10577,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "projectile.pierce",
           "targets": false,
           "walls": true
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "소환수 공격"
@@ -10547,7 +10606,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "projectile.pierce",
           "targets": false,
           "walls": true
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬",
@@ -10586,7 +10646,8 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "tags": [],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"herjang-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -11568,6 +11629,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.prill.rmb-tick",
             "hitMode": "progressive-rect",
+            "activeRevealedArea": true,
             "oncePerExecution": true,
             "module": {
               "type": "delivery.area",
@@ -11998,6 +12060,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 다즈빈: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   dazbin: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"water-spirit-conch","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"dazbin-weapon-action","motionMs":380,"motion":{"rotation":0.62,"travelX":0.43},"rotationStateKey":"dazbin-weapon-spin","rotationMs":450}
+  ],
   "id": "dazbin",
   "name": "다즈빈",
   "englishName": "Dazbin",
@@ -12056,7 +12121,8 @@ const CHARACTER_DATA=freezeCharacterData({
               "enemy"
             ]
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "dazbin-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -12106,7 +12172,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "innerAlpha": 0.5,
             "innerStrokeWidth": 2
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "dazbin-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -12150,12 +12217,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "attackId": "attack.dazbin.counter",
             "hitMode": "progressive-rect",
             "projectileClear": {
-              "targetRelations": [
-                "self",
-                "ally",
-                "enemy",
-                "neutral"
-              ]
+              "targetRelations": ["enemy"],
+              "weaponEcho": {"duration":560,"expansion":0.48,"imageAlpha":0.86}
             },
             "module": {
               "type": "delivery.area",
@@ -12165,7 +12228,8 @@ const CHARACTER_DATA=freezeCharacterData({
               "wallPolicy": "ignore"
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "dazbin-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -13595,6 +13659,10 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 셰리나 비아: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   sherina: {
+  "echoHalfWidth": 18,
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"resonance-harp-bow","scale":1.42,"angle":-0.52,"x":0,"y":0,"alpha":0.66,"motionStateKey":"sherina-weapon-action","motionMs":380,"motion":{"rotation":0.4,"travelX":0.32}}
+  ],
   "id": "sherina",
   "name": "셰리나 비아",
   "englishName": "Sherina Via",
@@ -13669,13 +13737,14 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "effect.spawn",
           "when": "after-attack",
           "renderType": "progressRect",
+          "hidePresentation": true,
           "position": "source",
           "range": 798,
-          "halfWidth": 10,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "angleOffset": 0,
           "syncRangeFromAttack": true,
           "growthSpeed": 1,
-          "travelSpeed": 3000,
+          "travelSpeed": 1680,
           "animation": true,
           "clipToAttackArea": true,
           "color": "#6a36c9",
@@ -13684,7 +13753,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "strokeAlpha": 0.9,
           "lineWidth": 2.5,
           "endCap": true,
-          "duration": 266,
+          "duration": 475,
           "damage": {
             "attackId": "attack.sherina.lmb",
             "hitMode": "progressive-rect",
@@ -13692,7 +13761,7 @@ const CHARACTER_DATA=freezeCharacterData({
               "type": "delivery.area",
               "shape": "rect",
               "range": 798,
-              "halfWidth": 10,
+              "halfWidth": {"$ref":"echoHalfWidth"},
               "wallPolicy": "ignore"
             }
           }
@@ -13702,7 +13771,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "stateKey": "sherina-lmb-echo",
           "anchorMode": "attack-path",
           "shape": "rect",
-          "halfWidth": 18,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
           "duration": 2500,
           "pathTimeline": {
@@ -13729,17 +13798,19 @@ const CHARACTER_DATA=freezeCharacterData({
             "strokeAlpha": 0.9,
             "lineWidth": 1.5,
             "fullLength": true,
+            "hideDuringReveal": false,
             "fadeOut": true
           },
           "when": "after-attack",
-          "revealSpeed": 3000,
+          "revealSpeed": 1680,
           "angleOffset": 0
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "sherina-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
       ],
-      "halfWidth": 10
+      "halfWidth": {"$ref":"echoHalfWidth"}
     },
     "echoTick": {
       "id": "attack.sherina.echo-tick",
@@ -13772,7 +13843,9 @@ const CHARACTER_DATA=freezeCharacterData({
           "strokeAlpha": 0.82,
           "lineWidth": 2.5,
           "durationFrames": 20
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "sherina-weapon-action","values": ["a","b"]},
+        {"type": "effect.spawn","when": "after-attack","renderType": "weaponImageEcho","position": "source","target": "source","duration": 650,"expansion": 0.55,"imageAlpha": 0.84}
       ],
       "tags": [
         "스킬"
@@ -13800,13 +13873,14 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "effect.spawn",
           "when": "after-attack",
           "renderType": "progressRect",
+          "hidePresentation": true,
           "position": "source",
           "range": 798,
-          "halfWidth": 10,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "angleOffset": -0.47123889803846897,
           "syncRangeFromAttack": true,
           "growthSpeed": 1,
-          "travelSpeed": 3000,
+          "travelSpeed": 1680,
           "animation": true,
           "clipToAttackArea": true,
           "color": "#6a36c9",
@@ -13815,7 +13889,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "strokeAlpha": 0.9,
           "lineWidth": 2.5,
           "endCap": true,
-          "duration": 266,
+          "duration": 475,
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
@@ -13823,7 +13897,7 @@ const CHARACTER_DATA=freezeCharacterData({
               "type": "delivery.area",
               "shape": "rect",
               "range": 798,
-              "halfWidth": 10,
+              "halfWidth": {"$ref":"echoHalfWidth"},
               "wallPolicy": "ignore"
             }
           }
@@ -13833,7 +13907,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
           "shape": "rect",
-          "halfWidth": 18,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
           "duration": 2500,
           "pathTimeline": {
@@ -13857,23 +13931,25 @@ const CHARACTER_DATA=freezeCharacterData({
             "fillAlpha": 0.2,
             "strokeAlpha": 0.9,
             "lineWidth": 1.5,
-            "fullLength": true
+            "fullLength": true,
+            "hideDuringReveal": false
           },
           "when": "after-attack",
-          "revealSpeed": 3000,
+          "revealSpeed": 1680,
           "angleOffset": -0.47123889803846897
         },
         {
           "type": "effect.spawn",
           "when": "after-attack",
           "renderType": "progressRect",
+          "hidePresentation": true,
           "position": "source",
           "range": 798,
-          "halfWidth": 10,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "angleOffset": 0,
           "syncRangeFromAttack": true,
           "growthSpeed": 1,
-          "travelSpeed": 3000,
+          "travelSpeed": 1680,
           "animation": true,
           "clipToAttackArea": true,
           "color": "#6a36c9",
@@ -13882,7 +13958,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "strokeAlpha": 0.9,
           "lineWidth": 2.5,
           "endCap": true,
-          "duration": 266,
+          "duration": 475,
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
@@ -13890,7 +13966,7 @@ const CHARACTER_DATA=freezeCharacterData({
               "type": "delivery.area",
               "shape": "rect",
               "range": 798,
-              "halfWidth": 10,
+              "halfWidth": {"$ref":"echoHalfWidth"},
               "wallPolicy": "ignore"
             }
           }
@@ -13900,7 +13976,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
           "shape": "rect",
-          "halfWidth": 18,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
           "duration": 2500,
           "pathTimeline": {
@@ -13924,23 +14000,25 @@ const CHARACTER_DATA=freezeCharacterData({
             "fillAlpha": 0.2,
             "strokeAlpha": 0.9,
             "lineWidth": 1.5,
-            "fullLength": true
+            "fullLength": true,
+            "hideDuringReveal": false
           },
           "when": "after-attack",
-          "revealSpeed": 3000,
+          "revealSpeed": 1680,
           "angleOffset": 0
         },
         {
           "type": "effect.spawn",
           "when": "after-attack",
           "renderType": "progressRect",
+          "hidePresentation": true,
           "position": "source",
           "range": 798,
-          "halfWidth": 10,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "angleOffset": 0.47123889803846897,
           "syncRangeFromAttack": true,
           "growthSpeed": 1,
-          "travelSpeed": 3000,
+          "travelSpeed": 1680,
           "animation": true,
           "clipToAttackArea": true,
           "color": "#6a36c9",
@@ -13949,7 +14027,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "strokeAlpha": 0.9,
           "lineWidth": 2.5,
           "endCap": true,
-          "duration": 266,
+          "duration": 475,
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
@@ -13957,7 +14035,7 @@ const CHARACTER_DATA=freezeCharacterData({
               "type": "delivery.area",
               "shape": "rect",
               "range": 798,
-              "halfWidth": 10,
+              "halfWidth": {"$ref":"echoHalfWidth"},
               "wallPolicy": "ignore"
             }
           }
@@ -13967,7 +14045,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
           "shape": "rect",
-          "halfWidth": 18,
+          "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
           "duration": 2500,
           "pathTimeline": {
@@ -13991,17 +14069,19 @@ const CHARACTER_DATA=freezeCharacterData({
             "fillAlpha": 0.2,
             "strokeAlpha": 0.9,
             "lineWidth": 1.5,
-            "fullLength": true
+            "fullLength": true,
+            "hideDuringReveal": false
           },
           "when": "after-attack",
-          "revealSpeed": 3000,
+          "revealSpeed": 1680,
           "angleOffset": 0.47123889803846897
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "sherina-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "반격"
       ],
-      "halfWidth": 10
+      "halfWidth": {"$ref":"echoHalfWidth"}
     },
     "counterEchoTick": {
       "id": "attack.sherina.counter-echo-tick",
@@ -14266,7 +14346,7 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "안개 기습",
         attack: "rmb",
         costText: "스테미나 0",
-        text: "가까운 적이 들어오면 은신 해제. 다음 평타 {stealthBoostCount}회 공격 속도 증가", "condition": "은신 중", "effects": [{"values": [{"type": "freeze", "text": "빙결 {v:attacks.stealthFreeze.modules.1.steps.0.modules.0.duration|seconds}초"}]}]
+        text: "가까이에 적이 들어오면 은신 해제. 다음 평타 {stealthBoostCount}회 공격 속도 증가", "condition": "은신 중", "effects": [{"values": [{"type": "freeze", "text": "빙결 {v:attacks.stealthFreeze.modules.1.steps.0.modules.0.duration|seconds}초"}]}]
       },
       {key: "L-Shift", name: "서리폭풍 베기", attack: "counter", text: "주변 원형 베기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]}
     ],
@@ -14540,19 +14620,19 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "화염 마법",
       "attack": "fireExplosion",
-      "costAttack": "rmbSelect",
-      "text": "화염구 발사 후 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+      "costAttack": "rmbSelect", "windupAttack": "fire",
+      "text": "선딜레이 후 화염구 발사. 착탄 시 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
     },
     {
       "key": "RMB/LMB",
       "name": "얼음 마법",
-      "attack": "ice",
+      "attack": "ice", "ability": "rmb",
       "text": "부채꼴 범위에 냉기 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "번개 마법",
-      "attack": "lightning",
+      "attack": "lightning", "ability": "rmb",
       "text": "지정 위치에 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
     },
     {
@@ -15246,7 +15326,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB CRIT", "showCost": false,
       "name": "",
       "attack": "lmb",
-      "text": "적 빙결", "condition": "빙수 게이지 최대", "effects": [{"values": [{"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
+      "text": "얼린 멜론 {burstCount}개 투척", "condition": "빙수 게이지 최대", "effects": [{"values": [{"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "LMB FREEZE", "showCost": false,
@@ -15974,7 +16054,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB SNIPER",
       "name": "저격총 사격",
       "attack": "sniper",
-      "text": "적과 벽을 관통하는 저격탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "선딜레이 후 적과 벽을 관통하는 저격탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
@@ -15986,7 +16066,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "저격총 전환",
       "attack": "sniperCounter",
-      "text": "저격탄 4발 추가. 모두 사용하면 이전 총으로 복귀", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "저격탄을 발사하고 4발 추가. 모두 사용하면 이전 총으로 복귀", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -17090,7 +17170,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "변신!",
       "attack": "rmb",
-      "text": "무적 상태를 거쳐 다음 단계로 변신. 변신할 때 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
+      "text": "무적 상태로 선딜레이를 보낸 뒤 다음 단계로 변신하며 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
       "linkedAttack": "emerge"
     },
     {
@@ -17840,6 +17920,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 타다타: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   tadta: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"thorn-vine-spindle","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"tadta-weapon-action","motionMs":180,"motion":{"rotation":1.1,"travelX":-0.32},"rotationStateKey":"tadta-weapon-spin","rotationMs":300,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
   "id": "tadta",
   "name": "타다타",
   "englishName": "Tadta",
@@ -17931,13 +18014,15 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "status.apply",
           "status": "bind",
           "duration": 500,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
           "conditions": [
             {
               "type": "target.status-active",
               "status": "slow"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "tadta-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -17994,7 +18079,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "attackId": "attack.tadta.vine-tick",
             "damageOnTrigger": true
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "tadta-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -18132,6 +18218,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "status.apply",
           "status": "bind",
           "duration": 1000,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
           "conditions": [
             {
               "type": "target.status-active",
@@ -18155,7 +18242,9 @@ const CHARACTER_DATA=freezeCharacterData({
               "status": "slow"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "tadta-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"tadta-weapon-spin","values":["a","b"],"everyDelivery":true,"alternateStep":true}
       ],
       "tags": [
         "반격"
@@ -18290,6 +18379,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 나남낭: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   nanamnang: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"moon-seam-pillow","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"nanamnang-weapon-action","motionMs":380,"motion":{},"alphaVariants":[{"alpha":0.48,"conditions":[{"type":"state.exists","stateKey":"nanamnang-sleep-heal","activeOnly":true}]}],"rotationStateKey":"nanamnang-weapon-action","rotationMs":410}
+  ],
     id: "nanamnang",
     name: "나남낭",
     englishName: "Nanamnang",
@@ -18312,7 +18404,7 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "잘 자요",
         attack: "rmb",
         healAttack: "sleepHeal",
-        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자신 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
+        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자체 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
       },
       {key: "L-Shift", name: "깊은 잠", attack: "counter", text: "가까운 적에게 베개 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "sleep", "text": "수면 {sleepSeconds}초"}]}]}
     ],
@@ -18355,7 +18447,8 @@ const CHARACTER_DATA=freezeCharacterData({
                 recipient: "source",
                 missingResourceRatio: 0.2,
                 presentation: "none"
-              }
+              },
+              {type: "mode.toggle", when: "on-delivery", stateKey: "nanamnang-weapon-action", values: ["a", "b"]}
             ]
           }
         },
@@ -18375,7 +18468,8 @@ const CHARACTER_DATA=freezeCharacterData({
             recipient: "source",
             missingResourceRatio: 0.2,
             presentation: "none"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -18412,7 +18506,8 @@ const CHARACTER_DATA=freezeCharacterData({
             lineWidth: 2.5,
             durationFrames: 18,
             animation: true
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -18461,7 +18556,8 @@ const CHARACTER_DATA=freezeCharacterData({
             halfAngle: 0.9,
             wallPolicy: "block",
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -18507,7 +18603,7 @@ const CHARACTER_DATA=freezeCharacterData({
             {type: "ability.pending-ready"},
             {type: "combat.can-act"}
           ],
-          modules: [{type: "action.attack"}, {type: "status.apply", status: "sleep", duration: 800, requireExecuted: true}]
+          modules: [{type: "action.attack"}, {type: "status.apply", status: "sleep", duration: 800, requireExecuted: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}]}]
         }
       },
       counter: {
@@ -18531,7 +18627,7 @@ const CHARACTER_DATA=freezeCharacterData({
               windup: 300,
               consumeState: "counter-ready",
               preview: {type: "preview.create", shape: "attack-shape"},
-              cc: {type: "status.apply", status: "sleep", duration: 1200, oncePerExecution: true}
+              cc: {type: "status.apply", status: "sleep", duration: 1200, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}]}
             }
           ]
         }
@@ -18540,6 +18636,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 레이즈: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   raise: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"raise-power-mark","scale":1.6,"angle":1.5707963267948966,"x":0,"y":0,"alpha":0.66,"motionStateKey":"raise-weapon-action","motionMs":380,"rotationStateKey":"raise-weapon-action","rotationMs":350}
+  ],
     id: "raise",
     name: "레이즈",
     englishName: "Raise",
@@ -18634,7 +18733,8 @@ const CHARACTER_DATA=freezeCharacterData({
             halfWidth: 35,
             wallPolicy: "block",
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -18663,7 +18763,8 @@ const CHARACTER_DATA=freezeCharacterData({
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "invulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -18698,7 +18799,8 @@ const CHARACTER_DATA=freezeCharacterData({
             lineWidth: 2.5,
             durationFrames: 18,
             animation: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -18724,7 +18826,8 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         modules: [
           {type: "delivery.area", shape: "circle", range: characterValue("attacks.counter.range"), wallPolicy: "block"},
-          {type: "state.progress", when: "after-attack", stateKey: "raise-punch-charge", operation: "reset"}
+          {type: "state.progress", when: "after-attack", stateKey: "raise-punch-charge", operation: "reset"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -19465,6 +19568,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 키: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   ki: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"sealed-calling-card","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"ki-weapon-action","motionMs":380,"motion":{"rotation":-0.68,"travelX":0.26},"rotationStateKey":"ki-weapon-spin","rotationMs":450}
+  ],
     id: "ki",
     name: "키",
     englishName: "Ki",
@@ -19473,7 +19579,7 @@ const CHARACTER_DATA=freezeCharacterData({
     classification: {style: 9, range: 0, role: 1},
     stats: {maxHealth: 1200, speed: 4.25, radius: 20, baseDamage: 50, difficulty: 2},
     desc: "예고장으로 상대의 회피를 이끌어내 이득을 취하는 캐릭터",
-    "tooltipKeywords": ["예고 지역"],
+    "tooltipKeywords": ["예고 지역", "코인"],
   tooltipSkills: [
       {
         key: "LMB",
@@ -19486,7 +19592,7 @@ const CHARACTER_DATA=freezeCharacterData({
         key: "RMB",
         name: "예고장",
         attack: "rmb",
-        text: "예고 지역 생성. 그 안에서 저스트 회피가 아닌 회피를 쓰는 상대가 있으면 키 회복", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
+        text: "예고 지역 생성. 범위 내 상대가 저스트 회피 없이 회피 시 코인 획득", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
       },
       {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {key: "RMB/RMB", name: "기만", attack: "deceive", text: "순간이동 후 예고 취소"},
@@ -19494,7 +19600,7 @@ const CHARACTER_DATA=freezeCharacterData({
         key: "L-Shift",
         name: "특수탈취",
         attack: "counter",
-        text: "근거리 공격 후 뒤로 순간이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stamina", "text": "적중 시 체력과 스테미나 {restoreMaxResourcePercent}% 회복"}]}]
+        text: "근거리 공격 후 뒤로 순간이동. 적중 시 코인을 획득", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stamina", "text": "적중 시 체력과 스테미나 {restoreMaxResourcePercent}% 회복"}]}]
       }
     ],
     attacks: {
@@ -19526,7 +19632,8 @@ const CHARACTER_DATA=freezeCharacterData({
             durationFrames: 12,
             clipToAttackArea: true,
             replaceAutoAreaEffect: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -19558,7 +19665,8 @@ const CHARACTER_DATA=freezeCharacterData({
             durationFrames: 12,
             clipToAttackArea: true,
             replaceAutoAreaEffect: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -19590,7 +19698,8 @@ const CHARACTER_DATA=freezeCharacterData({
             durationFrames: 12,
             clipToAttackArea: true,
             replaceAutoAreaEffect: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -19615,7 +19724,7 @@ const CHARACTER_DATA=freezeCharacterData({
             damageOnTrigger: false,
             blocksStaminaRegen: true,
             targetRelations: ["enemy"],
-            dodgeReward: {result: "non-just", healthMaxRatio: 0.2, staminaMaxRatio: 0.2, color: "255,165,0"},
+            dodgeReward: {result: "non-just", healthMaxRatio: 0.2, staminaMaxRatio: 0.2, weaponEcho: {duration:560, expansion:0.44, imageAlpha:0.84}, color: "255,165,0"},
             presentation: {
               type: "areaCircle",
               color: "195,201,222",
@@ -19658,7 +19767,8 @@ const CHARACTER_DATA=freezeCharacterData({
                 readyLabel: ""
               }
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -19711,7 +19821,8 @@ const CHARACTER_DATA=freezeCharacterData({
             stateKey: "ki-forecast",
             retainRewardDuration: 500
           },
-          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200}
+          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -19769,7 +19880,8 @@ const CHARACTER_DATA=freezeCharacterData({
             stateKey: "ki-forecast",
             retainRewardDuration: 500
           },
-          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200}
+          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "ki-weapon-action","values": ["a","b"]},
         ],
         tags: ["스킬"]
       },
@@ -19788,6 +19900,7 @@ const CHARACTER_DATA=freezeCharacterData({
             halfWidth: 70,
             wallPolicy: "block"
           },
+          {"type":"mode.toggle","when":"on-delivery","stateKey":"ki-weapon-spin","values":["a","b"]},
           {
             type: "resource.restore",
             when: "on-hit",
@@ -19817,6 +19930,7 @@ const CHARACTER_DATA=freezeCharacterData({
             duration: 333,
             oncePerExecution: true
           },
+          {"type":"effect.spawn","when":"on-hit","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.44,"imageAlpha":0.84,"delay":333,"oncePerExecution":true},
           {
             type: "effect.spawn",
             when: "after-attack",
@@ -19843,7 +19957,8 @@ const CHARACTER_DATA=freezeCharacterData({
             resolveOverlapOnEnd: true,
             tags: ["이동기"],
             presentation: {type: "dash-line", color: "195,201,222", width: 6, alpha: 0.4, duration: 134}
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -19961,6 +20076,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 소르: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   sor: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"static-cell-stack","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"sor-weapon-action","motionMs":180,"motion":{"rotation":0.5,"travelX":-0.37},"rotationStateKey":"sor-weapon-spin","rotationMs":350,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "sor",
     name: "소르",
     englishName: "Sor",
@@ -20012,8 +20130,10 @@ const CHARACTER_DATA=freezeCharacterData({
             type: "status.apply",
             status: "discharge",
             duration: 750,
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             conditions: [{type: "target.status-active-before-hit", status: "zap"}]
-          }
+          },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "sor-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -20081,7 +20201,8 @@ const CHARACTER_DATA=freezeCharacterData({
                 centerLabelOffsetY: 5
               }
             }
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "sor-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"sor-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -20152,6 +20273,7 @@ const CHARACTER_DATA=freezeCharacterData({
             type: "status.apply",
             status: "discharge",
             duration: 750,
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             conditions: [{type: "target.status-active-before-hit", status: "zap"}]
           },
           {
@@ -20161,7 +20283,9 @@ const CHARACTER_DATA=freezeCharacterData({
             distance: 84,
             speed: 10,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "sor-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "sor-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -20237,6 +20361,10 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 제리: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   jerry: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"drum-grenade-launcher","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"jerry-weapon-action","motionMs":180,"motion":{"rotation":-0.36,"travelX":-0.54},"rotationStateKey":"jerry-weapon-spin","rotationMs":450,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"jerry-weapon-style","initial":"drum-grenade-launcher","value":"drum-grenade-launcher","expiresAfterMs":650,"expiredValue":"drum-grenade-launcher","ageStateKey":"jerry-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"jerry-c4-pack","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"jerry-weapon-action","motionMs":180,"motion":{"rotation":-0.36,"travelX":-0.54},"rotationStateKey":"jerry-weapon-spin","rotationMs":450,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"jerry-weapon-style","initial":"drum-grenade-launcher","value":"jerry-c4-pack","expiresAfterMs":650,"expiredValue":"drum-grenade-launcher","ageStateKey":"jerry-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "jerry",
     name: "제리",
     englishName: "Jerry",
@@ -20309,7 +20437,8 @@ const CHARACTER_DATA=freezeCharacterData({
             type: "projectile.impact",
             reasons: ["range", "boundary", "target-point"],
             attackIds: ["attack.jerry.grenade-explosion"]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"drum-grenade-launcher"}
         ],
         tags: ["평타"]
       },
@@ -20358,7 +20487,8 @@ const CHARACTER_DATA=freezeCharacterData({
               showLink: false
             }
           },
-          {type: "projectile.impact", attackIds: ["attack.jerry.c4-explosion"]}
+          {type: "projectile.impact", attackIds: ["attack.jerry.c4-explosion"]},
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"on-delivery","stateKey":"jerry-weapon-spin","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"jerry-c4-pack"}
         ],
         tags: ["스킬"]
       },
@@ -20412,7 +20542,9 @@ const CHARACTER_DATA=freezeCharacterData({
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "evasionInvulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"drum-grenade-launcher"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -20499,17 +20631,8 @@ const CHARACTER_DATA=freezeCharacterData({
     stats: {maxHealth: 1100, speed: 4, radius: 20, baseDamage: 500, difficulty: 4},
     desc: "정확한 거리를 가늠하며 전투하는 캐릭터",
     tagPersistentActionStateKeys: ["ruli-range-stage"],
-    ringPresentation: {
-      holdGauge: {
-        input: "rmb",
-        stateKey: "ruli-range-stage",
-        min: 1,
-        interval: 200,
-        color: "rgba(230,221,133,0.90)",
-        completeColor: "rgba(230,221,133,0.90)",
-        completePulseColor: "230,221,133"
-      }
-    },
+    adjustClickRadius: 220,
+    worldGaugeModules: [{type:"range.circle",range:characterValue("adjustClickRadius"),visibility:"owner",color:characterValue("color"),alpha:0.48,lineWidth:1.5,dash:[5,5]}],
     worldEffectModules: [
   {
     "type": "effect.spawn",
@@ -20527,8 +20650,8 @@ const CHARACTER_DATA=freezeCharacterData({
 ],
     tooltipSkills: [
       {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB", name: "길이 증가", attack: "rangeAdjust", text: "줄자 늘리기"},
-      {key: "RMB HOLD", name: "길이 감소", attack: "rangeAdjust", text: "줄자 줄이기"},
+      {key: "RMB NEAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 감소"},
+      {key: "RMB FAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 증가"},
       {
         key: "L-Shift",
         name: "되감기",
@@ -20675,20 +20798,7 @@ const CHARACTER_DATA=freezeCharacterData({
         id: "ability.ruli.rmb",
         input: "rmb",
         attackId: "attack.ruli.range-adjust",
-        inputPolicy: {
-          deferTapUntilRelease: true,
-          holdRepeatProgress: {
-            onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
-            stateKey: "ruli-range-stage",
-            interval: 200,
-            amount: 1,
-            min: 1,
-            max: characterValue("rulerPresentation.maxStage"),
-            initial: characterValue("rulerPresentation.minStage"),
-            applyCooldownEachStep: true,
-            blocksStaminaRegen: false
-          }
-        },
+        inputPolicy: {repeatWhileHeld: false},
         trigger: {
           type: "trigger",
           event: "input.press",
@@ -20703,7 +20813,20 @@ const CHARACTER_DATA=freezeCharacterData({
               type: "state.progress",
               onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
               stateKey: "ruli-range-stage",
+              operation: "subtract",
+              conditions: [{type: "aim.point-distance-lte", value: characterValue("adjustClickRadius")},
+                {type: "state.progress-gte", stateKey: "ruli-range-stage", value: characterSum(characterValue("rulerPresentation.minStage"), 1)}],
+              amount: 1,
+              initial: characterValue("rulerPresentation.minStage"),
+              max: characterValue("rulerPresentation.maxStage"),
+              blocksStaminaRegen: false
+            },
+            {
+              type: "state.progress",
+              onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
+              stateKey: "ruli-range-stage",
               operation: "add",
+              conditions: [{type: "aim.point-distance-gt", value: characterValue("adjustClickRadius")}],
               amount: 1,
               initial: characterValue("rulerPresentation.minStage"),
               max: characterValue("rulerPresentation.maxStage"),
@@ -20777,6 +20900,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 레테: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   lete: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"postmasters-mailbag","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"lete-weapon-action","motionMs":180,"rotationStateKey":"lete-weapon-action","rotationMs":350}
+  ],
   "id": "lete",
   "name": "레테",
   "englishName": "Lete",
@@ -20855,6 +20981,7 @@ const CHARACTER_DATA=freezeCharacterData({
   ],
   "summons": {
     "mailbox": {
+      "worldEffectModules": [{"type":"effect.spawn","renderType":"weaponImage","style":"mailbox-housing","scale":1.18,"rotationOwner":true,"rotationStateKey":"lete-mailbox-spin","rotationMs":480,"motionStateKey":"lete-mailbox-recoil","motionMs":200,"motion":{"travelX":-0.2,"rotation":-0.12},"alpha":0.44}],
       "id": "summon.lete.mailbox",
       "name": "우편함",
       "maxHealth": 900,
@@ -20975,7 +21102,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "fillAlpha": 0.3,
             "strokeWidth": 2
           }
-        }
+        },
+        {"type":"mode.toggle","when":"on-projectile-shot","stateKey":"lete-weapon-action","values":["a","b"]}
       ],
       "tags": [
         "평타",
@@ -20999,7 +21127,8 @@ const CHARACTER_DATA=freezeCharacterData({
         "gauge": true,
         "staminaRegenDuringCharge": true
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -21011,7 +21140,8 @@ const CHARACTER_DATA=freezeCharacterData({
       "cd": 0,
       "range": 0,
       "effectsOnly": true,
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -21031,7 +21161,8 @@ const CHARACTER_DATA=freezeCharacterData({
         "gauge": true,
         "staminaRegenDuringCharge": true
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -21104,7 +21235,8 @@ const CHARACTER_DATA=freezeCharacterData({
           ],
           "maxResourceRatio": 0.1,
           "oncePerExecution": false
-        }
+        },
+        {"type":"mode.toggle","stateKey":"lete-mailbox-recoil","when":"on-projectile-shot","values":["a","b"]}
       ],
       "tags": [
         "스킬",
@@ -21155,7 +21287,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "replaceActive": true,
           "preserveHealthOnReplace": true,
           "placeDistance": 0
-        }
+        },
+        {"type":"mode.toggle","stateKey":"lete-mailbox-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -22230,6 +22363,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 셸로: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   shello: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"razor-parry-shield","scale":1.42,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"shello-weapon-action","motionMs":380,"motion":{"rotation":0.75,"travelX":0.25},"rotationStateKey":"shello-weapon-spin","rotationMs":450,"activityColors":[{"stateKey":"shello-guard-flash","color":"#ffad67","duration":310,"fadeMs":220}],"rotationDurationByMode":{"counter":1000},"rotationTurnsByMode":{"counter":4},"rotationModeStateKey":"shello-spin-style"}
+  ],
   "id": "shello",
   "name": "셸로",
   "englishName": "Shello",
@@ -22341,7 +22477,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "innerAlpha": 0.48,
             "innerStrokeWidth": 2
           }
-        }
+        },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"shello-weapon-spin","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shello-spin-style","value":"short"}
       ],
       "tags": [
         "평타"
@@ -22400,7 +22537,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "duration": 300,
           "onBlock": {
             "counterWindow": 5000,
-            "counterKind": "parry"
+            "counterKind": "parry", "modes": [{"type":"mode.toggle","stateKey":"shello-guard-flash","when":"on-delivery","values":["a","b"]}]
           },
           "visualState": {
             "effectStateKey": "shello-guard",
@@ -22408,7 +22545,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "syncToGuardDuration": true,
             "color": "255,118,32"
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "shello-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -22471,7 +22609,9 @@ const CHARACTER_DATA=freezeCharacterData({
             "innerAlpha": 0.5,
             "innerStrokeWidth": 2
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-spin","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shello-spin-style","value":"counter"}
       ],
       "tags": [
         "반격"
@@ -22542,7 +22682,9 @@ const CHARACTER_DATA=freezeCharacterData({
               "$ref": "attacks.counterParry.modules.3.duration"
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-spin","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shello-spin-style","value":"short"}
       ],
       "tags": [
         "반격"
@@ -22715,7 +22857,7 @@ const CHARACTER_DATA=freezeCharacterData({
     worldEffectModules: [{type:"effect.spawn",renderType:"weaponImage",style:"formation-template",formationKey:"circleFormation",idleAlpha:0.45,scale:2.5}],
     "tooltipKeywords": ["증폭 마법진", "마법진"],
   tooltipSkills: [
-      {key: "LMB", name: "발동", attack: "lmb", costText: "스테미나 {v:attacks.lmb.formationCost.perCircle} × 마법진 수", condition: "그린 마법진 보유", text: "마법진 묶음의 중심을 조준 지점에 맞춰 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]},
+      {key: "LMB", name: "발동", attack: "lmb", costText: "스테미나 {v:attacks.lmb.formationCost.perCircle} × 마법진 수", condition: "그린 마법진 보유", text: "마법진 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]},
       {key: "RMB", name: "마법진 제거", attack: "remove", text: "선택한 마법진 중 가장 최근에 그린 마법진 제거"},
       {key: "RMB HOLD", name: "마법진 위치 조정", costText: "스테미나 0", text: "선택한 마법진과 연결된 모든 마법진 이동"},
       {
@@ -22744,7 +22886,7 @@ const CHARACTER_DATA=freezeCharacterData({
         showCost: false,
         text: "최소 크기의 마법진을 다른 마법진 윤곽선에 배치. 직간접으로 연결된 마법진에 빙결 부여", "effects": [{"values": [{"type": "freeze", "text": "증폭 마법진당 빙결 {v:circleFormation.amplifier.durationPerSource|seconds}초"}, {"type": "neutral", "text": "포함된 증폭 마법진은 지속시간 {v:circleFormation.amplifier.containedStageWeight}배"}]}]
       },
-      {key: "L-Shift", name: "무영창 주문서", attack: "counter", condition: "그린 마법진 보유", text: "마법진 묶음의 중심을 조준 지점에 맞춰 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]}
+      {key: "L-Shift", name: "무영창 주문서", attack: "counter", condition: "그린 마법진 보유", text: "마법진 전체 발동", effects: [{values:[{type:"damage",text:"마법진 기본 피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {
@@ -22867,6 +23009,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 라임: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   lime: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"slime-membrane-comet","scale":1.58,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"lime-weapon-action","motionMs":380,"motion":{"rotation":0.31,"travelX":0.54},"conditions":[{"type":"state.mode-is","stateKey":"lime-revived-stage","initial":"normal","value":"normal"}],"rotationStateKey":"lime-weapon-spin","rotationMs":350}
+  ],
   "id": "lime",
   "name": "라임",
   "englishName": "Lime",
@@ -22894,7 +23039,8 @@ const CHARACTER_DATA=freezeCharacterData({
       "activeAlpha": 0.95,
       "valueRef": {
         "type": "summon.cluster-max-stage",
-        "summonKey": "slime"
+        "summonKey": "slime",
+        "replacementStageMode": "lime-revived-stage"
       },
       "segments": [
         {
@@ -22920,6 +23066,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "type": "summon.cluster-strongest",
     "summonKey": "slime",
     "setStateOnReplace": "lime-slime-revived",
+    "presentationStageMode": "lime-revived-stage",
     "absorbRemainingAfterMs": 500
   },
   "replacementAttackScaling": {
@@ -23230,7 +23377,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "contactRadius": 44,
             "stopAfterFirstContact": false
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -23252,7 +23400,9 @@ const CHARACTER_DATA=freezeCharacterData({
           "summonKey": "slime",
           "maxHealthCost": "missing-health",
           "spawnDistance": 46
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]},
+        {"type": "effect.spawn","when": "after-attack","renderType": "weaponImageEcho","position": "source","target": "source","duration": 570,"expansion": 0.48,"imageAlpha": 0.84}
       ],
       "tags": [
         "스킬"
@@ -23300,7 +23450,8 @@ const CHARACTER_DATA=freezeCharacterData({
               "duration": "movement"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -23320,7 +23471,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "$ref": "attacks.jumpLand.range"
           },
           "wallPolicy": "block"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -23360,7 +23512,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "attackIds": [
             "attack.lime.sticky-field"
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "lime-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"lime-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -24485,6 +24638,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 하푸푸: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   hapupu: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"tag-runners-ribbon","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"hapupu-weapon-action","motionMs":380,"motion":{"rotation":-0.74,"travelX":0.4},"activityColors":[{"color":"#87dcff","conditions":[{"type":"state.exists","stateKey":"hapupu-catch-me"}]}],"rotationStateKey":"hapupu-weapon-spin","rotationMs":350}
+  ],
   "id": "hapupu",
   "name": "하푸푸",
   "englishName": "Hapupu",
@@ -24509,7 +24665,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "네가 술래!",
       "attack": "lmb",
-      "text": "적을 밀치며 술래 표식 부여. 대상과 멀어지면 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
+      "text": "적을 밀치며 아군과 공유하는 술래 표식 부여. 마지막으로 표식을 쌓은 하푸푸가 대상과 멀어지면 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -24563,6 +24719,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "stack.mark",
+          "scope": "team",
           "when": "on-hit",
           "stateKey": "hapupu-tag",
           "operation": "add",
@@ -24620,7 +24777,8 @@ const CHARACTER_DATA=freezeCharacterData({
               ]
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "hapupu-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -24667,7 +24825,8 @@ const CHARACTER_DATA=freezeCharacterData({
       "presentation": {
         "color": "#ffe6f7"
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "hapupu-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"hapupu-weapon-spin","when":"after-attack","values":["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -24701,6 +24860,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "stack.mark",
+          "scope": "team",
           "when": "on-hit",
           "stateKey": "hapupu-tag",
           "operation": "burst",
@@ -24759,7 +24919,8 @@ const CHARACTER_DATA=freezeCharacterData({
               ]
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "hapupu-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"hapupu-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -24821,6 +24982,7 @@ const CHARACTER_DATA=freezeCharacterData({
         "modules": [
           {
             "type": "sustain.toggle",
+            "onStartModes":[{"stateKey":"hapupu-weapon-spin","values":["a","b"]}],
             "stateKey": "hapupu-catch-me",
             "maxDuration": 0,
             "resource": "stamina",
@@ -24903,6 +25065,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 아츠테오: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   atsuteo: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"prospector-pick","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"atsuteo-weapon-action","motionMs":380,"motion":{"rotation":1.1,"travelX":0.24},"rotationStateKey":"atsuteo-weapon-spin","rotationMs":450,"rotationRadians":6.283185307179586}
+  ],
     id: "atsuteo",
     name: "아츠테오",
     englishName: "Atsuteo",
@@ -24953,6 +25118,7 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           {
             type: "orbit.inventory.mine-wall",
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             when: "after-attack",
             stateKey: "atsuteo-ore",
             range: 105,
@@ -24977,7 +25143,8 @@ const CHARACTER_DATA=freezeCharacterData({
             replaceAutoAreaEffect: true,
             endChord: true,
             endChordWidth: 3.5
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -25008,7 +25175,8 @@ const CHARACTER_DATA=freezeCharacterData({
               alpha: 0.4,
               duration: characterValue("attacks.rmb.modules.0.duration")
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "atsuteo-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"after-attack","stateKey":"atsuteo-weapon-spin","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -25062,7 +25230,9 @@ const CHARACTER_DATA=freezeCharacterData({
             durationFrames: 14,
             animation: false,
             scaleWithAttackRange: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       },
@@ -25442,6 +25612,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 키네스: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   kines: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"caged-ember-focus","scale":1.42,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"kines-weapon-action","motionMs":380,"motion":{"rotation":0.62,"travelX":0.34},"rotationStateKey":"kines-weapon-spin","rotationMs":450}
+  ],
     id: "kines",
     name: "키네스",
     englishName: "Kines",
@@ -25458,37 +25631,37 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "화염구",
         attack: "lmbExplosion",
         costAttack: "lmb",
-        text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+        text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB UP",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
-        text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+        text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB LEFT",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
-        text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+        text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB DOWN",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
-        text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+        text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB RIGHT",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
-        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnSeconds}초"}, {"type": "neutral", "text": "강한 넉백"}]}]
+        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}, {"type": "neutral", "text": "강한 넉백"}]}]
       },
-      {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염 방출", "effects": [{"values": [{"type": "burn", "text": "화염 {burnSeconds}초"}]}]}
+      {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염 방출", "effects": [{"values": [{"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]}
     ],
     attacks: {
       lmb: {
@@ -25508,7 +25681,8 @@ const CHARACTER_DATA=freezeCharacterData({
             stateKey: "kines-fireball"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.kines.lmb-explosion"]}
+          {type: "projectile.impact", attackIds: ["attack.kines.lmb-explosion"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -25551,7 +25725,8 @@ const CHARACTER_DATA=freezeCharacterData({
         cd: 900,
         range: 0,
         effectsOnly: true,
-        modules: [],
+        modules: [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"after-attack","values":["a","b"]}],
         tags: ["스킬"]
       },
       controlExplosion: {
@@ -25626,7 +25801,8 @@ const CHARACTER_DATA=freezeCharacterData({
             onEndAttackIds: ["attack.kines.mobility-arrival"],
             tags: ["이동기"],
             presentation: {type: "dash-line", color: "255,60,30", width: 7, alpha: 0.5, duration: 120}
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"after-attack","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -25688,7 +25864,8 @@ const CHARACTER_DATA=freezeCharacterData({
               stackMode: "stack-count-source"
             },
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -25730,7 +25907,8 @@ const CHARACTER_DATA=freezeCharacterData({
             distance: 220,
             speed: 16,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -25781,7 +25959,9 @@ const CHARACTER_DATA=freezeCharacterData({
             distance: 84,
             speed: 10,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -25892,6 +26072,9 @@ const CHARACTER_DATA=freezeCharacterData({
   },
   // 에즈레일: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   ezrail: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"turbine-air-bazooka","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"ezrail-weapon-action","motionMs":380,"motion":{"rotation":-0.42,"travelX":-0.53},"rotationStateKey":"ezrail-weapon-spin","rotationMs":450}
+  ],
     id: "ezrail",
     name: "에즈레일",
     englishName: "Ezrail",
@@ -25936,7 +26119,8 @@ const CHARACTER_DATA=freezeCharacterData({
             stateKey: "ezrail-wind-shell"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.ezrail.lmb-explosion"]}
+          {type: "projectile.impact", attackIds: ["attack.ezrail.lmb-explosion"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -26097,7 +26281,8 @@ const CHARACTER_DATA=freezeCharacterData({
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "evasionInvulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"ezrail-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -26132,7 +26317,9 @@ const CHARACTER_DATA=freezeCharacterData({
             edgeAlpha: 0.8,
             edgeLineWidth: 2.5,
             durationFrames: 30
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -26755,7 +26942,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "급속 냉각",
       "attack": "counter",
       "showCost": false,
-      "text": "주변 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자신 무적 2초"}, {"type": "stun", "text": "자신 기절 2초"}]}]
+      "text": "주변 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 무적 2초"}, {"type": "stun", "text": "자체 기절 2초"}]}]
     },
     {
       "key": "/",
@@ -26775,7 +26962,7 @@ const CHARACTER_DATA=freezeCharacterData({
     {
       "key": "/",
       "name": "/fix",
-      "text": "재생 부여. 사용할 때마다 즉시 회복하고 지속시간을 갱신하며 중첩되지 않음", "effects": [{"values": [{"type": "neutral", "text": "재생 {v:commandFeatures.fixRegeneration.duration|seconds}초"}, {"type": "heal", "text": "회복 {v:commandFeatures.fixRegeneration.value}/초"}]}]
+      "text": "체력을 회복하며 재생 부여", "effects": [{"values": [{"type": "heal", "text": "회복 {v:commandFeatures.fixRegeneration.value}"}, {"type":"regen","text":"재생 {v:commandFeatures.fixRegeneration.value}/초 {v:commandFeatures.fixRegeneration.duration|seconds}초"}]}]
     },
     {
       "key": "/",
@@ -27979,7 +28166,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "끊어치기",
       "attack": "lmbStopped",
       "linkedAttack": "lmbStoppedSecond",
-      "text": "짧게 전진하며 {hitCount}회 연속 타격", "condition": "제자리 회피 직후", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "stamina", "text": "스테미나 {v:attacks.lmbStopped.modules.3.amount} 회복/타"}]}]
+      "text": "짧게 전진하며 두 번 연속 타격", "condition": "제자리 회피 직후", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "stamina", "text": "스테미나 {v:attacks.lmbStopped.modules.3.amount} 회복/타"}]}]
     },
     {
       "key": "RMB",
@@ -28468,6 +28655,9 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 델트루브: 능력치 → 분류 → 기술·상태·소환·설명 (모든 수치는 이 블록에서 편집)
   deltroove: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"rail-wheel-stop","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"deltroove-weapon-action","motionMs":180,"motion":{"rotation":0.92,"travelX":-0.42},"rotationStateKey":"deltroove-weapon-spin","rotationMs":450,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "deltroove",
     name: "델트루브",
     englishName: "Deltroove",
@@ -28529,7 +28719,7 @@ const CHARACTER_DATA=freezeCharacterData({
                 maxInstances: 2,
                 maxRange: characterValue("attacks.lmb.charge.fullSpec.range"),
                 color: "#b5652b"
-              }
+              },{"type":"mode.toggle","stateKey":"deltroove-weapon-spin","when":"after-attack","values":["a","b"]}
             ]
           }
         },
@@ -28541,7 +28731,8 @@ const CHARACTER_DATA=freezeCharacterData({
             range: characterValue("attacks.lmb.range"),
             halfAngle: 1.15,
             wallPolicy: "block"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "deltroove-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -28577,7 +28768,8 @@ const CHARACTER_DATA=freezeCharacterData({
             speed: 18,
             oncePerExecution: false,
             wallImpactStatus: {status: "stun", duration: 800}
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "deltroove-weapon-action","values": ["a","b"]},{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"imageConfig":{"renderType":"weaponImage","style":"rail-minecart","scale":1.42,"angle":-0.48},"when":"after-attack"}
         ],
         tags: ["스킬"]
       },
@@ -28606,7 +28798,9 @@ const CHARACTER_DATA=freezeCharacterData({
             perpendicularOffset: 60
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "hit.once-per-execution"}
+          {type: "hit.once-per-execution"},
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "deltroove-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "deltroove-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -29961,7 +30155,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "과냉각",
       "attack": "lmb",
       "costAttack": "lmbWindup", "linkedAttack": "lmbFrozen",
-      "text": "선딜 후 냉기 공격. 두 번째 클릭의 타이밍을 맞추면 빙결, 너무 일찍 누르면 즉시 일반 공격", "effects": [{"label":"일반","values":[{"type":"damage","text":"피해 {damage}"}]},{"label":"타이밍 성공","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"freeze","text":"빙결 {v:attacks.lmbFrozen.modules.1.duration|seconds}초"}]}]
+      "text": "선딜레이 후 냉기 공격. 선딜레이 도중 다시 클릭하면 즉시 공격하며, 타이밍을 맞추면 적을 빙결", "effects": [{"label":"일반","values":[{"type":"damage","text":"피해 {damage}"}]},{"label":"타이밍 성공","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"freeze","text":"빙결 {v:attacks.lmbFrozen.modules.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
@@ -30816,7 +31010,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB FOOD",
       "name": "최상급 요리",
       "attack": "meal",
-      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 1단계 기준", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}% 회복"}, {"type": "stamina", "text": "최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복"}]}]
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}% 회복"}, {"type": "stamina", "text": "최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복"}]}]
     },
     {
       "key": "L-Shift",
@@ -31144,10 +31338,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "targetRelations": [
             "enemy"
           ],
-          "color": "243,179,111",
-          "fillAlpha": 0.06,
-          "strokeAlpha": 0.8,
-          "lineWidth": 2,
+          "renderType": "areaCircle",
           "durationFrames": 16
         },
         {
@@ -31323,6 +31514,10 @@ const CHARACTER_DATA=freezeCharacterData({
 },
   // 테르디온: 순수 데이터·공통 투사체/착탄/범위/지형 모듈 조합
   terdion: {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"terdion-weapon-action","motionMs":180,"motion":{"rotation":0.77,"travelX":-0.55},"rotationStateKey":"terdion-weapon-spin","rotationMs":450,"conditions":[{"type":"state.mode-is","stateKey":"terdion-weapon-style","initial":"blasting-cartridge-bundle","value":"blasting-cartridge-bundle","expiresAfterMs":650,"expiredValue":"blasting-cartridge-bundle","ageStateKey":"terdion-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"terdion-quarry-charge","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"terdion-weapon-action","motionMs":180,"motion":{"rotation":0.77,"travelX":-0.55},"rotationStateKey":"terdion-weapon-spin","rotationMs":450,"conditions":[{"type":"state.mode-is","stateKey":"terdion-weapon-style","initial":"blasting-cartridge-bundle","value":"terdion-quarry-charge","expiresAfterMs":650,"expiredValue":"blasting-cartridge-bundle","ageStateKey":"terdion-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
   "id": "terdion",
   "name": "테르디온",
   "englishName": "Terdion",
@@ -31439,7 +31634,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "strokeColor": "#238f96",
             "innerColor": "#f5d9ab"
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"blasting-cartridge-bundle"},
       ],
       "tags": [
         "평타"
@@ -31487,7 +31683,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "maxDistance": 100,
           "speed": 10,
           "oncePerExecution": true
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "평타"
@@ -31614,7 +31811,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "apexScale": 0.84,
           "apexAlpha": 0.4,
           "apexStrokeAlpha": 0.62
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"terdion-quarry-charge"}
       ],
       "tags": [
         "스킬"
@@ -31672,7 +31870,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "contactRange": {
             "$ref": "attacks.rmb.modules.0.radius"
           }
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"terdion-quarry-charge","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "스킬"
@@ -31814,7 +32013,9 @@ const CHARACTER_DATA=freezeCharacterData({
           "apexScale": 0.84,
           "apexAlpha": 0.4,
           "apexStrokeAlpha": 0.62
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"blasting-cartridge-bundle"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -31863,7 +32064,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "maxDistance": 100,
           "speed": 10,
           "oncePerExecution": true
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "반격"
@@ -32845,14 +33047,14 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "파이어 애로우",
       "attack": "lmb",
-      "text": "불 화살 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}],
+      "text": "불 화살 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.cost}"
     },
     {
       "key": "LMB HOLD",
       "name": "다중 사격",
       "attack": "lmb",
-      "text": "차징 시간에 비례해 화살을 최대 3발까지 산탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}],
+      "text": "차징 시간에 비례해 화살을 최대 3발까지 산탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.charge.costStages.1.cost}/{v:attacks.lmb.charge.costStages.2.cost}"
     },
     {
@@ -32860,14 +33062,14 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "백드래프트",
       "attack": "rmb",
       "linkedAttack": "rmbExplosion",
-      "text": "폭발 화살 발사 및 후방 저공 점프", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "넉백(중)"}, {"type": "burn", "text": "화염 {burnSeconds}초"}], "label": "폭발"}, {"values": [{"type": "neutral", "text": "이동 중 회피"}]}]
+      "text": "폭발 화살 발사 및 후방 저공 점프", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "폭발"}, {"values": [{"type": "neutral", "text": "이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "토끼뜀",
       "attack": "counter",
       "linkedAttack": "rainTick",
-      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/{v:attacks.counterArrow.modules.2.field.interval|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnSeconds}초"}], "label": "지대"}]
+      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/{v:attacks.counterArrow.modules.2.field.interval|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "지대"}]
     }
   ],
   "attacks": {
@@ -33650,13 +33852,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "작살",
       "attack": "lmb",
-      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
+      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 최대 체력 {bleedRate}%/초 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "녀석을 노려!",
       "attack": "rmb",
-      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
+      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 최대 체력 {bleedRate}%/초 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -34073,7 +34275,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "단독 사냥",
       "attack": "counter",
-      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutral", "text": "마지막 타격 넉백(강)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자신 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
+      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "마지막 타격 무력화 넉백(강)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자체 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
       "linkedAttack": "huntSector"
     }
   ],
@@ -35037,7 +35239,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "ALWAYS",
       "name": "짜릿할거야!",
       "showCost": false,
-      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "강한 넉백"}, {"type": "zap", "text": "감전 5초"}]}]
+      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(강)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(강)"}, {"type": "zap", "text": "감전 5초"}]}]
     },
     {
       "key": "LMB",
@@ -36462,7 +36664,9 @@ const CHARACTER_DATA=freezeCharacterData({
             "ally"
           ],
           "oncePerExecution": true
-        }
+        },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"bell-rescue-image","values":["a","b"]},
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"bell-rescue-spin","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -36525,7 +36729,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "color": "232,230,217",
           "fillAlpha": 0.1,
           "strokeAlpha": 0.8
-        }
+        },
+        {"type":"mode.toggle","when":"after-attack","stateKey":"bell-rescue-image","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -36618,7 +36823,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"bell-counter-image","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -36838,21 +37044,12 @@ const CHARACTER_DATA=freezeCharacterData({
     }
   },
   "worldEffectModules": [
-    {
-      "type": "effect.spawn",
-      "renderType": "weaponImage",
-      "style": "rescue-whistle",
-      "scale": 1.65,
-      "alpha": 0.4,
-      "angle": -0.45,
-      "motionStateKey": "bell-whistle",
-      "motionMs": 350,
-      "motion": {
-        "rotation": -0.15,
-        "travelX": -0.2,
-        "travelY": 0.05
-      }
-    }
+    {"type":"effect.spawn","renderType":"weaponImage","style":"rescue-whistle","scale":1.65,"alpha":0.4,"angle":-0.45,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"source.property.falsy","property":"counterWindup"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-healing-cross","scale":1.65,"alpha":0.78,"angle":0,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-rescue-spin","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-healing-cross","scale":1.65,"alpha":0.78,"angle":0,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-rescue-spin","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-analgesic-syringe","scale":1.65,"alpha":0.78,"angle":-0.7853981633974483,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-counter-image","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-analgesic-syringe","scale":1.65,"alpha":0.78,"angle":-0.7853981633974483,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-counter-image","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-analgesic-syringe","scale":1.65,"alpha":0.78,"angle":-0.7853981633974483,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"source.property.truthy","property":"counterWindup"}]}
   ]
 },
   lunet: {
@@ -36885,19 +37082,19 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "블루 큐라소",
       "attack": "lmb",
-      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초, 피해 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초, 회복 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초"}]}]
+      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "스피릭터스 렉티피코와니",
       "attack": "rmb",
-      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초, 피해 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초, 회복 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초"}]}]
+      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "XYZ",
       "attack": "counter",
-      "text": "전장의 모든 대상에게 칵테일 투척", "effects": [{"label":"적","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"neutralize","text":"무력화 넉백(중)"},{"type":"poison","text":"독 {v:attacks.cocktailBurst.modules.4.duration|seconds}초, 피해 {v:attacks.cocktailBurst.modules.4.data.value}/초"}]},{"label":"아군","values":[{"type":"heal","text":"회복 {v:attacks.cocktailBurst.modules.5.amount}"},{"type":"regen","text":"재생 {v:attacks.cocktailBurst.modules.2.duration|seconds}초, 회복 {v:attacks.cocktailBurst.modules.2.value}/초"}]}],
+      "text": "전장의 모든 대상에게 칵테일 투척", "effects": [{"label":"적","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"neutralize","text":"무력화 넉백(중)"},{"type":"poison","text":"독 {v:attacks.cocktailBurst.modules.4.data.value}/초 {v:attacks.cocktailBurst.modules.4.duration|seconds}초"}]},{"label":"아군","values":[{"type":"heal","text":"회복 {v:attacks.cocktailBurst.modules.5.amount}"},{"type":"regen","text":"재생 {v:attacks.cocktailBurst.modules.2.value}/초 {v:attacks.cocktailBurst.modules.2.duration|seconds}초"}]}],
       "linkedAttack": "cocktailBurst"
     }
   ],
@@ -37244,7 +37441,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "enemy",
             "self"
           ]
-        }
+        },
+        {"type":"mode.toggle","when":"after-attack","stateKey":"lunet-cocktail-image","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -37301,7 +37499,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "ally",
             "self"
           ],
-          "sourceId": "lunet:cocktail-regen",
+          "stackGroup": "lunet-healing",
           "oncePerExecution": true,
           "data": {
             "tickInterval": 1000,
@@ -37348,7 +37546,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "ally",
             "self"
           ],
-          "amount": 50,
+          "amount": {"$ref": "attacks.cocktailBurst.modules.2.value"},
           "oncePerExecution": true,
           "presentation": "ability"
         }
@@ -37467,17 +37665,9 @@ const CHARACTER_DATA=freezeCharacterData({
     }
   },
   "worldEffectModules": [
-    {
-      "type": "effect.spawn",
-      "renderType": "weaponImage",
-      "style": "spirit-bottle",
-      "scale": 1.6,
-      "alpha": 0.4,
-      "angle": -0.4,
-      "rotationStateKey": "lunet-bottle",
-      "rotationMs": 420,
-      "rotationRadians": -6.283185307179586
-    }
+    {"type":"effect.spawn","renderType":"weaponImage","style":"spirit-bottle","scale":1.6,"alpha":0.4,"angle":-0.4,"rotationStateKey":"lunet-bottle","rotationMs":420,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"lunet-cocktail-glass","scale":1.6,"alpha":0.78,"angle":-0.24,"rotationStateKey":"lunet-bottle","rotationMs":420,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"lunet-cocktail-glass","scale":1.6,"alpha":0.78,"angle":-0.24,"rotationStateKey":"lunet-bottle","rotationMs":420,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"}]}
   ]
 },
   airi: {
@@ -37547,7 +37737,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.set","when":"on-delivery","stateKey":"airi-equipped-image","value":"service-pistol"}
       ],
       "tags": [
         "평타"
@@ -37587,7 +37778,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "data": {
             "stackMode": "refresh-type"
           },
-          "oncePerExecution": true
+          "oncePerExecution": true,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":650,"presentationAuthority":"target","expansion":0.45,"imageAlpha":0.9,"imageConfig":{"renderType":"weaponImage","style":"airi-electronic-cuffs","scale":1.4,"color":"#39758f","angle":0.32}}]
         },
         {
           "type": "mode.toggle",
@@ -37597,7 +37789,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.set","when":"on-delivery","stateKey":"airi-equipped-image","value":"airi-electronic-cuffs"}
       ],
       "tags": [
         "스킬"
@@ -37622,7 +37815,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "data": {
             "stackMode": "refresh-type"
           },
-          "oncePerExecution": true
+          "oncePerExecution": true,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":650,"presentationAuthority":"target","expansion":0.45,"imageAlpha":0.9,"imageConfig":{"renderType":"weaponImage","style":"airi-stun-device","scale":1.4,"color":"#39758f","angle":-0.35}}]
         },
         {
           "type": "movement.neutralize-knockback",
@@ -37640,7 +37834,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.set","when":"on-delivery","stateKey":"airi-equipped-image","value":"airi-stun-device"}
       ],
       "tags": [
         "반격"
@@ -37757,20 +37952,9 @@ const CHARACTER_DATA=freezeCharacterData({
     }
   },
   "worldEffectModules": [
-    {
-      "type": "effect.spawn",
-      "renderType": "weaponImage",
-      "style": "service-pistol",
-      "color": "#39758f",
-      "scale": 1.4,
-      "angle": -0.6,
-      "motionStateKey": "airi-weapon-motion",
-      "motionMs": 400,
-      "motion": {
-        "rotation": -0.7,
-        "travelX": -0.25
-      }
-    }
+    {"type":"effect.spawn","renderType":"weaponImage","style":"service-pistol","color":"#39758f","scale":1.4,"angle":-0.6,"motionStateKey":"airi-weapon-motion","motionMs":400,"motion":{"rotation":-0.7,"travelX":-0.25},"conditions":[{"type":"state.mode-is","stateKey":"airi-equipped-image","initial":"service-pistol","value":"service-pistol","expiresAfterMs":650,"expiredValue":"service-pistol","ageStateKey":"airi-weapon-motion"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"airi-electronic-cuffs","color":"#39758f","scale":1.4,"angle":0.32,"motionStateKey":"airi-weapon-motion","motionMs":400,"motion":{"rotation":0.8,"travelX":0.49},"conditions":[{"type":"state.mode-is","stateKey":"airi-equipped-image","initial":"service-pistol","value":"airi-electronic-cuffs","expiresAfterMs":650,"expiredValue":"service-pistol","ageStateKey":"airi-weapon-motion"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"airi-stun-device","color":"#39758f","scale":1.4,"angle":-0.35,"motionStateKey":"airi-weapon-motion","motionMs":400,"motion":{"rotation":-0.28,"travelX":-0.55},"conditions":[{"type":"state.mode-is","stateKey":"airi-equipped-image","initial":"service-pistol","value":"airi-stun-device","expiresAfterMs":650,"expiredValue":"service-pistol","ageStateKey":"airi-weapon-motion"}]}
   ]
 },
   gereta: {
@@ -37789,7 +37973,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "speed": 4,
     "radius": 20,
     "baseDamage": 150,
-    "difficulty": 5
+    "difficulty": 3
   },
   "desc": "도끼를 차징해 긴 사거리와 강한 일격으로 적을 베어내는 캐릭터",
   "tooltipSkills": [
@@ -37801,9 +37985,9 @@ const CHARACTER_DATA=freezeCharacterData({
     },
     {
       "key": "RMB HOLD",
-      "name": "롱 엑슬래시",
+      "name": "엑슬래시",
       "attack": "rmb",
-      "text": "홀드할수록 피해와 사거리, 빗나갔을 때의 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자신 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
+      "text": "선딜레이 후 베기. 홀드할수록 피해와 사거리, 빗나갔을 때의 자체 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자체 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -38223,7 +38407,7 @@ const GAME_DATA=freezeCharacterData({
   world: {width: 2000, height: 1400},
   stamina: {max: 2000, regenDelay: 500, regenTime: 4000},
   healthRegen: {idle: 4500, tick: 1000, ratio: 0.1},
-  dodge: {cost: 300, dist: 119, speed: 17.95, dur: 130, justWindow: 80},
+  dodge: {cost: 300, dist: 140, speed: 17.95, dur: 130, justWindow: 80},
   counter: {window: 5000, delay: 300},
   cameraFeedback: {
     baseScale: .8,
@@ -49104,18 +49288,22 @@ const ProgressStateService=Object.freeze({
     this.syncThresholdModifiers(entity,state);
     return before-state.value;
   },
+  gaugeVisible(entity,state){
+    return state?.kind===this.KIND&&state.presentation?.type==='arc-gauge'&&
+      (typeof IdeaModuleService==='undefined'||!IdeaModuleService.gaugeComplete(entity,state.stateKey));
+  },
   hasGauge(entity){
     if(!entity?.actionState)return false;
     if(!duels3CanViewTeamGauge(entity))return false;
     for(const state of entity.actionState.values()){
-      if(state?.kind===this.KIND&&state.presentation?.type==='arc-gauge'&&(Number(state.value)||0)>0)return true;
+      if(this.gaugeVisible(entity,state)&&(Number(state.value)||0)>0)return true;
     }
     return false;
   },
   draw(ctx,entity,now=performance.now()){
     if(!ctx||!entity?.actionState||!duels3CanViewTeamGauge(entity))return false;
     for(const state of entity.actionState.values()){
-      if(state?.kind!==this.KIND||state.presentation?.type!=='arc-gauge')continue;
+      if(!this.gaugeVisible(entity,state))continue;
       const cycleSize=Math.max(0,Number(state.presentation?.cycleSize)||0);
       const rawValue=Math.max(0,Number(state.value)||0);
       const ratio=cycleSize>0
@@ -49471,7 +49659,8 @@ const TriggerConditionService=Object.freeze({
       return !!source&&source?.[condition.property]===condition.value;
     }
     if(condition.type==='counter.ready'){
-      return CounterStockService.ready(source,now);
+      return CounterStockService.ready(source,now)&&
+        (!condition.kind||CounterStockService.peekKind(source,now)===condition.kind);
     }
     if(condition.type==='cooldowns.ready'){
       return !!source&&(condition.attackIds||[]).every(
@@ -50035,6 +50224,13 @@ const TriggerConditionService=Object.freeze({
       }
       return (value===String(condition.value||''))!==(condition.invert===true);
     }
+    if(condition.type==='aim.point-distance-lte'||condition.type==='aim.point-distance-gt'){
+      const point=context.targetPoint;
+      if(!source||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
+      const distance=Math.hypot(point.x-source.x,point.y-source.y);
+      const limit=Math.max(0,Number(condition.value)||0);
+      return condition.type==='aim.point-distance-lte'?distance<=limit:distance>limit;
+    }
     if(condition.type==='aim.cardinal-is'){
       return CardinalDirectionService.resolve(
         Number(context.angle)||0
@@ -50076,6 +50272,10 @@ const TriggerConditionService=Object.freeze({
           false
         );
       return state?.active===true;
+    }
+    if(condition.type==='summon.carrying'||condition.type==='summon.not-carrying'){
+      const state=SummonDeployService.state(source,String(condition.stateKey||''),false);
+      return (state?.carrying===true)===(condition.type==='summon.carrying');
     }
     if(condition.type==='summon.inactive'){
       const state=
@@ -56312,6 +56512,18 @@ const EffectSpawnService=Object.freeze({
       !EntitySimulationAuthorityService.isLocal(source)
     );
   },
+  spawnWeaponEcho(owner,config,point=owner,authority=owner,now=performance.now()){
+    if(!owner||!config||!EntitySimulationAuthorityService.isLocal(authority))return null;
+    const effect=this.spawn({
+      type:'weaponImageEcho',x:point.x,y:point.y,targetEntityId:owner.id,
+      start:now,dur:config.duration,expansion:config.expansion,imageAlpha:config.imageAlpha,
+      ...(config.style?{imageConfig:{renderType:'weaponImage',style:config.style,scale:config.scale}}:{})
+    },{source:owner});
+    if(effect&&OnlinePresentationSyncService.shouldSend(authority)){
+      OnlinePresentationSyncService.send('effect-spawn',authority,{effect:this.presentationSnapshot(effect,now)});
+    }
+    return effect;
+  },
   keyed:new Map(),
   presets:Object.freeze({
     'under-move':Object.freeze({
@@ -56838,6 +57050,7 @@ const EffectSpawnService=Object.freeze({
         const relations=Array.isArray(projectileClear.targetRelations)
           ?projectileClear.targetRelations
           :['enemy'];
+        let clearedAny=false;
         for(let index=ProjectileService.items.length-1;index>=0;index--){
           const projectile=ProjectileService.items[index];
           const relation=RelationService.relation(source,projectile?.source);
@@ -56861,12 +57074,14 @@ const EffectSpawnService=Object.freeze({
           AttackGuardService.broadcastProjectileResolution(projectile,'remove');
           ProjectileService.finish(projectile,projectile.hadHit===true);
           ProjectileService.items.splice(index,1);
-          hitAny=true;
+          hitAny=clearedAny=true;
         }
+        if(clearedAny&&projectileClear.weaponEcho)this.spawnWeaponEcho(source,projectileClear.weaponEcho);
       }
 
       if(damage.projectileClearOnly===true)return hitAny;
 
+      const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
       const visitTarget=target=>{
         if(
           damage.oncePerExecution!==false&&
@@ -56881,16 +57096,16 @@ const EffectSpawnService=Object.freeze({
         const radius=Math.max(0,Number(target.radius)||0);
 
         if(across>halfWidth+radius)return;
-        if(along+radius<previousLength)return;
+        if(along+radius<hitStart)return;
         if(along-radius>currentLength)return;
         if(along+radius<0||along-radius>range)return;
         // Use exactly the visible clipped rectangle, including rounded body overlap at corners.
-        const nearestAlong=Math.max(previousLength,Math.min(currentLength,along));
+        const nearestAlong=Math.max(hitStart,Math.min(currentLength,along));
         const nearestAcross=Math.max(-halfWidth,Math.min(halfWidth,-dx*sin+dy*cos));
         if(Math.hypot(along-nearestAlong,(-dx*sin+dy*cos)-nearestAcross)>radius)return;
 
         const contactLength=Math.max(
-          previousLength,
+          hitStart,
           Math.min(currentLength,along)
         );
         const impactPoint={
@@ -58447,7 +58662,7 @@ const InstalledAreaFieldService=Object.freeze({
         );
       }
 
-      return CombatStatusApplicationService.apply({
+      const applied=CombatStatusApplicationService.apply({
         source,
         target,
         type,
@@ -58469,6 +58684,10 @@ const InstalledAreaFieldService=Object.freeze({
           preservePresentationOnRefresh:true
         }
       });
+      if(applied&&state.attack&&module.onAppliedEffects?.length){
+        AttackModuleService.statusPresentation(source,target,state.attack,state.execution,0,module.onAppliedEffects);
+      }
+      return applied;
     }
 
     if(module.type==='modifier.set'){
@@ -59036,6 +59255,11 @@ const InstalledAreaFieldService=Object.freeze({
       !NetworkHitAuthorityService
         .targetAuthoritative(target)
     )return false;
+
+    const echo=state.module?.triggerWeaponEcho;
+    if(echo&&state.phase==='point'){
+      EffectSpawnService.spawnWeaponEcho(source,echo,echo.origin==='source'?source:{x:state.pointX,y:state.pointY},target);
+    }
 
     const descriptor=this.descriptor(state);
 
@@ -60683,16 +60907,18 @@ const GameplayEffectEventSyncService=Object.freeze({
         :payload
     });
   },
-  apply(packet){
+  apply(packet,pid){
     if(!packet)return false;
     const targetPid=String(packet.targetPid||'');
     if(targetPid&&targetPid!==String(OnlineDuelService.localPid||''))return false;
     const handler=this.handlers.get(String(packet.namespace||''));
     return typeof handler==='function'
-      ?handler(packet.payload||null,packet)
+      ?handler(packet.payload||null,packet,pid)
       :false;
   }
 });
+GameplayEffectEventSyncService.register('stack-mark-burst',(payload,packet,pid)=>StackMarkService.receiveSharedBurst(payload,packet,pid));
+
 
 /* 설치 field 안에서 발생한 회피 결과를 회피자 권위에서 확정하고 field 소유자에게 보상하는 범용 서비스. */
 const FieldDodgeRewardService=Object.freeze({
@@ -60834,6 +61060,7 @@ const FieldDodgeRewardService=Object.freeze({
           module:{type:'resource.restore',resource:'stamina',recipient:'source',maxResourceRatio:staminaRatio}
         });
       }
+      if(reward.weaponEcho)EffectSpawnService.spawnWeaponEcho(source,reward.weaponEcho);
     };
     if(travelDuration>0)SimulationScheduleService.scheduleContinuation({source,at:performance.now()+travelDuration,continue:restore});
     else restore();
@@ -71476,21 +71703,14 @@ const OnlineDuelService={
                 :'#67a'
             );
 
+        const ownerProfile=CharacterRecordLiveRefreshService.profileFor(pid,{isGuest:true});
+
         card.innerHTML=`
-          <div class="char-tooltip">${CharacterDescriptionService.html(char)}</div>
+          <div class="char-tooltip">${CharacterDescriptionService.html(char,{recordPoints:CharacterRecordService.points(char.id,ownerProfile)})}</div>
           <div class="char-icon" style="${CharacterCardColorService.inlineIconStyle(char)}"></div>
           <div class="char-name" style="${CharacterCardColorService.inlineNameStyle(char)}">${CharacterCardColorService.inlineNameHtml(char)}</div>
           <div style="font-size:9px;color:${labelColor};letter-spacing:2px;margin-bottom:4px;">${label}</div>
           <div class="char-stats">${statsHtml}</div>`;
-
-        const ownerProfile=
-          RoomService.members.get(pid)?.profile||
-          (
-            pid===RoomService.localPid
-              ?PlayerProfileService.snapshot()
-              :null
-          )||
-          {isGuest:true};
 
         card.dataset.masteryPid=pid||'';
         card._recordAccountData=
@@ -73014,7 +73234,7 @@ charRow.appendChild(card);
     }
 
     if(payload.type==='duel-effect-event'){
-      return GameplayEffectEventSyncService.apply(payload);
+      return GameplayEffectEventSyncService.apply(payload,pid);
     }
 
     if(payload.type==='duel-field-clear'){
@@ -75934,10 +76154,11 @@ this.betweenReadyPids=new Set();
     card.dataset.id=character.id;
     card.dataset.charTooltip='true';
 
+    const ownerProfile=CharacterRecordLiveRefreshService.profileFor(ownerPid,{isGuest:true});
     const tooltip=document.createElement('div');
     tooltip.className='char-tooltip';
     tooltip.innerHTML=
-      CharacterDescriptionService.html(character);
+      CharacterDescriptionService.html(character,{recordPoints:CharacterRecordService.points(character.id,ownerProfile)});
 
     const icon=document.createElement('div');
     icon.className='char-icon';
@@ -75982,16 +76203,6 @@ this.betweenReadyPids=new Set();
       role,
       statsNode
     );
-
-    const ownerProfile=
-      ownerPid===RoomService.localPid
-        ?PlayerProfileService.snapshot(
-          AccountState.current
-        )
-        :(
-          RoomService.members.get(ownerPid)?.profile||
-          {isGuest:true}
-        );
 
     card.dataset.masteryPid=ownerPid||'';
     card._recordAccountData=ownerProfile;
@@ -79936,7 +80147,7 @@ const NetworkHitAuthorityService={
             module.when==='on-hit'
           );
           const sourceStackMark=(
-            type==='stack.mark'&&
+            type==='stack.mark'&&module.scope!=='team'&&
             module.when==='on-hit'
           );
           const sourceCookingAcquire=(
@@ -84587,6 +84798,7 @@ const AttackModuleService=Object.freeze({
           ?Math.max(0,Number(source.radius)||0)
           :Number(module.startDistance)||0,
       start:now+Math.max(0,Number(module.startDelay)||0),
+      ...(module.hidePresentation===true?{hidePresentation:true}:{}),
       dur:Math.max(
         GAME_DATA.frameMs,
         Number(module.duration)||
@@ -85189,7 +85401,9 @@ const AttackModuleService=Object.freeze({
         type==='orbit.inventory.mine-wall'&&
         (!module.when||module.when==='after-attack')
       ){
-        OrbitInventoryService.mineWall(source,module,angle);
+        if(OrbitInventoryService.mineWall(source,module,angle)&&module.onAppliedEffects?.length){
+          this.statusPresentation(source,source,spec,execution,angle,module.onAppliedEffects);
+        }
         return;
       }
 
@@ -86132,18 +86346,20 @@ const AttackModuleService=Object.freeze({
       AttackExecutionService.hasEffect(execution,key)
     )return false;
 
-    BuffService.set(
+    (module.stackGroup?BuffService.refresh:BuffService.set).call(BuffService,
       target,
       String(module.stat),
       Number(module.value)||0,
       String(
-        module.sourceId||
+        module.sourceId||(module.stackGroup?InstalledAreaFieldService.modifierSourceId(source,null,module,String(module.stat)):null)||
         `${source.id}:${spec.id}:${target.id}:${module.stat}`
       ),
       Number.isFinite(Number(module.duration))
         ?Math.max(0,Number(module.duration)||0)
         :Infinity,
       {
+        ...(module.data||{}),
+        sourceEntityId:source.id,
         tags:TagService.effectTags({
           type:'modifier.constant',
           value:Number(module.value)||0
@@ -86699,14 +86915,12 @@ const AttackModuleService=Object.freeze({
           )
         )return;
 
-        this.spawnAttackEffect(
-          source,
-          spec,
-          attackAngle,
-          execution,
-          module,
-          target
-        );
+        const present=()=>this.spawnAttackEffect(source,spec,attackAngle,execution,module,target);
+        const delay=Math.max(0,Number(module.delay)||0);
+        if(delay>0)SimulationScheduleService.scheduleContinuation({
+          source,at:performance.now()+delay,continue:present
+        });
+        else present();
 
         if(module.oncePerExecution===true){
           AttackExecutionService.markEffect(
@@ -86876,7 +87090,7 @@ const AttackModuleService=Object.freeze({
           module.oncePerExecution&&
           AttackExecutionService.hasEffect(execution,key)
         )return;
-        if(sourceOnHitMayResolveLocally){
+        if(module.scope==='team'?NetworkHitAuthorityService.targetAuthoritative(target):sourceOnHitMayResolveLocally){
           StackMarkService.apply(
             source,
             target,
@@ -91551,7 +91765,7 @@ const EntityRingLayoutService=Object.freeze({
     if(canViewPrivate&&entity?.actionState){
       for(const state of entity.actionState.values()){
         if(
-          state?.kind===ProgressStateService.KIND&&
+          ProgressStateService.gaugeVisible(entity,state)&&
           state.presentation?.maxChargeFlash===true&&
           (Number(state.value)||0)>=Math.max(1,Number(state.max)||1)
         )return true;
@@ -93053,7 +93267,7 @@ const ModeStateService=Object.freeze({
       0,
       values.indexOf(current)
     );
-    const step=Number(module.step)<0?-1:1;
+    const step=module.alternateStep===true?(index%2===0?1:-1):(Number(module.step)<0?-1:1);
     const next=values[(index+step+values.length)%values.length];
     const state=this.state(entity,stateKey,true,current);
     state.previousTurns=Number(state.turns)||0;
@@ -93281,6 +93495,10 @@ const ReactiveEquipmentService=Object.freeze({
 /* Generic permanent module invention from nearby enemies and combat observations. */
 const IdeaModuleService=Object.freeze({
  allows(config,entity){return !!entity&&!config.excludedEntityKinds?.includes(String(entity.kind||''));},
+ gaugeComplete(e,stateKey){
+  const config=this.config(e);
+  return !!config&&stateKey===config.stateKey&&config.items.every(item=>ModeStateService.current(e,item.stateKey,'inactive')==='active');
+ },
  config(e){return e?.kind==='player'?e.character?.ideaModules:null;},
  state(e,now=performance.now()){
   const config=this.config(e);if(!config||!e.actionState)return null;
@@ -97971,6 +98189,8 @@ const ClusterSummonService=Object.freeze({
       );
     }
 
+    if(policy.presentationStageMode)ModeStateService.set(owner,policy.presentationStageMode,inheritedStage);
+
     const absorbDelay=Math.max(0,Number(policy.absorbRemainingAfterMs)||0);
     if(this.entities(owner,String(policy.summonKey||'')).some(entity=>entity.alive)){
       const absorbStateKey=`cluster-replacement-absorb:${String(policy.summonKey||'')}`;
@@ -99526,6 +99746,8 @@ RuntimeValueReferenceService.register(
   (entity,ref)=>{
     const target=ref.target==='owner'?(EntityService.owner(entity)||entity):entity;
     if(!target)return 0;
+    const replacementStage=ref.replacementStageMode?Number(ModeStateService.current(target,ref.replacementStageMode)):0;
+    if(replacementStage>0)return replacementStage;
     let highest=0;
     for(const summon of ClusterSummonService.entities(target,String(ref.summonKey||''))){
       if(!summon?.alive)continue;
@@ -99590,14 +99812,9 @@ const WorldGaugeModuleService=Object.freeze({
     return null;
   },
 
-  draw(ctx,entity,x,y,width=48){
+  drawStackMarks(ctx,entity,x,y,width=48,now=performance.now()){
     let usedHeight=0;
-    const worldArcGaugeCount=
-      (entity?.character?.worldGaugeModules||[])
-        .filter(module=>module?.type==='gauge.arc')
-        .length;
-
-    const markEntries=StackMarkService.statesForTarget(entity,performance.now());
+    const markEntries=StackMarkService.statesForTarget(entity,now);
     for(const entry of markEntries){
       const state=entry.state;
       const presentation=state.presentation||{};
@@ -99640,6 +99857,18 @@ const WorldGaugeModuleService=Object.freeze({
         }
       }
     }
+
+    return usedHeight;
+  },
+
+  draw(ctx,entity,x,y,width=48){
+    let usedHeight=0;
+    const worldArcGaugeCount=
+      (entity?.character?.worldGaugeModules||[])
+        .filter(module=>module?.type==='gauge.arc')
+        .length;
+
+    usedHeight+=this.drawStackMarks(ctx,entity,x,y,width);
 
     for(const state of entity?.actionState?.values?.()||[]){
       if(
@@ -105186,6 +105415,7 @@ const AbilityModuleService=Object.freeze({
         {...module,attackId:context.attack?.id},
         now
       )){
+        for(const mode of module.onStartModes||[])ModeStateService.toggle(context.source,mode);
         context.handled=true;
         context.executed=true;
         return;
@@ -105763,7 +105993,7 @@ const AbilityModuleService=Object.freeze({
           Number(context.now)||
           performance.now();
 
-        CombatStatusApplicationService.apply({
+        const applied=CombatStatusApplicationService.apply({
           source:context.source,
           target,
           type:status,
@@ -105786,6 +106016,10 @@ const AbilityModuleService=Object.freeze({
             presentationAppliedAt:appliedAt
           }
         });
+        if(applied&&module.onAppliedEffects?.length&&context.network!==true){
+          const spec=AbilityService.attackById(context.source.character,context.ability?.attackId);
+          if(spec)AttackModuleService.statusPresentation(context.source,target,spec,context.execution,context.angle||0,module.onAppliedEffects);
+        }
       }
 
       next();
@@ -107679,6 +107913,7 @@ const CharacterDescriptionService=Object.freeze({
         ),
       moveLabel:String(Number(spec.speed)||0),
       regenerationLabel,
+      regenerationRate:Math.round((Number(regeneration?.value)||0)*1000/Math.max(1,Number(regeneration?.data?.tickInterval)||1000)),
       regenerationValue:
         Math.max(
           0,
@@ -107733,7 +107968,7 @@ const CharacterDescriptionService=Object.freeze({
         :null;
 
     return CharacterDataService.interpolate(character,template).replace(
-      /\{(maxHealth|moveLabel|regenerationLabel|regenerationValue|regenerationSeconds|respawnSeconds|autoAttackDamage|supportStaminaPercent|damage)\}/g,
+      /\{(maxHealth|moveLabel|regenerationLabel|regenerationRate|regenerationValue|regenerationSeconds|respawnSeconds|autoAttackDamage|supportStaminaPercent|damage)\}/g,
       (_,key)=>{
         if(key==='damage'){
           return String(
@@ -108100,6 +108335,9 @@ const CharacterDescriptionService=Object.freeze({
       module?.type==='state.progress'&&String(module.stateKey||'')===progressStateKey
     )||null;
     const progressCondition=this.abilityCondition(ability,'state.progress-ratio-gte');
+    const rate=(value,interval)=>Number((Number(value)*1000/Math.max(1,Number(interval)||1000)).toFixed(2));
+    const burnRate=module=>rate(module?.data?.flat??STATUS_EFFECT_RULES.burn.flatDamage,module?.data?.interval??STATUS_EFFECT_RULES.burn.interval);
+    const linkedBurn=linkedAttack?.modules?.find(m=>m.type==='status.apply'&&m.status==='burn');
     const burnModule=
       referencedDescriptionAttacks
         .flatMap(item=>item.modules||[])
@@ -108595,6 +108833,9 @@ const CharacterDescriptionService=Object.freeze({
       freezeSeconds:this.seconds(
         freezeModule?.status==='freeze'?freezeModule?.duration:0
       ),
+      burnRate:burnRate(burnModule),
+      linkedBurnRate:burnRate(linkedBurn),
+      bleedRate:(()=>{const m=attack.modules?.find(m=>m.type==='status.apply'&&m.status==='bleed');return rate((m?.data?.ratio??STATUS_EFFECT_RULES.bleed.maxHealthDamageRatio)*100,m?.data?.interval??STATUS_EFFECT_RULES.bleed.interval);})(),
       burnSeconds:
         burnModule&&Number.isFinite(Number(burnModule.duration))
           ?this.seconds(burnModule.duration)
@@ -108870,7 +109111,7 @@ const CharacterDescriptionService=Object.freeze({
     };
     const unresolved=new Set();
     const rendered=CharacterDataService.interpolate(character,skill.text).replace(
-      /\{(pellets|passiveDamagePercent|passiveDefensePercent|passiveSpeedPenaltyPercent|damage|detailDamage|hitCount|fullCost|healPercent|sleepSeconds|rewindSeconds|tipDamage|damageSequence|linkedDamage|linkedMinDamage|linkedMaxDamage|secondaryDamage|combinedDamage|minDamage|maxDamage|throwDamage|chargeSeconds|autoReturnSeconds|healAmount|fullDamage|bindSeconds|fieldSeconds|piercePercent|selfStealthSeconds|selfSpeedPercent|memoryCount|memorySeconds|dashWindowSeconds|burstCount|explosionDamage|bombCount|repeatCount|progressAmount|linkedProgressAmount|secondaryProgressAmount|progressMax|guardProgressAmount|targetHealthThresholdPercent|targetHealthDamageIncreasePercent|actionStaminaGain|coolingDelaySeconds|coolingReducePercent|overclockGainPerSecond|overclockAttackSpeedPercent|rapidCoolingDurationSeconds|targetMaxHealthPercent|summonRegenSeconds|summonRegenValue|summonCarrySpeedPenaltyPercent|damageIncreasePercent|stunSeconds|linkedStunSeconds|buffSeconds|dodgeDistancePercent|delaySeconds|modifierSeconds|modifierPercent|movementDefensePercent|channelChargeSeconds|comboSeconds|channelIntervalSeconds|channelMaxTicks|progressThresholdPercent|maxInstances|attackDelaySeconds|fieldIntervalSeconds|chargeRangeMinPercent|chargeRangeMaxPercent|recentPathLimit|staminaCostReductionPercent|comboMaxHits|progressStageAmount|maxProgressStages|multiClickMax|multiClickWindowSeconds|multiClickIdleSeconds|restoreCostPercent|skillCost|stealthDurationSeconds|stealthMaxStaminaCost|stealthSpeedPercent|stealthFreezeSeconds|stealthBoostCount|freezeSeconds|burnSeconds|zapSeconds|detailZapSeconds|attackSequenceCount|requiredProgress|fieldRewardPercent|restoreMaxResourcePercent|progressDecaySeconds|windowSeconds|progressPercent|statusSeconds|fieldStatusSeconds|requiredSummonStage|orbitMaxQuality|orbitMinDamage|orbitMaxDamage|recastWindowSeconds|recastMaxStage|recastRangeIncreasePercent|markMaxStacks|markMinBurstDamage|markMaxBurstDamage|sustainMaxSeconds|sustainSpeedPercent|sustainDrainPerSecond|stageMin|stageMax)\}/g,
+      /\{(pellets|passiveDamagePercent|passiveDefensePercent|passiveSpeedPenaltyPercent|damage|detailDamage|hitCount|fullCost|healPercent|sleepSeconds|rewindSeconds|tipDamage|damageSequence|linkedDamage|linkedMinDamage|linkedMaxDamage|secondaryDamage|combinedDamage|minDamage|maxDamage|throwDamage|chargeSeconds|autoReturnSeconds|healAmount|fullDamage|bindSeconds|fieldSeconds|piercePercent|selfStealthSeconds|selfSpeedPercent|memoryCount|memorySeconds|dashWindowSeconds|burstCount|explosionDamage|bombCount|repeatCount|progressAmount|linkedProgressAmount|secondaryProgressAmount|progressMax|guardProgressAmount|targetHealthThresholdPercent|targetHealthDamageIncreasePercent|actionStaminaGain|coolingDelaySeconds|coolingReducePercent|overclockGainPerSecond|overclockAttackSpeedPercent|rapidCoolingDurationSeconds|targetMaxHealthPercent|summonRegenSeconds|summonRegenValue|summonCarrySpeedPenaltyPercent|damageIncreasePercent|stunSeconds|linkedStunSeconds|buffSeconds|dodgeDistancePercent|delaySeconds|modifierSeconds|modifierPercent|movementDefensePercent|channelChargeSeconds|comboSeconds|channelIntervalSeconds|channelMaxTicks|progressThresholdPercent|maxInstances|attackDelaySeconds|fieldIntervalSeconds|chargeRangeMinPercent|chargeRangeMaxPercent|recentPathLimit|staminaCostReductionPercent|comboMaxHits|progressStageAmount|maxProgressStages|multiClickMax|multiClickWindowSeconds|multiClickIdleSeconds|restoreCostPercent|skillCost|stealthDurationSeconds|stealthMaxStaminaCost|stealthSpeedPercent|stealthFreezeSeconds|stealthBoostCount|freezeSeconds|burnRate|linkedBurnRate|bleedRate|burnSeconds|zapSeconds|detailZapSeconds|attackSequenceCount|requiredProgress|fieldRewardPercent|restoreMaxResourcePercent|progressDecaySeconds|windowSeconds|progressPercent|statusSeconds|fieldStatusSeconds|requiredSummonStage|orbitMaxQuality|orbitMinDamage|orbitMaxDamage|recastWindowSeconds|recastMaxStage|recastRangeIncreasePercent|markMaxStacks|markMinBurstDamage|markMaxBurstDamage|sustainMaxSeconds|sustainSpeedPercent|sustainDrainPerSecond|stageMin|stageMax)\}/g,
       (token,key)=>{
         const value=values[key];
         if(
@@ -109021,6 +109262,44 @@ const CharacterDescriptionService=Object.freeze({
     }
     return output+this.escape(String(text??'').slice(end));
   },
+  attackWindupMs(character,skill,attack){
+    if(!attack||/^(ALWAYS|MODULE|L-Shift)\b| (BIND|DISCHARGE|FREEZE|REVERB)\b/.test(skill.key))return 0;
+    const ability=this.abilityForSkill(character,skill);
+    const costAttack=character.attacks?.[skill.costAttack];
+    const ids=[attack.id,costAttack?.id].filter(Boolean);
+    // A timing window is a windup only when its windup attack leads to this attack.
+    const pendingAttack=costAttack||Object.values(character.attacks||{}).find(item=>item.id===ability?.attackId);
+    const resolvedId=character.attacks?.[skill.windupAttack]?.id||attack.id;
+    const window=pendingAttack?.modules?.find(m=>m.type==='state.window'&&
+      Object.values(m.resolveAttackIds||m.previewAttackIds||{}).includes(resolvedId));
+    if(window&&Number(window.duration)>0)return Number(window.duration);
+    for(const trigger of [ability?.trigger,ability?.releaseTrigger]){
+      const modules=trigger?.modules||[];
+      for(const m of modules){
+        if(m?.type==='formation.activate'&&skill.key==='LMB'&&attack.id===ability.attackId){
+          const duration=Number(character[m.formationKey]?.activation?.revealMs);
+          if(duration>0)return duration;
+        }
+        if(m?.type==='channel.attack'&&Number(m.chargeDuration)>0&&[attack.id,character.attacks?.[skill.linkedAttack]?.id].includes(m.attackId))return Number(m.chargeDuration);
+        if((!attack.effectsOnly||m?.requireExecuted===true)&&m?.type==='timing.delay'&&Number(m.duration)>0&&
+          (!m.conditions?.length||modules.some(preview=>preview?.type==='preview.create'&&preview.attackId===attack.id&&
+            JSON.stringify(preview.conditions)===JSON.stringify(m.conditions)))&&(!m.requireAttackId||ids.includes(m.requireAttackId))&&
+          (!m.requireAttackId||modules.indexOf(m)<modules.findIndex(x=>x?.type==='action.attack')||
+            m.requireExecuted===true))return Number(m.duration);
+      }
+    }
+    return Number(attack.modules?.find(m=>m?.type==='delivery.area'&&Number(m.delay)>0)?.delay)||0;
+  },
+  describeWindup(character,skill,attack,body){
+    if(/^L-Shift(?: |$)/.test(skill.key))return body.replace(/(?:[\d.]+초의? )?선딜(?:레이)? 후[ ,]*/g,'');
+    const duration=this.attackWindupMs(character,skill,attack);
+    if(!body||!duration||body.includes('선딜레이 없이'))return body;
+    const phrase=this.seconds(duration)+'초의 선딜레이 후';
+    if(body.includes('선딜레이를 보낸 뒤'))return body.replace('선딜레이를 보낸 뒤',this.seconds(duration)+'초의 선딜레이를 보낸 뒤');
+    if(/선딜(?:레이)? 후/.test(body))return body.replace(/선딜(?:레이)? 후/g,phrase);
+    if(body.startsWith('제자리에 멈춰 '))return body.replace('제자리에 멈춰 ','제자리에 멈춰 '+phrase+' ');
+    return phrase+' '+body;
+  },
   completeEffectRows(character,skill,attack,rows,body){
     if(!attack||/^(ALWAYS|MODULE|WEAPON)\b| (CRIT|BIND|DISCHARGE|FREEZE|HOLD|REVERB|SUMMONER)\b/.test(skill.key))return rows;
     const labels={stun:'기절',bind:'속박',freeze:'빙결',slow:'감속',zap:'감전',discharge:'방전',burn:'화염',bleed:'출혈',sleep:'수면',silence:'침묵'};
@@ -109110,14 +109389,15 @@ const CharacterDescriptionService=Object.freeze({
     const stageNumbers={I:1,II:2,III:3,IV:4,V:5};
     const renderStages=key=>(stagesByKey.get(key)||[]).map(stage=>{
       const label=stageNumbers[stage.stageLabel]+'단계';
-      const description=this.interpolate(character,stage);
+      const stageText=this.describeWindup(character,stage,character.attacks?.[stage.attack],String(stage.text||''));
+      const description=this.interpolate(character,{...stage,text:stageText});
       const rows=stage.effects?.length?stage.effects.map((row,index)=>({
         ...row,
         label:index===0?[label,row.label].filter(Boolean).join(' — '):row.label,
         values:index===0&&stage.condition&&stage.text
-          ?[{type:'neutral',text:stage.text},...(row.values||[])]
+          ?[{type:'neutral',text:stageText},...(row.values||[])]
           :row.values
-      })):[{label,values:[{type:'neutral',text:stage.text}]}];
+      })):[{label,values:[{type:'neutral',text:stageText}]}];
       return description||stage.effects?.length?this.effectRows(character,stage,rows):'';
     }).join('');
     const renderSkill=skill=>{
@@ -109136,6 +109416,7 @@ const CharacterDescriptionService=Object.freeze({
       if(damage){
         body=body.replace(/ 피해를 (?:줌|주기|입힘)\.?$/, '').replace(/ 피해\.?$/, '');
       }
+      body=this.describeWindup(character,skill,attack,body);
       const description=resolve(body.replace(/\s*·\s*/g,'. '));
       const costs=includeCosts&&skill.showCost!==false&&(attack||skill.costText)
         ?skill.costText?resolve(skill.costText):this.skillCostText(character,skill,attack)
@@ -130318,23 +130599,28 @@ const StackMarkService=Object.freeze({
     if(!source?.alive||!target?.alive)return false;
     if(RelationService.relation(source,target)!=='enemy')return false;
     const stateKey=String(module.stateKey||'stack-mark');
-    const key=this.key(stateKey,target.id);
-    const map=this.map(source,true);
+    const shared=module.scope==='team';
+    if(shared&&!NetworkHitAuthorityService.targetAuthoritative(target))return false;
+    const holder=shared?target:source;
+    const team=source.teamId??source.id;
+    const key=shared?JSON.stringify([stateKey,target.id,team]):this.key(stateKey,target.id);
+    const map=this.map(holder,true);
     let state=map.get(key)||null;
     const max=Math.max(1,Math.floor(Number(module.max)||1));
     const operation=String(module.operation||'add');
     const amount=Math.max(0,Number(module.amount)||1);
     if(operation==='burst'){
       if(!state)return false;
-      return this.burst(source,key,state,target,now,module);
+      return this.burst(source,key,state,target,now,module,holder);
     }
     if(operation==='add-or-burst-at-max'&&state&&Number(state.stacks)>=max){
-      return this.burst(source,key,state,target,now,module);
+      return this.burst(source,key,state,target,now,module,holder);
     }
     if(!state){
       state={
         kind:this.KIND,
         stateKey,
+        ...(shared?{scope:'team',team,lastSourceId:String(source.id)}:{}),
         targetId:String(target.id||''),
         stacks:0,
         max,
@@ -130351,6 +130637,7 @@ const StackMarkService=Object.freeze({
       };
       map.set(key,state);
     }
+    if(shared)state.lastSourceId=String(source.id);
     state.max=max;
     state.breakDistance=Math.max(0,Number(module.breakDistance)||state.breakDistance||0);
     if(Object.prototype.hasOwnProperty.call(module,'burstOnExpire')){
@@ -130368,7 +130655,7 @@ const StackMarkService=Object.freeze({
     state.expiresAt=duration>0
       ?now+duration
       :0;
-    source.combatSnapshotDirty=true;
+    holder.combatSnapshotDirty=true;
     return true;
   },
   remove(source,key){
@@ -130378,16 +130665,34 @@ const StackMarkService=Object.freeze({
     source.combatSnapshotDirty=true;
     return true;
   },
-  burst(source,key,state,target,now=performance.now(),module=null){
-    if(!source?.alive||!state||!target?.alive){
-      this.remove(source,key);
-      return false;
+  burst(source,key,state,target,now=performance.now(),module=null,holder=source){
+    if(!this.remove(holder,key)||!source?.alive||!target?.alive)return false;
+    const point={x:Number(target.x)||0,y:Number(target.y)||0};
+    if(state.scope==='team'&&Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(source)){
+      const targetPid=OnlineParticipantEntityService.pid(EntityService.owner(source));
+      if(!targetPid)return false;
+      return GameplayEffectEventSyncService.send('stack-mark-burst',{
+        sourceId:source.id,targetId:target.id,stateKey:state.stateKey,stacks:state.stacks,point
+      },{targetPid});
     }
+    return this.executeBurst(source,target,state,now,module,point);
+  },
+  receiveSharedBurst(payload,packet,pid){
+    const source=EntityService.items.get(String(payload?.sourceId||''));
+    const target=EntityService.items.get(String(payload?.targetId||''));
+    if(!source?.alive||!target?.alive||!EntitySimulationAuthorityService.isLocal(source)||
+      !pid||pid!==OnlineParticipantEntityService.pid(EntityService.owner(target))||
+      RelationService.relation(source,target)!=='enemy')return false;
+    const mod=Object.values(source.character?.attacks||{}).flatMap(a=>a.modules||[]).find(m=>
+      m.type==='stack.mark'&&m.scope==='team'&&m.operation!=='burst'&&m.stateKey===payload.stateKey);
+    const point=payload.point;
+    if(!mod||!Number.isFinite(point?.x)||!Number.isFinite(point?.y)||
+      !Number.isInteger(payload.stacks)||payload.stacks<1||payload.stacks>mod.max)return false;
+    return this.executeBurst(source,target,{...mod,stacks:payload.stacks},performance.now(),null,point);
+  },
+  executeBurst(source,target,state,now,module,point){
     const base=AbilityService.attackById(source.character,state.burstAttackId);
-    if(!base){
-      this.remove(source,key);
-      return false;
-    }
+    if(!base)return false;
     const stacks=Math.max(1,Math.min(Number(state.max)||1,Number(state.stacks)||1));
     const prepared=AugmentService.prepareAttack(
       source,
@@ -130418,13 +130723,12 @@ const StackMarkService=Object.freeze({
     const dx=(Number(target.x)||0)-(Number(source.x)||0);
     const dy=(Number(target.y)||0)-(Number(source.y)||0);
     const angle=Math.atan2(dy,dx);
-    this.remove(source,key);
     return TriggeredAttackService.execute(
       source,
       spec,
       angle,
       {
-        targetPoint:{x:Number(target.x)||0,y:Number(target.y)||0},
+        targetPoint:point,
         targetEntityId:String(target.id||'')
       }
     );
@@ -130432,22 +130736,23 @@ const StackMarkService=Object.freeze({
   update(source,now=performance.now()){
     const map=this.map(source,false);
     if(!map?.size)return false;
+    if(!EntitySimulationAuthorityService.isLocal(source))return false;
     if(!source.alive){
       map.clear();
       source.combatSnapshotDirty=true;
       return true;
     }
-    if(!EntitySimulationAuthorityService.isLocal(source))return false;
     let changed=false;
     for(const [key,state] of [...map]){
       const target=EntityService.items.get(String(state.targetId||''));
-      if(!target?.alive){
+      const attacker=state.scope==='team'?EntityService.items.get(state.lastSourceId):source;
+      if(!target?.alive||!attacker?.alive){
         this.remove(source,key);
         changed=true;
         continue;
       }
-      const dx=(Number(source.x)||0)-(Number(target.x)||0);
-      const dy=(Number(source.y)||0)-(Number(target.y)||0);
+      const dx=(Number(attacker.x)||0)-(Number(target.x)||0);
+      const dy=(Number(attacker.y)||0)-(Number(target.y)||0);
       const distance=Math.hypot(dx,dy);
       const expired=Number(state.expiresAt)>0&&now>=Number(state.expiresAt);
       const escaped=Number(state.breakDistance)>0&&distance>Number(state.breakDistance);
@@ -130455,13 +130760,13 @@ const StackMarkService=Object.freeze({
         if(state.burstOnExpire===false){
           this.remove(source,key);
         }else{
-          this.burst(source,key,state,target,now);
+          this.burst(attacker,key,state,target,now,null,source);
         }
         changed=true;
         continue;
       }
       if(escaped){
-        this.burst(source,key,state,target,now);
+        this.burst(attacker,key,state,target,now,null,source);
         changed=true;
       }
     }
@@ -130476,7 +130781,8 @@ const StackMarkService=Object.freeze({
       for(const state of map.values()){
         if(String(state.targetId||'')!==String(target.id||''))continue;
         if(Number(state.expiresAt)>0&&Number(state.expiresAt)<=now)continue;
-        result.push({source,state});
+        const attacker=state.scope==='team'?EntityService.items.get(state.lastSourceId):source;
+        if(attacker?.alive)result.push({source:attacker,state});
       }
     }
     return result;
@@ -130493,6 +130799,7 @@ const StackMarkService=Object.freeze({
       if(expiresAt>0&&remaining<=0)continue;
       result.push({
         stateKey:state.stateKey,
+        ...(state.scope==='team'?{scope:state.scope,team:state.team,lastSourceId:state.lastSourceId}:{}),
         targetId:state.targetId,
         stacks:state.stacks,
         max:state.max,
@@ -130514,7 +130821,9 @@ const StackMarkService=Object.freeze({
       const targetId=String(raw?.targetId||'');
       const stateKey=String(raw?.stateKey||'stack-mark');
       if(!targetId)continue;
-      map.set(this.key(stateKey,targetId),{
+      const shared=raw.scope==='team';
+      map.set(shared?JSON.stringify([stateKey,targetId,raw.team]):this.key(stateKey,targetId),{
+        ...(shared?{scope:'team',team:raw.team,lastSourceId:String(raw.lastSourceId||'')}:{}),
         kind:this.KIND,
         stateKey,
         targetId,
@@ -130942,7 +131251,151 @@ const VanWrenchDurabilityPresentationService=Object.freeze({
     );
   }
 });
-const WEAPON_IMAGE_DEFS=freezeCharacterData({"rescue-whistle":{"origin":[0,0],"paths":[{"commands":[["M",-0.35,-0.6],["L",1.55,-0.6],["L",1.55,-0.12],["L",0.65,-0.12],["L",0.65,0.15],["C",0.65,0.78,-0.18,1.02,-0.73,0.67],["C",-1.3,0.28,-1.03,-0.6,-0.35,-0.6],["Z"]],"fill":true,"stroke":true,"lineWidth":0.06},{"points":[[0.2,-0.6],[0.2,-0.24],[0.55,-0.24],[0.55,-0.6]],"stroke":true,"fill":false,"lineWidth":0.05},{"commands":[["M",-0.58,-0.26],["C",-0.93,0.05,-0.69,0.5,-0.35,0.5]],"stroke":true,"fill":false,"lineWidth":0.045}],"rings":[{"x":-0.96,"y":0.7,"radius":0.18},{"x":-0.96,"y":0.7,"radius":0.09}]},"fishing-rod":{"origin":[0,0],"paths":[{"points":[[-0.14,1.3],[0.14,1.3],[0.1,-0.15],[0.05,-1.4],[-0.08,-2.05],[-0.14,-2.22],[-0.09,-1.35],[-0.1,-0.15]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.1,0.55],[0.1,0.55]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04},{"commands":[["M",-0.14,-2.22],["C",0.5,-1.85,0.82,-1.1,0.68,-0.32]],"fill":false,"stroke":true,"lineWidth":0.035},{"points":[[0.68,-0.4],[0.83,-0.2],[0.68,0.05],[0.53,-0.2]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04}],"rings":[{"x":-0.22,"y":0.78,"radius":0.2},{"x":-0.22,"y":0.78,"radius":0.065}]},"lemon-board":{"origin":[0,0],"paths":[{"points":[[-0.48,-1.45],[-0.65,-1.2],[-0.65,1.2],[-0.48,1.45],[0.48,1.45],[0.65,1.2],[0.65,-1.2],[0.48,-1.45]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[-0.42,-0.95],[0.42,-0.95]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.05},{"points":[[-0.42,0.95],[0.42,0.95]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.05}],"rings":[{"x":0,"y":0,"radius":0.25}]},"adrenaline-potion":{"origin":[0,0],"paths":[{"points":[[-0.3,-1.1],[0.3,-1.1],[0.3,-0.6],[0.66,-0.24],[0.7,0.72],[0.48,1],[-0.48,1],[-0.7,0.72],[-0.66,-0.24],[-0.3,-0.6]],"closed":true,"fill":true},{"points":[[-0.38,-1.16],[0.38,-1.16],[0.38,-0.91],[-0.38,-0.91]],"closed":true,"fill":true},{"points":[[-0.5,0.3],[0.5,0.3]],"stroke":true}]},"wolf-claw":{"origin":[0,0],"paths":[{"commands":[["M",-0.21999999999999997,-0.88],["C",-0.48,-0.38,-0.6799999999999999,0.28,-1.02,1.12],["C",-0.99,0.42,-0.78,-0.38,-0.21999999999999997,-0.88],["Z"]],"closed":true,"fill":true},{"commands":[["M",0.38,-1.04],["C",0.12,-0.54,-0.08,0.12,-0.42,0.96],["C",-0.39,0.26,-0.18,-0.54,0.38,-1.04],["Z"]],"closed":true,"fill":true},{"commands":[["M",0.98,-0.88],["C",0.72,-0.38,0.52,0.28,0.18,1.12],["C",0.20999999999999996,0.42,0.42,-0.38,0.98,-0.88],["Z"]],"closed":true,"fill":true}]},"rubber-launcher":{"origin":[0.025,-0.22],"paths":[{"points":[[-1.25,-0.74],[0.87,-0.74],[0.94,-0.66],[0.94,0.2],[0.8,0.3],[-1.23,0.3],[-1.48,0.04],[-1.48,-0.45]],"closed":true,"fill":true,"fillColor":"#873b23"},{"points":[[-1.18,-0.5],[-0.29,-0.5],[-0.29,-0.08],[-1.18,-0.08]],"closed":true,"fill":true,"fillColor":"#54291e"},{"points":[[-1.02,-0.29],[-0.45,-0.29]],"lineWidth":0.035},{"points":[[0.02,-0.5],[0.02,-0.09]],"lineWidth":0.035},{"points":[[0.26,-0.5],[0.26,-0.09]],"lineWidth":0.035},{"points":[[0.5,-0.5],[0.5,-0.09]],"lineWidth":0.035},{"points":[[-1.02,-0.74],[-0.38,-0.74],[-0.56,-1.72],[-1.25,-1.72]],"closed":true,"fill":true,"fillColor":"#5c3024"},{"points":[[-0.26,-0.8],[0.5,-0.8],[0.44,-1.24],[-0.33,-1.24]],"closed":true,"lineWidth":0.055},{"points":[[-0.04,-0.78],[-0.05,-1.01],[0.13,-1.08]],"lineWidth":0.045},{"points":[[-1.04,-1.46],[-0.7,-1.46]],"lineWidth":0.035},{"points":[[-1.23,0.3],[0.8,0.3],[0.68,0.44],[-1.08,0.44]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045,"fillColor":"#54291e"}]},"rubber-muzzle":{"origin":[0.025,-0.22],"paths":[{"points":[[0.94,-0.66],[1.53,-0.66],[1.53,0.2],[0.94,0.2]],"closed":true,"fill":true,"fillColor":"#46261e"},{"points":[[1.28,-0.47],[1.28,0.01]],"lineWidth":0.035}]},"rubber-module-punch":{"origin":[0.025,-0.22],"paths":[{"points":[[0.94,-0.66],[1.57,-0.66],[1.76,-0.48],[1.76,0.04],[1.57,0.22],[0.94,0.22]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#5c3024"},{"points":[[1.46,-0.53],[1.6,-0.4],[1.6,-0.04],[1.46,0.09]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#46261e"},{"points":[[1.09,-0.54],[1.09,0.1]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04},{"points":[[1.2,-0.38],[1.34,-0.38]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04},{"points":[[1.2,-0.06],[1.34,-0.06]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04}]},"rubber-module-sniper":{"origin":[0.025,-0.22],"paths":[{"points":[[-0.16,0.3],[1.06,0.3],[1.3,0.5],[1.17,0.8],[-0.08,0.8],[-0.27,0.6]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045,"fillColor":"#46261e"},{"points":[[0.02,0.38],[0.83,0.38],[1.05,0.52],[0.97,0.69],[0.02,0.69]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045,"fillColor":"#873b23"},{"points":[[0.17,0.54],[0.68,0.54]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.41,0.42],[0.41,0.66]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[1.06,0.42],[1.2,0.51]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"rubber-module-wall":{"origin":[0.025,-0.22],"paths":[{"points":[[-2.07,-0.505],[-1.48,-0.505],[-1.48,0.095],[-2.07,0.095],[-2.13,0.035],[-2.13,-0.445]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#5c3024"},{"points":[[-1.64,-0.505],[-1.48,-0.505],[-1.48,0.095],[-1.64,0.095]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#46261e"},{"points":[[-2.02,-0.305],[-1.77,-0.305],[-1.77,-0.105],[-2.02,-0.105]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#54291e"},{"points":[[-1.92,-0.305],[-1.92,-0.105]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04}]},"cherity-bolt-rifle":{"origin":[0.25,0.1],"paths":[{"points":[[-3.1,-0.25],[-2.35,-0.25],[-2.12,-0.07],[-1.32,-0.07],[-1.32,0.14],[-2.14,0.14],[-2.53,0.53],[-3.1,0.53]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-3.18,-0.34],[-3.02,-0.34],[-3.02,0.6099999999999999],[-3.18,0.6099999999999999]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-2.83,-0.48],[-1.87,-0.48],[-1.87,-0.3],[-2.83,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-2.65,0.16],[-2.08,0.16],[-2.37,0.4],[-2.65,0.4]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-1.48,-0.32],[1.46,-0.32],[1.67,-0.14],[1.67,0.25],[1.44,0.39],[-0.26,0.39],[-0.46,0.21],[-1.48,0.21]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.4,-0.43],[1.5300000000000002,-0.43],[1.5300000000000002,-0.31],[-1.4,-0.31]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[1.67,-0.095],[3.11,-0.095],[3.11,0.095],[1.67,0.095]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[3.11,-0.21],[3.67,-0.21],[3.76,-0.12],[3.76,0.12],[3.67,0.21],[3.11,0.21]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[3.24,-0.14],[3.3350000000000004,-0.14],[3.3350000000000004,0.14],[3.24,0.14]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[3.48,-0.14],[3.575,-0.14],[3.575,0.14],[3.48,0.14]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.27,0.39],[0.3,0.39],[0.27,0.93],[-0.18,0.93],[-0.3,0.8]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.34,0.21],[-0.97,0.21],[-1.1,0.79],[-1.46,0.7]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.94,0.21],[-0.46,0.21],[-0.42,0.5],[-0.61,0.6],[-0.94,0.5]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-1.37,-0.78],[-1.1500000000000001,-0.78],[-1.1500000000000001,-0.43000000000000005],[-1.37,-0.43000000000000005]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.85,-0.62],[-0.72,-0.62],[-0.72,-0.43],[-0.85,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.34,-0.62],[0.47000000000000003,-0.62],[0.47000000000000003,-0.43],[0.34,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.15,-0.74],[0.48,-0.74],[0.69,-0.91],[1.02,-0.91],[1.14,-0.77],[1.14,-0.61],[1.02,-0.48],[0.69,-0.48],[0.48,-0.61],[-1.15,-0.61]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.18,-0.89],[0.020000000000000018,-0.89],[0.020000000000000018,-0.74],[-0.18,-0.74]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.5,-0.17],[0.18999999999999995,-0.17],[0.18999999999999995,0.06],[-0.5,0.06]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.14,-0.03],[0.33,0.17],[0.43,0.17]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.57,-0.08],[0.69,-0.08],[0.69,0.13],[0.57,0.13]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.85,-0.08],[0.97,-0.08],[0.97,0.13],[0.85,0.13]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[1.13,-0.08],[1.25,-0.08],[1.25,0.13],[1.13,0.13]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045}]},"tape-measure":{"origin":[0,0],"paths":[{"points":[[1.26529,-0.87882],[-1.43471,0.56118],[-1.26529,0.87882],[1.43471,-0.56118]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.76,-0.9],[1.35,-0.9],[1.53,-0.8],[1.53,-0.64],[1.35,-0.54],[-1.76,-0.54],[-1.85,-0.64],[-1.85,-0.8]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.35,0.54],[1.76,0.54],[1.85,0.64],[1.85,0.8],[1.76,0.9],[-1.35,0.9],[-1.53,0.8],[-1.53,0.64]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.59,-0.88],[-1.59,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.59,0.88],[1.59,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.365,-0.88],[-1.365,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.365,0.88],[1.365,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.14,-0.88],[-1.14,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.14,0.88],[1.14,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.915,-0.88],[-0.915,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.915,0.88],[0.915,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.69,-0.88],[-0.69,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.69,0.88],[0.69,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.465,-0.88],[-0.465,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.465,0.88],[0.465,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.24,-0.88],[-0.24,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.24,0.88],[0.24,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.015,-0.88],[-0.015,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.015,0.88],[0.015,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.21,-0.88],[0.21,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.21,0.88],[-0.21,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.435,-0.88],[0.435,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.435,0.88],[-0.435,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.66,-0.88],[0.66,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.66,0.88],[-0.66,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.885,-0.88],[0.885,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.885,0.88],[-0.885,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.11,-0.88],[1.11,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.11,0.88],[-1.11,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.0,-0.726],[1.04235,-0.64659]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.73,-0.582],[0.77235,-0.50259]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.46,-0.438],[0.54471,-0.27918]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.19,-0.294],[0.23235,-0.21459]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.08,-0.15],[-0.03765,-0.07059]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.35,-0.006],[-0.26529,0.15282]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.62,0.138],[-0.57765,0.21741]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.89,0.282],[-0.84765,0.36141]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.16,0.426],[-1.07529,0.58482]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03}],"rings":[{"x":1.35,"y":-0.72,"radius":0.09},{"x":-1.35,"y":0.72,"radius":0.09}]},"temporal-dagger":{"origin":[0,0],"paths":[{"points":[[0,-1.5],[-0.26,-1.02],[-0.26,0.05],[0.26,0.05],[0.26,-1.02]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0,-1.26],[0,0.02]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.49,0.07],["L",-0.2,0.08],["L",0.2,0.08],["L",0.49,0.07],["L",0.54,0.19],["C",0.34,0.3,0.2,0.22,0,0.22],["C",-0.2,0.22,-0.34,0.3,-0.54,0.19],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.14,0.22],["L",0.14,0.22],["L",0.12,0.97],["L",-0.12,0.97],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.19,0.95],["L",0.19,0.95],["L",0.19,1.05],["C",0.19,1.22,-0.19,1.22,-0.19,1.05],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.14,0.41],[0.14,0.41]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.13,0.66],[0.13,0.66]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"throwing-dagger":{"origin":[0,0],"paths":[{"points":[[0,-1.5],[-0.22,-1.08],[-0.22,0.04],[0.22,0.04],[0.22,-1.08]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0,-1.16],[0,-0.02]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,0.04],[0.31,0.04],[0.31,0.17],[-0.31,0.17]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.15,0.17],["L",0.15,0.17],["L",0.15,1.02],["C",0.15,1.23,-0.15,1.23,-0.15,1.02],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.065,0.4],[0.065,0.4],[0.065,0.55],[-0.065,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.065,0.73],[0.065,0.73],[0.065,0.88],[-0.065,0.88]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},"laser-emitter":{"origin":[0,0],"paths":[{"points":[[-1.28,-0.25],[-1.08,-0.45],[0.55,-0.45],[0.83,-0.24],[0.83,0.24],[0.55,0.45],[-1.08,0.45],[-1.28,0.25]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.89,-0.23],[-0.46,-0.23],[-0.46,0.23],[-0.89,0.23]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0.44,"y":0,"radius":0.27},{"x":0.44,"y":0,"radius":0.12}]},"laser-dual-module":{"origin":[0,0],"featureRole":"two-emission-ports","paths":[{"points":[[0.74,-0.32],[1.26,-0.32],[1.43,-0.2],[1.43,0.2],[1.26,0.32],[0.74,0.32]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.85,-0.27],[1.4,-0.27],[1.4,-0.14],[0.85,-0.14]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.85,0.14],[1.4,0.14],[1.4,0.27],[0.85,0.27]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}],"rings":[{"x":1.32,"y":-0.205,"radius":0.05},{"x":1.32,"y":0.205,"radius":0.05}]},"laser-wide-module":{"origin":[0,0],"featureRole":"flared-emission-collar","paths":[{"points":[[0.54,-0.42],[1.31,-0.69],[1.78,-0.58],[1.87,-0.43],[1.69,-0.42],[1.28,-0.52],[0.54,-0.31]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.54,0.42],[1.31,0.69],[1.78,0.58],[1.87,0.43],[1.69,0.42],[1.28,0.52],[0.54,0.31]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[1.8,-0.43],[1.8,0.43]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"laser-range-module":{"origin":[0,0],"featureRole":"long-focus-rails","paths":[{"points":[[0.51,-0.4],[2.24,-0.4],[2.24,-0.33],[0.51,-0.33]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.51,0.33],[2.24,0.33],[2.24,0.4],[0.51,0.4]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[2.18,-0.35],[2.36,-0.14],[2.36,0.14],[2.18,0.35]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":2.24,"y":0,"radius":0.14}]},"laser-pierce-module":{"origin":[0,0],"featureRole":"penetration-compression-chamber","paths":[{"points":[[0.58,-0.25],[1.08,-0.25],[1.3,-0.08],[1.3,0.08],[1.08,0.25],[0.58,0.25]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.71,-0.18],[0.78,-0.18],[0.78,0.18],[0.71,0.18]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.86,-0.15],[0.9299999999999999,-0.15],[0.9299999999999999,0.15],[0.86,0.15]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[1.01,-0.12],[1.08,-0.12],[1.08,0.12],[1.01,0.12]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},"laser-instant-module":{"origin":[0,0],"featureRole":"pulse-discharge-cell","paths":[{"points":[[-0.93,0.45],[0.33,0.45],[0.41,0.61],[0.31,0.88],[-0.9,0.88],[-1.01,0.66]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.74,0.49],[-0.74,0.84]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.43,0.49],[-0.43,0.84]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.12,0.49],[-0.12,0.84]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.19,0.49],[0.19,0.81]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.68,0.61],[-0.49,0.61],[-0.4,0.75],[-0.18,0.55],[0.03,0.69],[0.17,0.69]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"laser-knockback-module":{"origin":[0,0],"featureRole":"recoil-actuator","paths":[{"points":[[-1.79,-0.17],[-1.2000000000000002,-0.17],[-1.2000000000000002,-0.05000000000000002],[-1.79,-0.05000000000000002]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.79,0.05],[-1.2000000000000002,0.05],[-1.2000000000000002,0.16999999999999998],[-1.79,0.16999999999999998]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.79,-0.3],[-1.93,-0.18],[-1.93,0.18],[-1.79,0.3],[-1.61,0.3],[-1.61,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.74,-0.15],[-1.74,0.15]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"laser-accelerate-module":{"origin":[0,0],"featureRole":"rapid-fire-cooling-fins","paths":[{"points":[[-1.04,-0.51],[-0.10000000000000009,-0.51],[-0.10000000000000009,-0.43],[-1.04,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.98,-0.78],[-0.86,-0.78],[-0.86,-0.51],[-0.98,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.73,-0.78],[-0.61,-0.78],[-0.61,-0.51],[-0.73,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.48,-0.78],[-0.36,-0.78],[-0.36,-0.51],[-0.48,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.23,-0.78],[-0.11000000000000001,-0.78],[-0.11000000000000001,-0.51],[-0.23,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},"laser-electric-module":{"origin":[0,0],"featureRole":"electrode-windings","paths":[{"points":[[-0.31,-0.49],[-0.22999999999999998,-0.49],[-0.22999999999999998,0.49],[-0.31,0.49]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.1,-0.49],[-0.020000000000000004,-0.49],[-0.020000000000000004,0.49],[-0.1,0.49]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.11,-0.49],[0.19,-0.49],[0.19,0.49],[0.11,0.49]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,-0.49],[0.19,-0.49]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,0.49],[0.19,0.49]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"smoke-canister":{"origin":[0,0],"paths":[{"points":[[-0.5,-0.61],[0.5,-0.61],[0.64,-0.4],[0.64,0.69],[0.48,0.9],[-0.48,0.9],[-0.64,0.69],[-0.64,-0.4]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,-0.92],[0.31,-0.92],[0.31,-0.6100000000000001],[-0.31,-0.6100000000000001]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.49,-1.03],[0.49,-1.03],[0.49,-0.93],[-0.49,-0.93]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.37,-1.03],[0.61,-0.79],[0.55,-0.56]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.62,-0.13],[0.62,-0.13],[0.62,0.010000000000000009],[-0.62,0.010000000000000009]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.28,0.39],[0,0.1],[0.28,0.39]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":-0.12,"y":-1.19,"radius":0.16}]},"paper-airplane":{"origin":[0,0],"paths":[{"points":[[-1.22,-0.01],[1.42,-0.86],[0.61,1.04],[-0.05,0.49],[-0.43,0.92],[-0.42,0.22]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.22,-0.01],[-0.42,0.22],[1.42,-0.86]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.42,0.22],[-0.05,0.49],[1.42,-0.86]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.43,0.92],[-0.05,0.49]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"paired-daggers":{"origin":[0,0],"parts":[{"pivot":[-0.27,-0.04],"angle":0.78,"paths":[{"commands":[["M",-0.13,0.18],["L",-0.13,-1.25],["L",0.13,-1.65],["L",0.16,-0.91],["C",0.52,-0.57,0.44,-0.12,0.16,0.18],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.16,-0.83],[0.31,-0.44],[0.25,-0.05]],"fill":false,"stroke":true,"lineWidth":0.035},{"points":[[-0.31,0.16],[-0.31,0.05],[0.29,0.05],[0.38,0.16],[0.29,0.28],[-0.24,0.28]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.115,0.28],[0.115,0.28],[0.14,0.9],[0.05,1.03],[-0.14,0.91]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.19,0.89],[0.16,0.89],[0.18,1.03],[-0.02,1.15],[-0.2,1.02]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.12,0.48],[0.12,0.48]],"fill":false,"stroke":true,"lineWidth":0.045}]},{"pivot":[0.27,0.04],"angle":0.78,"paths":[{"commands":[["M",-0.13,0.18],["L",-0.13,-1.25],["L",0.13,-1.65],["L",0.16,-0.91],["C",0.52,-0.57,0.44,-0.12,0.16,0.18],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.16,-0.83],[0.31,-0.44],[0.25,-0.05]],"fill":false,"stroke":true,"lineWidth":0.035},{"points":[[-0.31,0.16],[-0.31,0.05],[0.29,0.05],[0.38,0.16],[0.29,0.28],[-0.24,0.28]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.115,0.28],[0.115,0.28],[0.14,0.9],[0.05,1.03],[-0.14,0.91]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.19,0.89],[0.16,0.89],[0.18,1.03],[-0.02,1.15],[-0.2,1.02]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.12,0.48],[0.12,0.48]],"fill":false,"stroke":true,"lineWidth":0.045}]}]},"toolbox":{"origin":[0,0],"paths":[{"points":[[-0.46,-0.68],[-0.46,-1.02],[-0.34,-1.14],[0.34,-1.14],[0.46,-1.02],[0.46,-0.68],[0.29,-0.68],[0.29,-0.96],[-0.29,-0.96],[-0.29,-0.68]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.03,-0.68],[1.03,-0.68],[1.16,-0.47],[1.12,0.83],[0.98,0.96],[-0.98,0.96],[-1.12,0.83],[-1.16,-0.47]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.12,-0.23],[1.12,-0.23]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.79,-0.4],[-0.56,-0.4],[-0.56,0.04],[-0.79,0.04]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.56,-0.4],[0.79,-0.4],[0.79,0.04],[0.56,0.04]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.78,0.26],[-0.78,0.64],[0.78,0.64],[0.78,0.26]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"toolbox-wrench":{"origin":[0,0],"paths":[{"points":[[-0.12,0.92],[-0.12,-0.23],[-0.44,-0.48],[-0.5,-0.82],[-0.33,-1.07],[-0.18,-0.67],[0.18,-0.67],[0.33,-1.07],[0.5,-0.82],[0.44,-0.48],[0.12,-0.23],[0.12,0.92],[0,1.09]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.08,-0.18],[0.08,-0.18]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0,"y":0.76,"radius":0.075}]},"magical-wand":{"origin":[0,0],"paths":[{"points":[[-0.09,0.98],[-0.09,-0.55],[0.09,-0.55],[0.09,0.98],[0,1.1]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.21,-0.55],[0.21,-0.55],[0.16,-0.43],[-0.16,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.0,-1.5],[0.1469,-1.1823],[0.4945,-1.1407],[0.2378,-0.9027],[0.3056,-0.5593],[0.0,-0.73],[-0.3056,-0.5593],[-0.2378,-0.9027],[-0.4945,-1.1407],[-0.1469,-1.1823]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.0,-1.2],[0.0617,-1.0649],[0.2092,-1.048],[0.0999,-0.9476],[0.1293,-0.802],[0.0,-0.875],[-0.1293,-0.802],[-0.0999,-0.9476],[-0.2092,-1.048],[-0.0617,-1.0649]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},"magical-wand-1":{"origin":[0,0],"paths":[{"commands":[["M",-0.43,-0.78],["C",-0.87,-0.5,-0.63,-0.24,-0.14,-0.53],["L",0,-0.59],["L",0.14,-0.53],["C",0.63,-0.24,0.87,-0.5,0.43,-0.78],["L",0.24,-0.63],["L",0,-0.59],["L",-0.24,-0.63],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.14,-0.49],[-0.38,-0.09],[-0.38,-0.31],[-0.56,-0.21],[-0.24,-0.56]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.14,-0.49],[0.38,-0.09],[0.38,-0.31],[0.56,-0.21],[0.24,-0.56]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},"magical-wand-2":{"origin":[0,0],"paths":[{"points":[[-0.55,-0.99],[-0.73,-1.21],[-0.55,-1.43],[-0.5,-1.18]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.55,-0.99],[0.73,-1.21],[0.55,-1.43],[0.5,-1.18]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0,"y":-0.98,"radius":0.64}]},"magical-wand-3":{"origin":[0,0],"paths":[{"commands":[["M",-0.62,-0.86],["C",-0.91,-0.99,-1.05,-0.9,-1.13,-0.72],["L",-0.93,-0.75],["L",-0.96,-0.58],["L",-0.74,-0.7],["L",-0.71,-0.51],["C",-0.55,-0.56,-0.52,-0.69,-0.62,-0.86],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",0.62,-0.86],["C",0.91,-0.99,1.05,-0.9,1.13,-0.72],["L",0.93,-0.75],["L",0.96,-0.58],["L",0.74,-0.7],["L",0.71,-0.51],["C",0.55,-0.56,0.52,-0.69,0.62,-0.86],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045}]},"magical-wand-4":{"origin":[0,0],"paths":[{"commands":[["M",-0.44,-1.39],["C",-0.75,-1.78,-0.24,-1.83,0,-1.57],["C",0.24,-1.83,0.75,-1.78,0.44,-1.39]],"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0,"y":0.34,"radius":0.11},{"x":0,"y":0.74,"radius":0.11}]},"gacha-capsule":{"origin":[0,0],"paths":[{"points":[[1.0,0.0],[0.99144,0.13053],[0.96593,0.25882],[0.92388,0.38268],[0.86603,0.5],[0.79335,0.60876],[0.70711,0.70711],[0.60876,0.79335],[0.5,0.86603],[0.38268,0.92388],[0.25882,0.96593],[0.13053,0.99144],[0.0,1.0],[-0.13053,0.99144],[-0.25882,0.96593],[-0.38268,0.92388],[-0.5,0.86603],[-0.60876,0.79335],[-0.70711,0.70711],[-0.79335,0.60876],[-0.86603,0.5],[-0.92388,0.38268],[-0.96593,0.25882],[-0.99144,0.13053],[-1.0,0.0],[-0.99144,-0.13053],[-0.96593,-0.25882],[-0.92388,-0.38268],[-0.86603,-0.5],[-0.79335,-0.60876],[-0.70711,-0.70711],[-0.60876,-0.79335],[-0.5,-0.86603],[-0.38268,-0.92388],[-0.25882,-0.96593],[-0.13053,-0.99144],[-0.0,-1.0],[0.13053,-0.99144],[0.25882,-0.96593],[0.38268,-0.92388],[0.5,-0.86603],[0.60876,-0.79335],[0.70711,-0.70711],[0.79335,-0.60876],[0.86603,-0.5],[0.92388,-0.38268],[0.96593,-0.25882],[0.99144,-0.13053]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-1,0],[1,0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]},"role-dealer":{"origin":[0,0],"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},"role-tank":{"origin":[0,0],"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]},"role-support":{"origin":[0,0],"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]},"role-controller":{"origin":[0,0],"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},"role-sniper":{"origin":[0,0],"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]},"role-assassin":{"origin":[0,0],"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},"role-pair-assassin-controller":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]}]},"role-pair-assassin-dealer":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]}]},"role-pair-assassin-sniper":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]}]},"role-pair-assassin-support":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},"role-pair-assassin-tank":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},"role-pair-controller-dealer":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]}]},"role-pair-controller-sniper":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]}]},"role-pair-controller-support":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},"role-pair-controller-tank":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},"role-pair-dealer-sniper":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]}]},"role-pair-dealer-support":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},"role-pair-dealer-tank":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},"role-pair-sniper-support":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},"role-pair-sniper-tank":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},"role-pair-support-tank":{"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},"sun":{"paths":[{"commands":[["M",0,-2.95],["L",0.48,-2.55],["L",0.48,0.65],["L",-0.48,0.65],["L",-0.48,-2.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#9c6e2a","lineWidth":0.1},{"commands":[["M",0,-2.65],["L",0,0.48]],"stroke":true,"lineWidth":0.15},{"commands":[["M",-1,0.5],["L",-0.82,0.82],["L",-0.3,0.78],["L",0,0.9],["L",0.3,0.78],["L",0.82,0.82],["L",1,0.5],["L",0.42000000000000004,0.55],["L",0,0.35],["L",-0.42000000000000004,0.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#dba94b","lineWidth":0.075},{"commands":[["A",0,0.6,0.19,0,6.283185307179586]],"fill":true,"stroke":false,"fillColor":"#fff0a3"},{"commands":[["M",-0.25,0.6],["L",-0.34,0.6],["M",0.25,0.6],["L",0.34,0.6],["M",0,0.35],["L",0,0.26],["M",0,0.85],["L",0,0.94]],"lineWidth":0.04},{"points":[[-0.15,0.83],[0.15,0.83],[0.13,1.48],[-0.13,1.48]],"closed":true,"fill":true,"fillColor":"#775c36"},{"points":[[-0.14,0.94],[0.14,1.01]]},{"points":[[-0.14,1.0699999999999998],[0.14,1.1400000000000001]]},{"points":[[-0.14,1.2],[0.14,1.27]]},{"points":[[-0.14,1.33],[0.14,1.4]]},{"points":[[-0.18,1.48],[0.18,1.48],[0.16,1.59],[-0.16,1.59]],"closed":true,"fill":true,"fillColor":"#775c36"}],"origin":[0,-0.68]},"dark":{"paths":[{"commands":[["M",0,-3.1],["L",0.5,-2.35],["L",0.35,-1.45],["L",0.53,-1.1],["L",0.32,-0.9200000000000002],["L",0.34,0.6],["L",-0.34,0.6],["L",-0.32,-0.9200000000000002],["L",-0.53,-1.1],["L",-0.35,-1.45],["L",-0.5,-2.35],["Z"]],"fill":true,"stroke":true,"fillColor":"#292035","lineWidth":0.1},{"commands":[["M",0,-2.8],["L",-0.13,-1.7],["L",0.12,-1.05],["L",0,0.48]],"stroke":true,"lineWidth":0.08499999999999999},{"commands":[["M",-0.9399999999999998,0.25],["L",-0.6,0.8],["L",0,0.65],["L",0.6,0.8],["L",0.9399999999999998,0.25],["L",0.5,0.4600000000000001],["L",0,0.42000000000000004],["L",-0.5,0.4600000000000001],["Z"]],"fill":true,"stroke":true,"fillColor":"#493057","lineWidth":0.075},{"points":[[-0.15,0.83],[0.15,0.83],[0.13,1.48],[-0.13,1.48]],"closed":true,"fill":true,"fillColor":"#49324f"},{"points":[[-0.14,0.94],[0.14,1.01]]},{"points":[[-0.14,1.0699999999999998],[0.14,1.1400000000000001]]},{"points":[[-0.14,1.2],[0.14,1.27]]},{"points":[[-0.14,1.33],[0.14,1.4]]},{"points":[[-0.18,1.48],[0.18,1.48],[0.16,1.59],[-0.16,1.59]],"closed":true,"fill":true,"fillColor":"#49324f"}],"origin":[0,-0.755]},"pistol":{"paths":[{"commands":[["M",-1.55,-0.52],["L",1.15,-0.52],["L",1.37,-0.32],["L",1.37,0.029999999999999995],["L",-1.55,0.029999999999999995],["Z"]],"fill":true,"stroke":true,"fillColor":"#66616b","lineWidth":0.05333333333333334},{"commands":[["M",-1.3,0.029999999999999995],["L",0.91,0.029999999999999995],["L",0.76,0.23],["L",-0.38,0.23],["L",-0.61,1.27],["L",-1.27,1.27],["L",-1.04,0.2],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.46,0.22],["L",0.34,0.22],["L",0.22,0.64],["L",-0.5400000000000001,0.64],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.28,0.32],["L",0.11999999999999998,0.32],["L",0.05,0.51],["L",-0.31,0.51]],"stroke":true,"lineWidth":0.04},{"commands":[["M",-1.32,-0.37],["L",0.9599999999999999,-0.37]],"stroke":true,"lineWidth":0.05},{"commands":[["M",-1.16,-0.28],["L",-1.1,-0.07]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.9899999999999999,-0.28],["L",-0.93,-0.07]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.8199999999999998,-0.28],["L",-0.76,-0.07]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-1.0800000000000003,1.12],["L",-0.7,1.12]],"stroke":true,"lineWidth":0.06666666666666667}],"origin":[-0.08999999999999997,0.375]},"shotgun":{"paths":[{"commands":[["M",0.55,-0.23999999999999996],["L",2.65,-0.23999999999999996],["L",2.65,-0.05],["L",0.55,-0.05],["Z"]],"fill":true,"stroke":true,"fillColor":"#66616b","lineWidth":0.05333333333333334},{"commands":[["M",2.52,-0.29],["L",2.77,-0.29],["L",2.77,0.02],["L",2.52,0.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.39],["L",0.75,-0.39],["L",0.89,-0.2],["L",0.7099999999999999,0.3],["L",-0.93,0.3],["L",-1.15,0.09],["Z"]],"fill":true,"stroke":true,"fillColor":"#66616b","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.21],["L",-1.4199999999999997,-0.21],["L",-2.15,-0.38],["L",-2.58,-0.38],["L",-2.58,0.56],["L",-2.12,0.56],["L",-1.55,0.17],["L",-1.1,0.14],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-2.4,-0.23],["L",-2.4,0.39]],"stroke":true,"lineWidth":0.1},{"commands":[["M",-0.72,0.3],["L",-0.26,0.3],["L",-0.49,1.02],["L",-0.99,1.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.25,0.3],["L",0.34,0.3],["L",0.2,0.64],["L",-0.34,0.64],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.13,0.4],["L",0.2,0.4],["L",0.11999999999999998,0.5400000000000001],["L",-0.19,0.5400000000000001]],"stroke":true,"lineWidth":0.03666666666666667},{"commands":[["M",-0.95,-0.23999999999999996],["L",0.59,-0.23999999999999996]],"stroke":true,"lineWidth":0.056666666666666664},{"commands":[["M",0.8,-0.11999999999999998],["L",1.95,-0.11999999999999998],["L",1.95,0.4],["L",0.8,0.4],["Z"]],"fill":true,"stroke":true,"fillColor":"#59525e","lineWidth":0.05333333333333334},{"commands":[["M",0.97,0],["L",0.97,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.14,0],["L",1.14,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.31,0],["L",1.31,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.48,0],["L",1.48,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.65,0],["L",1.65,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",0.78,0.18],["L",2.25,0.18]],"stroke":true,"lineWidth":0.1}],"origin":[0.09499999999999997,0.315]},"sniper":{"paths":[{"commands":[["M",0.55,-0.23999999999999996],["L",3.1,-0.23999999999999996],["L",3.1,-0.05],["L",0.55,-0.05],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",2.97,-0.29],["L",3.22,-0.29],["L",3.22,0.02],["L",2.97,0.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.39],["L",0.75,-0.39],["L",0.89,-0.2],["L",0.7099999999999999,0.3],["L",-0.93,0.3],["L",-1.15,0.09],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.21],["L",-1.4199999999999997,-0.21],["L",-2.15,-0.38],["L",-2.58,-0.38],["L",-2.58,0.56],["L",-2.12,0.56],["L",-1.55,0.17],["L",-1.1,0.14],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-2.4,-0.23],["L",-2.4,0.39]],"stroke":true,"lineWidth":0.1},{"commands":[["M",-0.72,0.3],["L",-0.26,0.3],["L",-0.49,1.02],["L",-0.99,1.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.25,0.3],["L",0.34,0.3],["L",0.2,0.64],["L",-0.34,0.64],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.13,0.4],["L",0.2,0.4],["L",0.11999999999999998,0.5400000000000001],["L",-0.19,0.5400000000000001]],"stroke":true,"lineWidth":0.03666666666666667},{"commands":[["M",-0.95,-0.23999999999999996],["L",0.59,-0.23999999999999996]],"stroke":true,"lineWidth":0.056666666666666664},{"commands":[["M",0.1,0.3],["L",0.55,0.3],["L",0.45,0.85],["L",-0.02,0.85],["Z"]],"fill":true,"stroke":true,"fillColor":"#36516b","lineWidth":0.05333333333333334},{"commands":[["M",-0.55,-0.42],["L",-0.55,-0.62],["L",0.25,-0.62],["L",0.25,-0.42]],"stroke":true,"lineWidth":0.06666666666666667},{"commands":[["M",-1.03,-0.85],["L",0.69,-0.85],["L",0.69,-0.56],["L",-1.03,-0.56],["Z"]],"fill":true,"stroke":true,"fillColor":"#3a607a","lineWidth":0.05333333333333334},{"commands":[["M",-1.16,-0.9599999999999999],["L",-0.85,-0.9599999999999999],["L",-0.85,-0.46],["L",-1.16,-0.46],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",0.5,-1],["L",0.94,-1],["L",0.94,-0.42],["L",0.5,-0.42],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",0.78,-0.87],["L",0.78,-0.55]],"stroke":true,"lineWidth":0.1}],"origin":[0.32000000000000006,0.010000000000000009]},"bow":{"paths":[{"commands":[["M",-0.2,-2.18],["C",0.12,-1.94,0.43,-1.75,0.58,-1.25],["C",0.72,-0.76,0.53,-0.46,0.44,-0.23],["L",0.34,-0.23],["C",0.35,-0.65,0.54,-0.78,0.42,-1.27],["C",0.3,-1.74,0.02,-1.93,-0.2,-2.18],["Z"]],"fill":true},{"commands":[["M",-0.2,2.18],["C",0.12,1.94,0.43,1.75,0.58,1.25],["C",0.72,0.76,0.53,0.46,0.44,0.23],["L",0.34,0.23],["C",0.35,0.65,0.54,0.78,0.42,1.27],["C",0.3,1.74,0.02,1.93,-0.2,2.18],["Z"]],"fill":true},{"points":[[0.32,-0.25],[0.48,-0.25],[0.48,0.25],[0.32,0.25]],"closed":true,"fill":true},{"points":[[0.34,-0.12],[0.46,-0.12]]},{"points":[[0.34,0.12],[0.46,0.12]]}],"string":{"start":[-0.2,-2.18],"end":[-0.2,2.18],"restX":-0.2,"pullX":-1.1},"origin":[0.21492187499999996,0]},"harpoon":{"paths":[{"points":[[-2.4,-0.09],[1.14,-0.09],[1.14,-0.29],[2.55,0],[1.14,0.29],[1.14,0.09],[-2.4,0.09]],"closed":true,"fill":true},{"points":[[-2.53,-0.17],[-2.28,-0.17],[-2.28,0.17],[-2.53,0.17]],"closed":true,"fill":true},{"points":[[1.34,0.07],[0.81,0.68],[0.61,0.46],[0.95,0.12]],"closed":true,"fill":true},{"points":[[1.24,0],[2.12,0]]},{"points":[[-1.06,-0.15],[-0.22,-0.15],[-0.16,0.15],[-1.12,0.15]],"closed":true,"fill":true,"fillColor":"#70513d"},{"points":[[-0.98,-0.14],[-1.04,0.14]]},{"points":[[-0.82,-0.14],[-0.88,0.14]]},{"points":[[-0.6599999999999999,-0.14],[-0.72,0.14]]},{"points":[[-0.5,-0.14],[-0.56,0.14]]},{"points":[[-0.33999999999999997,-0.14],[-0.4,0.14]]}],"origin":[0.010000000000000009,0.19500000000000003]},"wrench":{"paths":[{"commands":[["M",-1.12,-0.43],["L",-0.76,-0.43],["L",-0.57,-0.22],["L",0.57,-0.22],["L",0.76,-0.43],["L",1.12,-0.43],["L",1.23,-0.22],["L",0.86,-0.22],["L",0.74,0],["L",0.86,0.22],["L",1.23,0.22],["L",1.12,0.43],["L",0.76,0.43],["L",0.57,0.22],["L",-0.57,0.22],["L",-0.76,0.43],["L",-1.12,0.43],["L",-1.23,0.22],["L",-0.86,0.22],["L",-0.74,0],["L",-0.86,-0.22],["L",-1.23,-0.22],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(105,137,56,.96)","lineWidth":0.03663003663003663},{"commands":[["M",-0.5,-0.08],["L",0.5,-0.08],["L",0.5,0.08],["L",-0.5,0.08],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(12,16,14,.55)","lineWidth":0.016483516483516484},{"commands":[["M",-0.45,-0.14],["L",0.45,-0.14]],"stroke":true,"lineWidth":0.020146520146520148}],"origin":[0,0]},"gear":{"paths":[{"commands":[["M",0.87,0],["L",0.996917333733128,0.07845909572784494],["L",0.9767658813208723,0.21430915306505077],["L",0.8325380920870217,0.2525476692113822],["L",0.8037751932848195,0.3329345861576281],["L",0.8910065241883679,0.45399049973954675],["L",0.8204014435255135,0.5717879602276122],["L",0.6725190944255811,0.5519221572223716],["L",0.6151828996322964,0.6151828996322962],["L",0.6494480483301835,0.760405965600031],["L",0.5391383229110004,0.8422172337162864],["L",0.41011516103861806,0.7672714999830689],["L",0.33293458615762817,0.8037751932848195],["L",0.30901699437494745,0.9510565162951535],["L",0.1757962799343547,0.9844265680898916],["L",0.08527491208671786,0.8658107122048112],["L",5.327213576290987e-17,0.87],["L",-0.07845909572784487,0.996917333733128],["L",-0.21430915306505058,0.9767658813208725],["L",-0.2525476692113821,0.8325380920870218],["L",-0.3329345861576281,0.8037751932848195],["L",-0.45399049973954675,0.8910065241883679],["L",-0.5717879602276121,0.8204014435255137],["L",-0.5519221572223715,0.6725190944255813],["L",-0.6151828996322962,0.6151828996322964],["L",-0.7604059656000308,0.6494480483301838],["L",-0.8422172337162864,0.5391383229110004],["L",-0.7672714999830689,0.41011516103861817],["L",-0.8037751932848195,0.3329345861576282],["L",-0.9510565162951535,0.3090169943749475],["L",-0.9844265680898916,0.17579627993435473],["L",-0.8658107122048112,0.08527491208671792],["L",-0.87,1.0654427152581974e-16],["L",-0.9969173337331282,-0.07845909572784437],["L",-0.9767658813208723,-0.2143091530650509],["L",-0.8325380920870218,-0.252547669211382],["L",-0.8037751932848195,-0.332934586157628],["L",-0.8910065241883681,-0.45399049973954625],["L",-0.8204014435255135,-0.5717879602276125],["L",-0.6725190944255813,-0.5519221572223714],["L",-0.6151828996322964,-0.6151828996322962],["L",-0.6494480483301841,-0.7604059656000305],["L",-0.5391383229110001,-0.8422172337162867],["L",-0.4101151610386182,-0.7672714999830689],["L",-0.3329345861576286,-0.8037751932848193],["L",-0.30901699437494756,-0.9510565162951535],["L",-0.1757962799343548,-0.9844265680898916],["L",-0.08527491208671759,-0.8658107122048113],["L",-1.598164072887296e-16,-0.87],["L",0.07845909572784432,-0.9969173337331282],["L",0.21430915306505088,-0.9767658813208723],["L",0.252547669211382,-0.8325380920870218],["L",0.3329345861576283,-0.8037751932848194],["L",0.4539904997395466,-0.891006524188368],["L",0.571787960227612,-0.8204014435255138],["L",0.5519221572223717,-0.6725190944255811],["L",0.6151828996322962,-0.6151828996322964],["L",0.7604059656000305,-0.6494480483301841],["L",0.8422172337162867,-0.5391383229110002],["L",0.7672714999830688,-0.4101151610386182],["L",0.8037751932848193,-0.33293458615762866],["L",0.9510565162951535,-0.3090169943749476],["L",0.9844265680898916,-0.17579627993435484],["L",0.8658107122048113,-0.08527491208671764],["Z"]],"fill":true,"stroke":true,"fillColor":"rgb(64,57,17)","lineWidth":0.04},{"commands":[["A",0,0,0.73,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(18,24,25,.96)","lineWidth":0.024},{"commands":[["M",-0.04364592461617385,-0.1951794898661211],["L",-0.06389338665397004,-0.6368026657779364],["L",0.06389338665397011,-0.6368026657779364],["L",0.04364592461617387,-0.1951794898661211],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",0.14720743421366136,-0.1353882244223277],["L",0.5195405924343593,-0.3737346288651279],["L",0.5834339790883294,-0.26306803691280867],["L",0.19085335882983523,-0.059791265443793436],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",0.19085335882983523,0.05979126544379339],["L",0.5834339790883294,0.2630680369128085],["L",0.5195405924343595,0.37373462886512776],["L",0.14720743421366136,0.13538822442232765],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",0.04364592461617387,0.1951794898661211],["L",0.06389338665397011,0.6368026657779364],["L",-0.06389338665397004,0.6368026657779364],["L",-0.04364592461617385,0.1951794898661211],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",-0.14720743421366125,0.13538822442232779],["L",-0.5195405924343592,0.3737346288651281],["L",-0.5834339790883294,0.2630680369128088],["L",-0.19085335882983517,0.05979126544379345],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",-0.19085335882983523,-0.0597912654437934],["L",-0.5834339790883294,-0.2630680369128086],["L",-0.5195405924343593,-0.37373462886512804],["L",-0.1472074342136613,-0.13538822442232776],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["A",3.551475717527324e-17,-0.58,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",0.5022947341949744,-0.29,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",0.5022947341949745,0.28999999999999987,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",3.551475717527324e-17,0.58,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",-0.5022947341949743,0.2900000000000002,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",-0.5022947341949744,-0.2900000000000001,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["M",0.19052558883257653,0.10999999999999999],["L",1.3471114790620886e-17,0.22],["L",-0.19052558883257645,0.11000000000000007],["L",-0.19052558883257653,-0.10999999999999995],["L",-4.041334437186265e-17,-0.22],["L",0.19052558883257653,-0.10999999999999993],["Z"]],"fill":true,"stroke":true,"fillColor":"rgb(64,57,17)","lineWidth":0.03},{"commands":[["A",0,0,0.075,0,6.283185307179586]],"fill":true,"stroke":false,"fillColor":"#fff7c2"}],"origin":[-1.1102230246251565e-16,-1.1102230246251565e-16]},"sun-blessed":{"paths":[{"commands":[["M",0,-2.95],["L",0.48,-2.55],["L",0.48,0.65],["L",-0.48,0.65],["L",-0.48,-2.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#195a77","lineWidth":0.1},{"commands":[["M",0,-2.65],["L",0,0.48]],"stroke":true,"lineWidth":0.15},{"commands":[["M",-1,0.5],["L",-0.82,0.82],["L",-0.3,0.78],["L",0,0.9],["L",0.3,0.78],["L",0.82,0.82],["L",1,0.5],["L",0.42000000000000004,0.55],["L",0,0.35],["L",-0.42000000000000004,0.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#248dbc","lineWidth":0.075},{"commands":[["A",0,0.6,0.19,0,6.283185307179586]],"fill":true,"stroke":false,"fillColor":"#8be7ff"},{"commands":[["M",-0.25,0.6],["L",-0.34,0.6],["M",0.25,0.6],["L",0.34,0.6],["M",0,0.35],["L",0,0.26],["M",0,0.85],["L",0,0.94]],"lineWidth":0.04},{"points":[[-0.15,0.83],[0.15,0.83],[0.13,1.48],[-0.13,1.48]],"closed":true,"fill":true,"fillColor":"#245c75"},{"points":[[-0.14,0.94],[0.14,1.01]]},{"points":[[-0.14,1.0699999999999998],[0.14,1.1400000000000001]]},{"points":[[-0.14,1.2],[0.14,1.27]]},{"points":[[-0.14,1.33],[0.14,1.4]]},{"points":[[-0.18,1.48],[0.18,1.48],[0.16,1.59],[-0.16,1.59]],"closed":true,"fill":true,"fillColor":"#245c75"}],"origin":[0,-0.68]},"frost-scythe":{"paths":[{"points":[[-0.1,-2.06],[0.1,-2.06],[0.09,1.86],[0,2.06],[-0.09,1.86]],"closed":true,"fill":true,"fillColor":"#293e60","stroke":true},{"commands":[["M",-0.26,-2.18],["L",0.18,-2.61],["L",0.41,-2.33],["L",0.91,-2.43],["L",1.06,-2.15],["L",1.59,-2.01],["L",1.67,-1.72],["L",2.09,-1.43],["L",2.75,-0.56],["C",1.91,-1.23,0.73,-1.71,-0.19,-1.56],["L",-0.3,-1.77],["Z"]],"fill":true,"fillColor":"#426e9c"},{"points":[[0.13,-2.39],[0.4,-1.88],[1.61,-1.77],[2.75,-0.56]],"lineWidth":0.035},{"points":[[-0.24,-1.96],[0,-2.21],[0.24,-1.96],[0,-1.68]],"closed":true,"fill":true,"fillColor":"#8ab9de","stroke":true},{"points":[[0,-2.06],[0.1,-1.96],[0,-1.79],[-0.1,-1.96]],"closed":true,"fill":true,"fillColor":"#b9dcf0","stroke":false},{"points":[[0,-1.6],[0,1.66]],"lineWidth":0.035},{"points":[[-0.16,1.66],[0,2.1],[0.16,1.66],[0,1.46]],"closed":true,"fill":true,"fillColor":"#6595bb","stroke":true}],"origin":[0,0]},"chain-scythe-right":{"paths":[{"points":[[-0.09,-1.5],[0.09,-1.5],[0.08,1.26],[-0.08,1.26]],"closed":true,"fill":true,"fillColor":"#20585d"},{"points":[[-0.18,-1.57],[0.65,-1.57],[1.46,-1.23],[1.77,-0.57],[1.72,-0.13],[1.46,-0.73],[0.52,-1.13],[-0.18,-1.13]],"closed":true,"fill":true,"fillColor":"#2d8186"},{"points":[[-0.15,-1.64],[0.15,-1.64],[0.15,-1.1],[-0.15,-1.1]],"closed":true,"fill":true,"fillColor":"#368a90"},{"points":[[-0.12,1.13],[0.12,1.13],[0.12,1.3],[-0.12,1.3]],"closed":true,"fill":true,"fillColor":"#368a90"},{"commands":[["M",-0.16,-1.05],["C",-0.22,-1.06,-0.23,-0.97,-0.14,-0.9299999999999999],["L",0.12,-0.8],["C",0.21,-0.76,0.23,-0.85,0.14,-0.89],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,-0.5700000000000001],["C",-0.22,-0.5800000000000001,-0.23,-0.49,-0.14,-0.45],["L",0.12,-0.32],["C",0.21,-0.28,0.23,-0.37,0.14,-0.41000000000000003],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,-0.09000000000000004],["C",-0.22,-0.10000000000000003,-0.23,-0.010000000000000037,-0.14,0.02999999999999997],["L",0.12,0.15999999999999998],["C",0.21,0.19999999999999996,0.23,0.10999999999999996,0.14,0.06999999999999997],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,0.38999999999999996],["C",-0.22,0.37999999999999995,-0.23,0.47,-0.14,0.51],["L",0.12,0.6399999999999999],["C",0.21,0.6799999999999999,0.23,0.59,0.14,0.5499999999999999],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,0.8699999999999999],["C",-0.22,0.8599999999999999,-0.23,0.95,-0.14,0.99],["L",0.12,1.1199999999999999],["C",0.21,1.16,0.23,1.0699999999999998,0.14,1.03],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022}],"origin":[0,0]},"chain-scythe-left":{"paths":[{"points":[[0.09,-1.5],[-0.09,-1.5],[-0.08,1.26],[0.08,1.26]],"closed":true,"fill":true,"fillColor":"#20585d"},{"points":[[0.18,-1.57],[-0.65,-1.57],[-1.46,-1.23],[-1.77,-0.57],[-1.72,-0.13],[-1.46,-0.73],[-0.52,-1.13],[0.18,-1.13]],"closed":true,"fill":true,"fillColor":"#2d8186"},{"points":[[0.15,-1.64],[-0.15,-1.64],[-0.15,-1.1],[0.15,-1.1]],"closed":true,"fill":true,"fillColor":"#368a90"},{"points":[[0.12,1.13],[-0.12,1.13],[-0.12,1.3],[0.12,1.3]],"closed":true,"fill":true,"fillColor":"#368a90"},{"commands":[["M",0.16,-1.05],["C",0.22,-1.06,0.23,-0.97,0.14,-0.9299999999999999],["L",-0.12,-0.8],["C",-0.21,-0.76,-0.23,-0.85,-0.14,-0.89],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,-0.5700000000000001],["C",0.22,-0.5800000000000001,0.23,-0.49,0.14,-0.45],["L",-0.12,-0.32],["C",-0.21,-0.28,-0.23,-0.37,-0.14,-0.41000000000000003],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,-0.09000000000000004],["C",0.22,-0.10000000000000003,0.23,-0.010000000000000037,0.14,0.02999999999999997],["L",-0.12,0.15999999999999998],["C",-0.21,0.19999999999999996,-0.23,0.10999999999999996,-0.14,0.06999999999999997],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,0.38999999999999996],["C",0.22,0.37999999999999995,0.23,0.47,0.14,0.51],["L",-0.12,0.6399999999999999],["C",-0.21,0.6799999999999999,-0.23,0.59,-0.14,0.5499999999999999],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,0.8699999999999999],["C",0.22,0.8599999999999999,0.23,0.95,0.14,0.99],["L",-0.12,1.1199999999999999],["C",-0.21,1.16,-0.23,1.0699999999999998,-0.14,1.03],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022}],"origin":[0,0]},"small-wrench":{"paths":[{"commands":[["M",-0.85,-0.17],["L",0.45,-0.17],["L",0.68,-0.43],["L",1.07,-0.43],["L",1.22,-0.2],["L",0.86,-0.2],["L",0.71,0],["L",0.86,0.2],["L",1.22,0.2],["L",1.07,0.43],["L",0.68,0.43],["L",0.45,0.17],["L",-0.85,0.17],["C",-1.21,0.17,-1.21,-0.17,-0.85,-0.17],["Z"]],"fill":true,"fillColor":"rgba(105,137,56,.96)"},{"points":[[-0.65,-0.065],[0.34,-0.065]],"lineWidth":0.035},{"commands":[["A",-0.94,0,0.085,0,6.283185307179586]],"stroke":true,"lineWidth":0.035}],"origin":[0.050000000000000044,0]},"melon-slice":{"paths":[{"commands":[["M",-1.65,-0.55],["L",1.65,-0.55],["C",1.31,1.16,-1.31,1.16,-1.65,-0.55],["Z"]],"fill":true,"fillColor":"#285841"},{"commands":[["M",-1.47,-0.5],["L",1.47,-0.5],["C",1.15,0.92,-1.15,0.92,-1.47,-0.5],["Z"]],"fill":true,"fillColor":"#6b9956","stroke":false},{"commands":[["M",-1.29,-0.45],["L",1.29,-0.45],["C",1,0.7,-1,0.7,-1.29,-0.45],["Z"]],"fill":true,"fillColor":"#9dbd68","stroke":false},{"points":[[-0.68,-0.29],[-0.58,-0.13],[-0.64,0.01],[-0.74,-0.15]],"closed":true,"fill":true,"fillColor":"#405c35","stroke":false},{"points":[[-0.05,-0.23],[0.05,-0.05],[0,0.1],[-0.1,-0.05]],"closed":true,"fill":true,"fillColor":"#405c35","stroke":false},{"points":[[0.64,-0.29],[0.74,-0.15],[0.64,0.01],[0.58,-0.13]],"closed":true,"fill":true,"fillColor":"#405c35","stroke":false},{"commands":[["M",-1.38,-0.34],["C",-1.09,0.87,1.09,0.87,1.38,-0.34]],"lineWidth":0.03}],"origin":[0,0.09124999999999994]},"melon-slush":{"paths":[{"commands":[["M",-1.46,-0.31],["L",1.46,-0.31],["L",1.08,0.61],["C",0.61,0.93,-0.61,0.93,-1.08,0.61],["Z"]],"fill":true,"fillColor":"#4e8c6b"},{"points":[[-0.15,0.81],[0.15,0.81],[0.18,1.03],[-0.18,1.03]],"closed":true,"fill":true,"fillColor":"#3c735b","stroke":true},{"points":[[-0.65,1.01],[0.65,1.01],[0.7,1.15],[-0.7,1.15]],"closed":true,"fill":true,"fillColor":"#4e8c6b","stroke":true},{"commands":[["M",-1.33,-0.34],["C",-1.29,-0.82,-0.76,-0.96,-0.64,-1.33],["C",-0.34,-1.63,-0.15,-1.31,0.04,-1.56],["C",0.34,-1.48,0.51,-1.16,0.76,-1.15],["C",1.1,-1.02,1.25,-0.77,1.33,-0.34],["Z"]],"fill":true,"fillColor":"#d4f0de"},{"points":[[-0.85,-0.63],[-0.57,-1.13],[-0.12,-0.89],[-0.34,-0.45]],"closed":true,"fill":true,"fillColor":"#a5d89e","stroke":true},{"points":[[0.11,-1.05],[0.47,-1.32],[0.88,-0.79],[0.5,-0.54]],"closed":true,"fill":true,"fillColor":"#a5d89e","stroke":true},{"points":[[-0.85,-0.63],[-0.34,-0.45]],"lineWidth":0.035},{"points":[[0.11,-1.05],[0.5,-0.54]],"lineWidth":0.035},{"points":[[-1.18,-0.1],[1.18,-0.1]],"lineWidth":0.035},{"commands":[["M",-0.78,0.13],["C",-0.41,0.44,0.41,0.44,0.78,0.13]],"lineWidth":0.035}],"origin":[0,-0.20500000000000007]},"snow-crystal":{"paths":[{"points":[[0.36,-0.09],[1.46,-0.09],[1.72,0],[1.46,0.09],[0.36,0.09]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.76,-0.02],[1.04,-0.37],[1.02,-0.56],[0.87,-0.48],[0.57,-0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.76,0.02],[1.04,0.37],[1.02,0.56],[0.87,0.48],[0.57,0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.2579,0.2668],[0.8079,1.2194],[0.86,1.4896],[0.6521,1.3094],[0.1021,0.3568]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3973,0.6482],[0.8404,0.7157],[0.995,0.6033],[0.8507,0.5134],[0.3716,0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3627,0.6682],[0.1996,1.0857],[0.025,1.1633],[0.0193,0.9934],[0.1984,0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.1021,0.3568],[-0.6521,1.3094],[-0.86,1.4896],[-0.8079,1.2194],[-0.2579,0.2668]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3627,0.6682],[-0.1996,1.0857],[-0.025,1.1633],[-0.0193,0.9934],[-0.1984,0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3973,0.6482],[-0.8404,0.7157],[-0.995,0.6033],[-0.8507,0.5134],[-0.3716,0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.36,0.09],[-1.46,0.09],[-1.72,0],[-1.46,-0.09],[-0.36,-0.09]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.76,0.02],[-1.04,0.37],[-1.02,0.56],[-0.87,0.48],[-0.57,0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.76,-0.02],[-1.04,-0.37],[-1.02,-0.56],[-0.87,-0.48],[-0.57,-0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.2579,-0.2668],[-0.8079,-1.2194],[-0.86,-1.4896],[-0.6521,-1.3094],[-0.1021,-0.3568]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3973,-0.6482],[-0.8404,-0.7157],[-0.995,-0.6033],[-0.8507,-0.5134],[-0.3716,-0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3627,-0.6682],[-0.1996,-1.0857],[-0.025,-1.1633],[-0.0193,-0.9934],[-0.1984,-0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.1021,-0.3568],[0.6521,-1.3094],[0.86,-1.4896],[0.8079,-1.2194],[0.2579,-0.2668]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3627,-0.6682],[0.1996,-1.0857],[0.025,-1.1633],[0.0193,-0.9934],[0.1984,-0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3973,-0.6482],[0.8404,-0.7157],[0.995,-0.6033],[0.8507,-0.5134],[0.3716,-0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.4,0],[0.2,0.3464],[-0.2,0.3464],[-0.4,0],[-0.2,-0.3464],[0.2,-0.3464]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.22,0],[0.11,0.1905],[-0.11,0.1905],[-0.22,0],[-0.11,-0.1905],[0.11,-0.1905]],"closed":true,"fill":true,"fillColor":"#497c9b"}],"origin":[0,0]},"electronic-shotgun":{"paths":[{"points":[[-1.25,-0.74],[0.87,-0.74],[0.94,-0.66],[0.94,0.2],[0.8,0.3],[-1.23,0.3],[-1.48,0.04],[-1.48,-0.45]],"closed":true,"fill":true,"fillColor":"#873b23"},{"points":[[0.94,-0.66],[1.53,-0.66],[1.53,0.2],[0.94,0.2]],"closed":true,"fill":true,"fillColor":"#46261e"},{"points":[[1.28,-0.47],[1.28,0.01]],"lineWidth":0.035},{"points":[[-1.02,0.3],[-0.38,0.3],[-0.56,1.28],[-1.25,1.28]],"closed":true,"fill":true,"fillColor":"#5c3024"},{"points":[[-0.26,0.36],[0.5,0.36],[0.44,0.8],[-0.33,0.8]],"closed":true,"lineWidth":0.055},{"points":[[-0.04,0.34],[-0.05,0.57],[0.13,0.64]],"lineWidth":0.045},{"points":[[-1.18,-0.5],[-0.29,-0.5],[-0.29,-0.08],[-1.18,-0.08]],"closed":true,"fill":true,"fillColor":"#54291e"},{"points":[[-1.02,-0.29],[-0.45,-0.29]],"lineWidth":0.035},{"points":[[0.02,-0.5],[0.02,-0.09]],"lineWidth":0.035},{"points":[[0.26,-0.5],[0.26,-0.09]],"lineWidth":0.035},{"points":[[0.5,-0.5],[0.5,-0.09]],"lineWidth":0.035},{"points":[[-1.25,-0.85],[-0.78,-0.85],[-0.78,-0.74],[-1.25,-0.74]],"closed":true,"fill":true,"fillColor":"#873b23"},{"points":[[-1.04,1.02],[-0.7,1.02]],"lineWidth":0.035}],"origin":[0.025000000000000022,0.21500000000000002]},"spellbook":{"paths":[{"points":[[-1.48,-1.07],[-0.12,-0.88],[0,-0.67],[0.12,-0.88],[1.48,-1.07],[1.48,0.91],[0.16,1.1],[0,0.97],[-0.16,1.1],[-1.48,0.91]],"closed":true,"fill":true,"fillColor":"#362450"},{"points":[[-1.3,-0.9],[-0.15,-0.73],[0,-0.57],[0,0.78],[-0.16,0.9],[-1.3,0.73]],"closed":true,"fill":true,"fillColor":"#8062a3"},{"points":[[1.3,-0.9],[0.15,-0.73],[0,-0.57],[0,0.78],[0.16,0.9],[1.3,0.73]],"closed":true,"fill":true,"fillColor":"#8062a3"},{"points":[[0,-0.57],[0,0.8]],"lineWidth":0.045},{"points":[[-1.05,-0.48],[-0.35,-0.36]],"lineWidth":0.025},{"points":[[0.35,-0.36],[1.05,-0.48]],"lineWidth":0.025},{"points":[[-1.05,-0.18],[-0.35,-0.06]],"lineWidth":0.025},{"points":[[0.35,-0.06],[1.05,-0.18]],"lineWidth":0.025},{"points":[[-1.05,0.12],[-0.35,0.24]],"lineWidth":0.025},{"points":[[0.35,0.24],[1.05,0.12]],"lineWidth":0.025},{"points":[[-1.05,0.42],[-0.35,0.54]],"lineWidth":0.025},{"points":[[0.35,0.54],[1.05,0.42]],"lineWidth":0.025},{"points":[[0,0.9],[0.18,1.05],[0.18,1.45],[0,1.31],[-0.18,1.45],[-0.18,1.05]],"closed":true,"fill":true,"fillColor":"#503570"}],"leaf":{"left":-1.3,"right":1.3,"top":-0.9,"bottom":0.73,"color":"#8062a3"},"origin":[0,0.18999999999999995]},"moon-crescent":{"origin":[0,0],"paths":[{"commands":[["M",1.63,0],["C",1.63,0.9002241424999999,0.9002241424999999,1.63,0,1.63],["C",-0.9002241424999999,1.63,-1.63,0.9002241424999999,-1.63,0],["C",-1.63,-0.9002241424999999,-0.9002241424999999,-1.63,0,-1.63],["C",0.9002241424999999,-1.63,1.63,-0.9002241424999999,1.63,0],["Z"],["M",1.6,0],["C",1.6,-0.563330445,1.143330445,-1.02,0.58,-1.02],["C",0.016669555000000003,-1.02,-0.44000000000000006,-0.563330445,-0.44000000000000006,0],["C",-0.44000000000000006,0.563330445,0.016669555000000003,1.02,0.58,1.02],["C",1.143330445,1.02,1.6,0.563330445,1.6,0],["Z"]],"fill":true,"fillColor":"#4e6a8c","lineWidth":0.055},{"commands":[["M",0.05,-1.44],["C",-1.21,-1.43,-1.85,0.46,-0.64,1.3]],"lineWidth":0.04},{"commands":[["M",0.12,-1.12],["C",-0.98,-0.77,-1.02,0.67,-0.14,1.11]],"lineWidth":0.045},{"points":[[-1.49,0],[-1.16,-0.15],[-0.91,0],[-1.16,0.15],[-1.49,0]],"lineWidth":0.05},{"commands":[["M",-0.86,-1.13],["L",-0.78,-0.9],["L",-0.55,-0.94]],"lineWidth":0.04},{"commands":[["M",-0.86,1.13],["L",-0.78,0.9],["L",-0.55,0.94]],"lineWidth":0.04}]},"front-fist":{"paths":[{"points":[[-0.57,0.43],[-0.84,0.08],[-0.82,-0.46],[-0.65,-0.82],[-0.32,-1.02],[0.05,-1.07],[0.4,-0.96],[0.64,-0.73],[0.71,-0.4],[0.88,-0.15],[0.86,0.23],[0.57,0.48],[0.43,0.86],[-0.44,0.86]],"closed":true,"fill":true,"fillColor":"#702e38"},{"commands":[["M",-0.62,-0.03],["C",-0.34,0.1,0.22,0.05,0.45,-0.14],["L",0.47,-0.54]],"lineWidth":0.035},{"commands":[["M",0.79,-0.13],["C",0.48,-0.22,0.36,0.02,0.41,0.26],["L",0.6,0.44]],"lineWidth":0.035},{"points":[[-0.29,-0.62],[-0.28,-0.16]],"lineWidth":0.035},{"points":[[0.05,-0.64],[0.07,-0.13]],"lineWidth":0.035},{"points":[[-0.48,0.57],[0.48,0.57],[0.43,0.94],[-0.43,0.94]],"closed":true,"fill":true,"fillColor":"#49232c"},{"points":[[-0.4,0.77],[0.4,0.77]],"lineWidth":0.035}],"origin":[0.020000000000000018,-0.06500000000000006]},"shoe-sole":{"paths":[{"commands":[["M",-0.58,-1.22],["C",-0.92,-1.02,-0.94,-0.56,-0.77,-0.21],["L",-0.5,0.39],["L",-0.48,0.96],["C",-0.27,1.24,0.28,1.24,0.48,0.96],["L",0.49,0.38],["L",0.77,-0.2],["C",0.98,-0.64,0.85,-1.08,0.55,-1.24],["C",0.2,-1.42,-0.24,-1.4,-0.58,-1.22],["Z"]],"fill":true,"fillColor":"#542b34"},{"points":[[-0.58,-1.06],[-0.11,-1.15],[-0.1,-0.68],[-0.63,-0.62]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[0.11,-1.15],[0.58,-1.06],[0.63,-0.62],[0.1,-0.68]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[-0.65,-0.43],[-0.13,-0.46],[-0.1,-0.05],[-0.48,0.07]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[0.13,-0.46],[0.65,-0.43],[0.48,0.07],[0.1,-0.05]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[-0.36,0.55],[0.36,0.55],[0.35,0.9],[0.2,1.01],[-0.2,1.01],[-0.35,0.9]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[-0.36,0.26],[0,0.41],[0.36,0.26]],"lineWidth":0.035}],"origin":[-0.0007697211371527346,-0.09770446777343744]},"puzzle-cube":{"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022}],"origin":[0,0.0483432399999999]},"simple-shield":{"paths":[{"points":[[-1.72,-0.7788],[-1.45,-1.0266],[1.45,-1.0266],[1.72,-0.7788],[1.72,0.7788],[1.45,1.0266],[-1.45,1.0266],[-1.72,0.7788]],"closed":true,"fill":true,"fillColor":"#694524"},{"points":[[-1.43,-0.6843999999999999],[1.43,-0.6843999999999999],[1.43,0.6843999999999999],[-1.43,0.6843999999999999],[-1.43,-0.6843999999999999]],"lineWidth":0.035},{"points":[[-0.23,-0.44839999999999997],[0.23,-0.44839999999999997],[0.32,0],[0.23,0.44839999999999997],[-0.23,0.44839999999999997],[-0.32,0]],"closed":true,"fill":true,"fillColor":"#986738"},{"points":[[-1.62,0],[-1.1,0]],"lineWidth":0.035},{"points":[[1.1,0],[1.62,0]],"lineWidth":0.035}],"origin":[0,0]},"spirit-shield":{"paths":[{"commands":[["M",-1.15,-0.98],["L",0,-1.2],["L",1.15,-0.98],["L",1.05,0.34],["C",0.8,0.95,0.3,1.24,0,1.48],["C",-0.3,1.24,-0.8,0.95,-1.05,0.34],["Z"]],"fill":true,"fillColor":"#34495d"},{"points":[[-0.87,-0.75],[0,-0.92],[0.87,-0.75],[0.78,0.28],[0,1.14],[-0.78,0.28],[-0.87,-0.75]],"lineWidth":0.035},{"points":[[0,-0.55],[0.36,-0.12],[0,0.63],[-0.36,-0.12]],"closed":true,"fill":true,"fillColor":"#536b83"}],"origin":[0,0.14]},"spirit-goggles":{"paths":[{"points":[[-1.6,-0.17],[-1.27,-0.17],[-1.27,0.2],[-1.6,0.2]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[1.27,-0.17],[1.6,-0.17],[1.6,0.2],[1.27,0.2]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[-1.3599999999999999,-0.48],[-0.37000000000000005,-0.48],[-0.19000000000000006,-0.27],[-0.28,0.31],[-0.5,0.48],[-1.1800000000000002,0.48],[-1.37,0.25],[-1.37,-0.24]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[0.20000000000000007,-0.48],[1.19,-0.48],[1.37,-0.27],[1.28,0.31],[1.06,0.48],[0.38,0.48],[0.19000000000000006,0.25],[0.19000000000000006,-0.24]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[-0.22,-0.12],[0,-0.25],[0.22,-0.12]],"lineWidth":0.035},{"points":[[-1.1800000000000002,-0.27],[-0.5,-0.27],[-0.4,-0.13],[-0.47000000000000003,0.22],[-1.08,0.25],[-1.1800000000000002,0.1],[-1.1800000000000002,-0.27]],"lineWidth":0.035},{"points":[[0.38,-0.27],[1.06,-0.27],[1.1600000000000001,-0.13],[1.09,0.22],[0.48000000000000004,0.25],[0.38,0.1],[0.38,-0.27]],"lineWidth":0.035}],"origin":[0,0]},"frying-pan":{"paths":[{"points":[[-0.14,0.63],[0.14,0.63],[0.22,2.01],[-0.22,2.01]],"closed":true,"fill":true,"fillColor":"#674a32"},{"commands":[["A",0,-0.19,0.95,0,6.283185307179586]],"fill":true,"fillColor":"#4c4740"},{"commands":[["A",0,-0.19,0.78,0,6.283185307179586]],"fill":false},{"points":[[-0.11,1.8],[0.11,1.8]],"lineWidth":0.035}],"origin":[0,0.43499999999999994]},"loaded-pan":{"paths":[{"points":[[-0.14,0.63],[0.14,0.63],[0.22,2.01],[-0.22,2.01]],"closed":true,"fill":true,"fillColor":"#674a32"},{"commands":[["A",0,-0.19,0.95,0,6.283185307179586]],"fill":true,"fillColor":"#4c4740"},{"commands":[["A",0,-0.19,0.78,0,6.283185307179586]],"fill":false},{"points":[[-0.11,1.8],[0.11,1.8]],"lineWidth":0.035},{"points":[[-0.62,-0.56],[-0.11,-0.72],[0.05,-0.29],[-0.48,-0.09]],"closed":true,"fill":true,"fillColor":"#bd8850"},{"points":[[0.13,-0.68],[0.62,-0.43],[0.36,-0.05],[-0.01,-0.27]],"closed":true,"fill":true,"fillColor":"#8f723b"},{"points":[[-0.39,0.13],[0.17,-0.07],[0.41,0.35],[-0.19,0.51]],"closed":true,"fill":true,"fillColor":"#d7a96d"},{"points":[[-0.46,-0.44],[-0.2,-0.51]],"lineWidth":0.035},{"points":[[0.14,0.16],[0.25,0.29]],"lineWidth":0.035}],"origin":[0,0.43499999999999994]},"cooked-meal":{"paths":[{"commands":[["M",-1.52,0.04],["C",-1.45,-0.74,1.45,-0.74,1.52,0.04],["C",1.41,0.83,-1.41,0.83,-1.52,0.04],["Z"]],"fill":true,"fillColor":"#cbb8a0"},{"commands":[["M",-1.26,0.02],["C",-1.19,-0.48,1.19,-0.48,1.26,0.02],["C",1.11,0.5,-1.11,0.5,-1.26,0.02],["Z"]],"lineWidth":0.035},{"commands":[["M",-0.64,-0.44],["C",-0.49,-0.67,0.08,-0.69,0.42,-0.42],["L",0.58,-0.03],["C",0.37,0.21,-0.24,0.25,-0.66,-0.02],["Z"]],"fill":true,"fillColor":"#976347"},{"commands":[["M",-0.45,-0.34],["L",0.09,-0.07],["M",-0.22,-0.46],["L",0.28,-0.2]],"lineWidth":0.035},{"commands":[["M",0.39,-0.25],["C",0.5,-0.71,0.91,-0.76,0.95,-0.4],["C",0.86,-0.24,0.67,-0.16,0.39,-0.25],["Z"]],"fill":true,"fillColor":"#647850"},{"commands":[["M",0.59,-0.17],["C",1.1,-0.5,1.28,-0.16,0.99,0.07],["C",0.82,0.11,0.7,0,0.59,-0.17],["Z"]],"fill":true,"fillColor":"#73865a"},{"commands":[["A",-0.78,0.15,0.14,0,6.283185307179586]],"fill":true,"fillColor":"#b98c4f"},{"commands":[["A",-0.4,0.32,0.12,0,6.283185307179586]],"fill":true,"fillColor":"#b98c4f"},{"commands":[["A",0.02,0.32,0.09,0,6.283185307179586]],"fill":true,"fillColor":"#b98c4f"}],"origin":[0,-0.002285156250000031]},"tailor-scissors":{"origin":[0,-0.33],"parts":[{"pivot":[0,0],"angle":0.36,"pulseAngle":-0.31,"scaleX":-1,"paths":[{"points":[[-0.055,-2.15],[-0.17,-1.77],[-0.29,-0.58],[-0.15,0.13],[0.08,0.13],[0.08,-0.25]],"closed":true,"fill":true,"fillColor":"#9b8d9f","lineWidth":0.05},{"points":[[-0.08,-1.48],[-0.11,-0.5]],"lineWidth":0.028},{"points":[[-0.08,0.05],[0.15,0.05],[0.5,0.55],[0.27,0.68],[0.1,0.34]],"closed":true,"fill":true,"fillColor":"#58415e","lineWidth":0.05},{"commands":[["M",0.25549999999999995,0.43000000000000005],["L",0.6845,0.43000000000000005],["L",0.86,0.662],["L",0.86,1.358],["L",0.6845,1.5899999999999999],["L",0.25549999999999995,1.5899999999999999],["L",0.07999999999999996,1.358],["L",0.07999999999999996,0.662],["Z"],["M",0.20999999999999996,0.746],["L",0.20999999999999996,1.274],["L",0.32699999999999996,1.45],["L",0.613,1.45],["L",0.73,1.274],["L",0.73,0.746],["L",0.613,0.5700000000000001],["L",0.32699999999999996,0.5700000000000001],["Z"]],"fill":true,"fillColor":"#58415e","lineWidth":0.05}]},{"pivot":[0,0],"angle":-0.36,"pulseAngle":0.31,"paths":[{"points":[[-0.055,-2.15],[-0.17,-1.77],[-0.29,-0.58],[-0.15,0.13],[0.08,0.13],[0.08,-0.25]],"closed":true,"fill":true,"fillColor":"#9b8d9f","lineWidth":0.05},{"points":[[-0.08,-1.48],[-0.11,-0.5]],"lineWidth":0.028},{"points":[[-0.08,0.05],[0.15,0.05],[0.5,0.55],[0.27,0.68],[0.1,0.34]],"closed":true,"fill":true,"fillColor":"#58415e","lineWidth":0.05},{"commands":[["M",0.27599999999999997,0.5],["L",0.5840000000000001,0.5],["L",0.71,0.668],["L",0.71,1.1720000000000002],["L",0.5840000000000001,1.34],["L",0.27599999999999997,1.34],["L",0.14999999999999997,1.1720000000000002],["L",0.14999999999999997,0.668],["Z"],["M",0.26,0.746],["L",0.26,1.094],["L",0.33649999999999997,1.21],["L",0.5235,1.21],["L",0.6,1.094],["L",0.6,0.746],["L",0.5235,0.6300000000000001],["L",0.33649999999999997,0.6300000000000001],["Z"]],"fill":true,"fillColor":"#58415e","lineWidth":0.05}]}],"paths":[{"commands":[["A",0,0.035,0.125,0,6.283185307179586]],"fill":true,"fillColor":"#c1afc8","lineWidth":0.045},{"points":[[-0.05,0.035],[0.05,0.035]],"lineWidth":0.025}]},"puzzle-cube-cross":{"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022}],"origin":[0,0.0483432399999999]},"puzzle-cube-f2l":{"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022}],"origin":[0,0.0483432399999999]},"puzzle-cube-oll":{"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022}],"origin":[0,0.0483432399999999]},"puzzle-cube-pll":{"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022}],"origin":[0,0.0483432399999999]},"workshop-hammer":{"origin":[0,0.16],"paths":[{"points":[[-0.15,-0.98],[0.19,-0.98],[0.23,1.71],[0.11,1.94],[-0.14,1.94],[-0.25,1.71]],"closed":true,"fill":true,"fillColor":"#32556b","lineWidth":0.055},{"points":[[-1.43,-1.56],[-0.8,-1.56],[-0.8,-0.55],[-1.43,-0.55]],"closed":true,"fill":true,"fillColor":"#628096","lineWidth":0.055},{"points":[[-0.86,-1.38],[0.24,-1.53],[0.72,-1.42],[1.16,-1.07],[1.48,-0.31],[1.1,-0.56],[0.75,-0.98],[0.25,-0.91],[-0.86,-0.71]],"closed":true,"fill":true,"fillColor":"#3b627a","lineWidth":0.055},{"points":[[0.66,-1.38],[1.19,-1.15],[1.5,-0.54],[1.22,-0.75],[0.85,-1.02]],"closed":true,"fill":true,"fillColor":"#294c61","lineWidth":0.055},{"points":[[-0.29,-1.38],[0.18,-1.38],[0.24,-0.76],[-0.29,-0.76]],"closed":true,"fill":true,"fillColor":"#234054","lineWidth":0.055},{"points":[[-1.27,-1.37],[-1.27,-0.73]],"lineWidth":0.045},{"points":[[-0.22,0.57],[0.21,0.57],[0.23,1.69],[0.11,1.83],[-0.13,1.83],[-0.24,1.69]],"closed":true,"fill":true,"fillColor":"#233e53","lineWidth":0.055},{"points":[[-0.16,0.89],[0.16,0.89]],"lineWidth":0.04},{"points":[[-0.16,1.16],[0.16,1.16]],"lineWidth":0.04},{"points":[[-0.16,1.43],[0.16,1.43]],"lineWidth":0.04}]},"workshop-nail":{"paths":[{"points":[[-0.13,-1.32],[0.13,-1.32],[0.14,1.5],[0,1.94],[-0.14,1.5]],"closed":true,"fill":true,"fillColor":"#285774"},{"points":[[-0.59,-1.59],[0.59,-1.59],[0.66,-1.29],[-0.66,-1.29]],"closed":true,"fill":true,"fillColor":"#254d68"},{"points":[[0,-0.86],[0,1.32]],"lineWidth":0.035}],"origin":[0,0.17499999999999993]},"artists-brush":{"paths":[{"points":[[-0.12,-0.71],[0.12,-0.71],[0.17,1.55],[0,1.88],[-0.17,1.55]],"closed":true,"fill":true,"fillColor":"#385c19"},{"points":[[-0.24,-1.04],[0.24,-1.04],[0.2,-0.65],[-0.2,-0.65]],"closed":true,"fill":true,"fillColor":"#294916"},{"commands":[["M",-0.23,-1],["C",-0.56,-1.53,-0.34,-1.99,0,-2.22],["C",0.35,-1.94,0.48,-1.49,0.23,-1],["Z"]],"fill":true,"fillColor":"#244015"},{"commands":[["M",0,-2.02],["C",-0.16,-1.64,-0.18,-1.4,-0.09,-1.2]],"lineWidth":0.035},{"points":[[0.12,-1.24],[0.17,-1.59]],"lineWidth":0.035},{"points":[[-0.08,0.89],[0.09,0.89]],"lineWidth":0.035}],"origin":[-0.01653489289460358,-0.17000000000000015]},"chocolate-pistols":{"origin":[0,0.12],"parts":[{"pivot":[-0.19,-0.25],"paths":[{"points":[[-1.31,-0.38],[-1.13,-0.57],[0.89,-0.57],[1.32,-0.3],[1.32,-0.01],[-1.31,-0.01]],"closed":true,"fill":true,"fillColor":"#956775","lineWidth":0.05},{"points":[[-1.13,-0.01],[1.05,-0.01],[0.79,0.22],[-0.1,0.22],[-0.19,0.51],[-0.23,1.13],[-0.74,1.13],[-0.98,0.94],[-0.79,0.22],[-1.13,0.22]],"closed":true,"fill":true,"fillColor":"#523442","lineWidth":0.05},{"commands":[["M",-0.11,0.22],["L",0.54,0.22],["L",0.45,0.69],["L",-0.23,0.69],["M",0.09,0.26],["L",0.01,0.47]],"lineWidth":0.06},{"points":[[-0.15,-0.42],[0.34,-0.42],[0.34,-0.15],[-0.15,-0.15]],"closed":true,"fill":true,"fillColor":"#4b303e","lineWidth":0.05},{"points":[[-1.06,-0.33],[-0.97,-0.12]],"lineWidth":0.035},{"points":[[-0.86,-0.41],[-0.73,-0.13]],"lineWidth":0.035},{"points":[[-0.66,-0.4],[-0.52,-0.13]],"lineWidth":0.035},{"points":[[1.1,-0.25],[1.1,-0.09]],"lineWidth":0.05},{"points":[[-0.67,0.53],[-0.36,0.53]],"lineWidth":0.045},{"points":[[-0.7,0.78],[-0.39,0.78]],"lineWidth":0.045},{"points":[[0.92,-0.59],[1.05,-0.59],[1.05,-0.48],[0.92,-0.48]],"closed":true,"fill":true,"fillColor":"#74505e","lineWidth":0.05}]},{"pivot":[0.19,0.25],"paths":[{"points":[[-1.31,-0.38],[-1.13,-0.57],[0.89,-0.57],[1.32,-0.3],[1.32,-0.01],[-1.31,-0.01]],"closed":true,"fill":true,"fillColor":"#956775","lineWidth":0.05},{"points":[[-1.13,-0.01],[1.05,-0.01],[0.79,0.22],[-0.1,0.22],[-0.19,0.51],[-0.23,1.13],[-0.74,1.13],[-0.98,0.94],[-0.79,0.22],[-1.13,0.22]],"closed":true,"fill":true,"fillColor":"#523442","lineWidth":0.05},{"commands":[["M",-0.11,0.22],["L",0.54,0.22],["L",0.45,0.69],["L",-0.23,0.69],["M",0.09,0.26],["L",0.01,0.47]],"lineWidth":0.06},{"points":[[-0.15,-0.42],[0.34,-0.42],[0.34,-0.15],[-0.15,-0.15]],"closed":true,"fill":true,"fillColor":"#4b303e","lineWidth":0.05},{"points":[[-1.06,-0.33],[-0.97,-0.12]],"lineWidth":0.035},{"points":[[-0.86,-0.41],[-0.73,-0.13]],"lineWidth":0.035},{"points":[[-0.66,-0.4],[-0.52,-0.13]],"lineWidth":0.035},{"points":[[1.1,-0.25],[1.1,-0.09]],"lineWidth":0.05},{"points":[[-0.67,0.53],[-0.36,0.53]],"lineWidth":0.045},{"points":[[-0.7,0.78],[-0.39,0.78]],"lineWidth":0.045},{"points":[[0.92,-0.59],[1.05,-0.59],[1.05,-0.48],[0.92,-0.48]],"closed":true,"fill":true,"fillColor":"#74505e","lineWidth":0.05}]}]},"chocolate-bazooka":{"origin":[0,0.12],"paths":[{"points":[[-1.55,-0.4],[1.3,-0.4],[1.3,0.4],[-1.55,0.4]],"closed":true,"fill":true,"fillColor":"#66515b","lineWidth":0.055},{"points":[[-1.82,-0.58],[-1.4,-0.58],[-1.4,0.58],[-1.82,0.58]],"closed":true,"fill":true,"fillColor":"#a27d87","lineWidth":0.055},{"points":[[1.28,-0.62],[1.74,-0.62],[1.88,-0.44],[1.88,0.44],[1.74,0.62],[1.28,0.62]],"closed":true,"fill":true,"fillColor":"#a27d87","lineWidth":0.055},{"points":[[-0.74,0.4],[-0.26,0.4],[-0.43,1.22],[-0.89,1.22]],"closed":true,"fill":true,"fillColor":"#372d36","lineWidth":0.055},{"points":[[0.52,0.4],[0.86,0.4],[0.83,0.91],[0.5,0.91]],"closed":true,"fill":true,"fillColor":"#493944","lineWidth":0.055},{"points":[[-0.59,-0.4],[-0.59,-0.74],[0.35,-0.74],[0.35,-0.4]],"closed":true,"fill":true,"fillColor":"#493944","lineWidth":0.055},{"points":[[-1.22,-0.18],[1.1,-0.18]],"lineWidth":0.04},{"points":[[-1.65,-0.37],[-1.65,0.37]],"lineWidth":0.07},{"points":[[1.55,-0.4],[1.55,0.4]],"lineWidth":0.075},{"points":[[-0.71,0.64],[-0.4,0.64]],"lineWidth":0.05},{"points":[[-0.78,0.87],[-0.46,0.87]],"lineWidth":0.05},{"points":[[0.4,0.4],[0.32,0.77],[-0.27,0.77]],"lineWidth":0.05}]},"chocolate-bomb":{"origin":[0,-0.12],"paths":[{"points":[[-0.85,-1.04],[0.85,-1.04],[1.06,-0.83],[1.06,0.86],[0.85,1.07],[-0.85,1.07],[-1.06,0.86],[-1.06,-0.83]],"closed":true,"fill":true,"fillColor":"#47303b","lineWidth":0.055},{"points":[[-0.88,-0.88],[0.88,-0.88],[0.88,0.32],[-0.88,0.32]],"closed":true,"fill":true,"fillColor":"#76505b","lineWidth":0.055},{"points":[[-1.06,0.32],[-0.7,0.2],[-0.34,0.38],[0,0.2],[0.35,0.38],[0.7,0.2],[1.06,0.32],[1.06,0.86],[0.85,1.07],[-0.85,1.07],[-1.06,0.86]],"closed":true,"fill":true,"fillColor":"#ab7d86","lineWidth":0.055},{"points":[[0,-0.85],[0,0.22]],"lineWidth":0.045},{"points":[[-0.86,-0.3],[0.86,-0.3]],"lineWidth":0.045},{"commands":[["M",0,-1.04],["C",-0.12,-1.43,0.38,-1.64,0.58,-1.31]],"lineWidth":0.095},{"points":[[-0.27,0.58],[0,0.4],[0.27,0.58],[0,0.78]],"closed":true,"fill":true,"fillColor":"#61414d","lineWidth":0.055}]},"dodge-slip":{"origin":[0,0],"paths":[{"commands":[["M",-1.29,-0.68],["C",-1.81,0.13,-1.25,1.35,-0.24,1.44],["C",-0.9,1.04,-1.06,0.07,-0.72,-0.58],["Z"]],"fill":true,"fillColor":"#916570"},{"commands":[["M",1.29,0.68],["C",1.81,-0.13,1.25,-1.35,0.24,-1.44],["C",0.9,-1.04,1.06,-0.07,0.72,0.58],["Z"]],"fill":true,"fillColor":"#916570"},{"points":[[-1.54,-0.97],[-0.87,-1.27]],"lineWidth":0.07},{"points":[[1.54,0.97],[0.87,1.27]],"lineWidth":0.07},{"points":[[-0.13,-0.61],[0.34,-0.12],[0.13,0.61],[-0.34,0.12]],"closed":true,"fill":true,"fillColor":"#b7808b","lineWidth":0.05}]},"demon-trident":{"origin":[0,-0.15],"paths":[{"points":[[-0.1,-1.68],[0.1,-1.68],[0.12,1.9],[0,2.13],[-0.12,1.9]],"closed":true,"fill":true,"fillColor":"#583140","lineWidth":0.05},{"points":[[0,-2.82],[0.26,-2.26],[0.13,-2.35],[0.13,-1.34],[0.43,-1.53],[0.62,-1.77],[0.65,-2.29],[0.53,-2.14],[0.7,-2.73],[1.02,-2.26],[0.89,-2.31],[0.88,-1.65],[0.61,-1.2],[0.22,-0.98],[-0.22,-0.98],[-0.61,-1.2],[-0.88,-1.65],[-0.89,-2.31],[-1.02,-2.26],[-0.7,-2.73],[-0.53,-2.14],[-0.65,-2.29],[-0.62,-1.77],[-0.43,-1.53],[-0.13,-1.34],[-0.13,-2.35],[-0.26,-2.26]],"closed":true,"fill":true,"fillColor":"#926070","lineWidth":0.05},{"points":[[-0.21,-1.05],[0,-1.3],[0.21,-1.05],[0,-0.79]],"closed":true,"fill":true,"fillColor":"#bb8292","lineWidth":0.05},{"points":[[0,-0.6],[0,1.61]],"lineWidth":0.03},{"points":[[-0.19,1.7],[0.19,1.7],[0.14,1.97],[0,2.13],[-0.14,1.97]],"closed":true,"fill":true,"fillColor":"#926070","lineWidth":0.05}]},"maid-broom":{"origin":[0,0],"paths":[{"points":[[-0.08,-2.2],[0.08,-2.2],[0.1,0.58],[-0.1,0.58]],"closed":true,"fill":true,"fillColor":"#644253","lineWidth":0.05},{"points":[[-0.17,0.43],[0.17,0.43],[0.21,0.76],[-0.21,0.76]],"closed":true,"fill":true,"fillColor":"#a97b95","lineWidth":0.05},{"points":[[-0.24,0.68],[0.24,0.68],[0.52,1.02],[0.76,1.94],[0.51,2.13],[0.29,2.02],[0,2.15],[-0.29,2.02],[-0.51,2.13],[-0.76,1.94],[-0.52,1.02]],"closed":true,"fill":true,"fillColor":"#9b6b84","lineWidth":0.05},{"points":[[-0.48,0.99],[0.48,0.99],[0.53,1.2],[-0.53,1.2]],"closed":true,"fill":true,"fillColor":"#563548","lineWidth":0.05},{"points":[[-0.32,1.32],[-0.49,1.94]],"lineWidth":0.03},{"points":[[-0.12,1.3],[-0.21,1.99]],"lineWidth":0.03},{"points":[[0.12,1.3],[0.21,1.99]],"lineWidth":0.03},{"points":[[0.32,1.32],[0.49,1.94]],"lineWidth":0.03},{"points":[[-0.12,-2.21],[0.12,-2.21],[0.12,-2.06],[-0.12,-2.06]],"closed":true,"fill":true,"fillColor":"#9b6b84","lineWidth":0.05}]},"marshmallow-skewer":{"origin":[0,0],"paths":[{"points":[[-0.075,-1.6],[0.075,-1.6],[0.095,1.47],[-0.095,1.47]],"closed":true,"fill":true,"fillColor":"#796144","lineWidth":0.045},{"points":[[-0.055,-3],[0,-3.38],[0.055,-3]],"closed":true,"fill":true,"fillColor":"#796144","lineWidth":0.045},{"commands":[["M",-0.72,-2.83],["C",-0.62,-3.04,0.53,-3.04,0.72,-2.84],["C",0.86,-2.67,0.82,-1.9,0.64,-1.72],["C",0.4,-1.5,-0.45,-1.52,-0.67,-1.73],["C",-0.84,-1.9,-0.89,-2.6,-0.72,-2.83],["Z"]],"fill":true,"fillColor":"#eadbc2","lineWidth":0.055},{"commands":[["M",-0.71,-2.81],["C",-0.46,-2.61,0.47,-2.61,0.72,-2.83]],"lineWidth":0.04},{"commands":[["M",0.6,-2.65],["C",0.69,-2.35,0.65,-1.95,0.54,-1.79]],"lineWidth":0.035},{"points":[[-0.13,0.78],[0.13,0.78],[0.19,1.12],[0.19,1.96],[0.11,2.18],[-0.11,2.18],[-0.19,1.96],[-0.19,1.12]],"closed":true,"fill":true,"fillColor":"#67533b","lineWidth":0.045},{"points":[[-0.19,1.27],[0.19,1.27]],"lineWidth":0.035},{"points":[[-0.19,1.7],[0.19,1.7]],"lineWidth":0.035}]},"forge-hammer":{"origin":[0,0],"paths":[{"points":[[-0.12,-2],[0.12,-2],[0.16,1.67],[0.09,1.88],[-0.09,1.88],[-0.16,1.67]],"closed":true,"fill":true,"fillColor":"#424247","lineWidth":0.045},{"points":[[-1.27,-2.24],[-0.66,-2.65],[0.64,-2.65],[0.64,-2.76],[1.16,-2.76],[1.29,-2.63],[1.29,-1.64],[1.16,-1.5],[0.64,-1.5],[0.64,-1.61],[-0.66,-1.61],[-1.27,-1.96]],"closed":true,"fill":true,"fillColor":"#68686d","lineWidth":0.055},{"points":[[0.64,-2.65],[0.64,-1.61]],"lineWidth":0.045},{"points":[[-0.22,-2.48],[0.22,-2.48],[0.22,-1.73],[-0.22,-1.73]],"closed":true,"fill":true,"fillColor":"#4a4a50","lineWidth":0.035},{"points":[[-0.16,0.5],[0.16,0.5],[0.18,1.53],[-0.18,1.53]],"closed":true,"fill":true,"fillColor":"#36363b","lineWidth":0.04},{"points":[[-0.18,0.8],[0.18,0.8]],"lineWidth":0.03},{"points":[[-0.18,1.2],[0.18,1.2]],"lineWidth":0.03}]},"forge-hammer-mirrored":{"origin":[0,0],"parts":[{"scaleX":-1,"paths":[{"points":[[-0.1125,-1.2],[0.1125,-1.2],[0.15,0.9],[0.1,1.12],[-0.1,1.12],[-0.15,0.9]],"lineWidth":0.04,"closed":true,"fill":true,"fillColor":"#424247"},{"points":[[-0.7,-1.592],[-0.62,-1.704],[0.62,-1.704],[0.7,-1.592],[0.7,-1.158],[0.62,-1.046],[-0.62,-1.046],[-0.7,-1.158]],"lineWidth":0.05,"closed":true,"fill":true,"fillColor":"#68686d"},{"points":[[-0.49,-1.704],[-0.49,-1.046]],"lineWidth":0.035},{"points":[[0.49,-1.704],[0.49,-1.046]],"lineWidth":0.035},{"points":[[-0.15,-1.662],[0.15,-1.662],[0.15,-1.088],[-0.15,-1.088]],"lineWidth":0.035,"closed":true,"fill":true,"fillColor":"#4a4a50"},{"points":[[-0.15,0.1],[0.15,0.1],[0.2,0.82],[0.1375,1.04],[-0.1375,1.04],[-0.2,0.82]],"lineWidth":0.04,"closed":true,"fill":true,"fillColor":"#36363b"},{"points":[[-0.175,0.4],[0.175,0.4]],"lineWidth":0.03},{"points":[[-0.1875,0.75],[0.1875,0.75]],"lineWidth":0.03}]}]},"spirit-bottle":{"origin":[0,0],"paths":[{"points":[[-0.23,-1.3],[0.23,-1.3],[0.23,-0.65],[0.6,-0.32],[0.6,1.1],[-0.6,1.1],[-0.6,-0.32],[-0.23,-0.65]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.055},{"points":[[-0.6,0.05],[0.6,0.05],[0.6,0.65],[-0.6,0.65]],"closed":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.28,-1.3],[0.28,-1.3]],"stroke":true,"lineWidth":0.1}]},"woodcutter-axe":{"origin":[0,0],"paths":[{"points":[[-0.1,-1.35],[0.11,-1.35],[0.16,1.2],[-0.14,1.2]],"closed":true,"fill":true,"lineWidth":0.045},{"points":[[-0.14,-1.17],[0.35,-1.28],[0.86,-1.43],[1.04,-0.82],[0.93,-0.27],[0.42,-0.53],[-0.14,-0.55]],"closed":true,"fill":true,"lineWidth":0.05},{"points":[[0.84,-1.36],[0.97,-0.82],[0.88,-0.34]],"lineWidth":0.035},{"points":[[-0.12,0.55],[0.14,0.55]],"lineWidth":0.04}]},"service-pistol":{"paths":[{"commands":[["M",-1.4260000000000002,-0.4888],["L",1.058,-0.4888],["L",1.2604000000000002,-0.3008],["L",1.2604000000000002,0.028199999999999992],["L",-1.4260000000000002,0.028199999999999992],["Z"]],"fill":true,"stroke":true,"fillColor":"#47778c","lineWidth":0.05333333333333334},{"commands":[["M",-1.1960000000000002,0.028199999999999992],["L",0.8372,0.028199999999999992],["L",0.7040000000000001,0.2162],["L",-0.3448,0.2162],["L",-0.39,1.1938],["L",-0.9972000000000001,1.1938],["L",-0.9568000000000001,0.188],["Z"]],"fill":true,"stroke":true,"fillColor":"#213b4b","lineWidth":0.05333333333333334},{"commands":[["M",-0.42000000000000004,0.20679999999999998],["L",0.316,0.20679999999999998],["L",0.2728,0.6016],["L",-0.4264000000000001,0.6016],["Z"]],"fill":true,"stroke":true,"fillColor":"#213b4b","lineWidth":0.05333333333333334},{"commands":[["M",-0.23840000000000006,0.3008],["L",0.1296,0.3008],["L",0.0956,0.4794],["L",-0.2356,0.4794]],"stroke":true,"lineWidth":0.04},{"commands":[["M",-1.2144000000000001,-0.3478],["L",0.8831999999999999,-0.3478]],"stroke":true,"lineWidth":0.05},{"commands":[["M",-1.0672,-0.2632],["L",-1.0120000000000002,-0.0658]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.9107999999999999,-0.2632],["L",-0.8556,-0.0658]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.7543999999999998,-0.2632],["L",-0.6992,-0.0658]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.8464000000000003,1.0528],["L",-0.4968,1.0528]],"stroke":true,"lineWidth":0.06666666666666667},{"points":[[0.85,-0.49],[1.03,-0.49],[1.03,-0.35],[0.85,-0.35]],"closed":true,"fill":true,"fillColor":"#213b4b","lineWidth":0.035},{"points":[[-0.91,0.55],[-0.65,0.55]],"lineWidth":0.04},{"points":[[-0.91,0.73],[-0.65,0.73]],"lineWidth":0.04}],"origin":[-0.08,0.35]}});
+const WEAPON_IMAGE_DEFS=freezeCharacterData({
+  "rescue-whistle": {"origin":[0,0],"paths":[{"commands":[["M",-0.35,-0.6],["L",1.55,-0.6],["L",1.55,-0.12],["L",0.65,-0.12],["L",0.65,0.15],["C",0.65,0.78,-0.18,1.02,-0.73,0.67],["C",-1.3,0.28,-1.03,-0.6,-0.35,-0.6],["Z"]],"fill":true,"stroke":true,"lineWidth":0.06},{"points":[[0.2,-0.6],[0.2,-0.24],[0.55,-0.24],[0.55,-0.6]],"stroke":true,"fill":false,"lineWidth":0.05},{"commands":[["M",-0.58,-0.26],["C",-0.93,0.05,-0.69,0.5,-0.35,0.5]],"stroke":true,"fill":false,"lineWidth":0.045}],"rings":[{"x":-0.96,"y":0.7,"radius":0.18},{"x":-0.96,"y":0.7,"radius":0.09}]},
+  "fishing-rod": {"origin":[0,0],"paths":[{"points":[[-0.14,1.3],[0.14,1.3],[0.1,-0.15],[0.05,-1.4],[-0.08,-2.05],[-0.14,-2.22],[-0.09,-1.35],[-0.1,-0.15]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.1,0.55],[0.1,0.55]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04},{"commands":[["M",-0.14,-2.22],["C",0.5,-1.85,0.82,-1.1,0.68,-0.32]],"fill":false,"stroke":true,"lineWidth":0.035},{"points":[[0.68,-0.4],[0.83,-0.2],[0.68,0.05],[0.53,-0.2]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04}],"rings":[{"x":-0.22,"y":0.78,"radius":0.2},{"x":-0.22,"y":0.78,"radius":0.065}]},
+  "lemon-board": {"origin":[0,0],"paths":[{"points":[[-0.48,-1.45],[-0.65,-1.2],[-0.65,1.2],[-0.48,1.45],[0.48,1.45],[0.65,1.2],[0.65,-1.2],[0.48,-1.45]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[-0.42,-0.95],[0.42,-0.95]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.05},{"points":[[-0.42,0.95],[0.42,0.95]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.05}],"rings":[{"x":0,"y":0,"radius":0.25}]},
+  "adrenaline-potion": {"origin":[0,0],"paths":[{"points":[[-0.3,-1.1],[0.3,-1.1],[0.3,-0.6],[0.66,-0.24],[0.7,0.72],[0.48,1],[-0.48,1],[-0.7,0.72],[-0.66,-0.24],[-0.3,-0.6]],"closed":true,"fill":true},{"points":[[-0.38,-1.16],[0.38,-1.16],[0.38,-0.91],[-0.38,-0.91]],"closed":true,"fill":true},{"points":[[-0.5,0.3],[0.5,0.3]],"stroke":true}]},
+  "wolf-claw": {"origin":[0,0],"paths":[{"commands":[["M",-0.21999999999999997,-0.88],["C",-0.48,-0.38,-0.6799999999999999,0.28,-1.02,1.12],["C",-0.99,0.42,-0.78,-0.38,-0.21999999999999997,-0.88],["Z"]],"closed":true,"fill":true},{"commands":[["M",0.38,-1.04],["C",0.12,-0.54,-0.08,0.12,-0.42,0.96],["C",-0.39,0.26,-0.18,-0.54,0.38,-1.04],["Z"]],"closed":true,"fill":true},{"commands":[["M",0.98,-0.88],["C",0.72,-0.38,0.52,0.28,0.18,1.12],["C",0.20999999999999996,0.42,0.42,-0.38,0.98,-0.88],["Z"]],"closed":true,"fill":true}]},
+  "rubber-launcher": {"origin":[0.025,-0.22],"paths":[{"points":[[-1.25,-0.74],[0.87,-0.74],[0.94,-0.66],[0.94,0.2],[0.8,0.3],[-1.23,0.3],[-1.48,0.04],[-1.48,-0.45]],"closed":true,"fill":true,"fillColor":"#873b23"},{"points":[[-1.18,-0.5],[-0.29,-0.5],[-0.29,-0.08],[-1.18,-0.08]],"closed":true,"fill":true,"fillColor":"#54291e"},{"points":[[-1.02,-0.29],[-0.45,-0.29]],"lineWidth":0.035},{"points":[[0.02,-0.5],[0.02,-0.09]],"lineWidth":0.035},{"points":[[0.26,-0.5],[0.26,-0.09]],"lineWidth":0.035},{"points":[[0.5,-0.5],[0.5,-0.09]],"lineWidth":0.035},{"points":[[-1.02,-0.74],[-0.38,-0.74],[-0.56,-1.72],[-1.25,-1.72]],"closed":true,"fill":true,"fillColor":"#5c3024"},{"points":[[-0.26,-0.8],[0.5,-0.8],[0.44,-1.24],[-0.33,-1.24]],"closed":true,"lineWidth":0.055},{"points":[[-0.04,-0.78],[-0.05,-1.01],[0.13,-1.08]],"lineWidth":0.045},{"points":[[-1.04,-1.46],[-0.7,-1.46]],"lineWidth":0.035},{"points":[[-1.23,0.3],[0.8,0.3],[0.68,0.44],[-1.08,0.44]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045,"fillColor":"#54291e"}]},
+  "rubber-muzzle": {"origin":[0.025,-0.22],"paths":[{"points":[[0.94,-0.66],[1.53,-0.66],[1.53,0.2],[0.94,0.2]],"closed":true,"fill":true,"fillColor":"#46261e"},{"points":[[1.28,-0.47],[1.28,0.01]],"lineWidth":0.035}]},
+  "rubber-module-punch": {"origin":[0.025,-0.22],"paths":[{"points":[[0.94,-0.66],[1.57,-0.66],[1.76,-0.48],[1.76,0.04],[1.57,0.22],[0.94,0.22]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#5c3024"},{"points":[[1.46,-0.53],[1.6,-0.4],[1.6,-0.04],[1.46,0.09]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#46261e"},{"points":[[1.09,-0.54],[1.09,0.1]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04},{"points":[[1.2,-0.38],[1.34,-0.38]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04},{"points":[[1.2,-0.06],[1.34,-0.06]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04}]},
+  "rubber-module-sniper": {"origin":[0.025,-0.22],"paths":[{"points":[[-0.16,0.3],[1.06,0.3],[1.3,0.5],[1.17,0.8],[-0.08,0.8],[-0.27,0.6]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045,"fillColor":"#46261e"},{"points":[[0.02,0.38],[0.83,0.38],[1.05,0.52],[0.97,0.69],[0.02,0.69]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045,"fillColor":"#873b23"},{"points":[[0.17,0.54],[0.68,0.54]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.41,0.42],[0.41,0.66]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[1.06,0.42],[1.2,0.51]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "rubber-module-wall": {"origin":[0.025,-0.22],"paths":[{"points":[[-2.07,-0.505],[-1.48,-0.505],[-1.48,0.095],[-2.07,0.095],[-2.13,0.035],[-2.13,-0.445]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#5c3024"},{"points":[[-1.64,-0.505],[-1.48,-0.505],[-1.48,0.095],[-1.64,0.095]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#46261e"},{"points":[[-2.02,-0.305],[-1.77,-0.305],[-1.77,-0.105],[-2.02,-0.105]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.04,"fillColor":"#54291e"},{"points":[[-1.92,-0.305],[-1.92,-0.105]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.04}]},
+  "cherity-bolt-rifle": {"origin":[0.25,0.1],"paths":[{"points":[[-3.1,-0.25],[-2.35,-0.25],[-2.12,-0.07],[-1.32,-0.07],[-1.32,0.14],[-2.14,0.14],[-2.53,0.53],[-3.1,0.53]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-3.18,-0.34],[-3.02,-0.34],[-3.02,0.6099999999999999],[-3.18,0.6099999999999999]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-2.83,-0.48],[-1.87,-0.48],[-1.87,-0.3],[-2.83,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-2.65,0.16],[-2.08,0.16],[-2.37,0.4],[-2.65,0.4]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-1.48,-0.32],[1.46,-0.32],[1.67,-0.14],[1.67,0.25],[1.44,0.39],[-0.26,0.39],[-0.46,0.21],[-1.48,0.21]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.4,-0.43],[1.5300000000000002,-0.43],[1.5300000000000002,-0.31],[-1.4,-0.31]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[1.67,-0.095],[3.11,-0.095],[3.11,0.095],[1.67,0.095]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[3.11,-0.21],[3.67,-0.21],[3.76,-0.12],[3.76,0.12],[3.67,0.21],[3.11,0.21]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[3.24,-0.14],[3.3350000000000004,-0.14],[3.3350000000000004,0.14],[3.24,0.14]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[3.48,-0.14],[3.575,-0.14],[3.575,0.14],[3.48,0.14]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.27,0.39],[0.3,0.39],[0.27,0.93],[-0.18,0.93],[-0.3,0.8]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.34,0.21],[-0.97,0.21],[-1.1,0.79],[-1.46,0.7]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.94,0.21],[-0.46,0.21],[-0.42,0.5],[-0.61,0.6],[-0.94,0.5]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-1.37,-0.78],[-1.1500000000000001,-0.78],[-1.1500000000000001,-0.43000000000000005],[-1.37,-0.43000000000000005]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.85,-0.62],[-0.72,-0.62],[-0.72,-0.43],[-0.85,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.34,-0.62],[0.47000000000000003,-0.62],[0.47000000000000003,-0.43],[0.34,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.15,-0.74],[0.48,-0.74],[0.69,-0.91],[1.02,-0.91],[1.14,-0.77],[1.14,-0.61],[1.02,-0.48],[0.69,-0.48],[0.48,-0.61],[-1.15,-0.61]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.18,-0.89],[0.020000000000000018,-0.89],[0.020000000000000018,-0.74],[-0.18,-0.74]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.5,-0.17],[0.18999999999999995,-0.17],[0.18999999999999995,0.06],[-0.5,0.06]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.14,-0.03],[0.33,0.17],[0.43,0.17]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.57,-0.08],[0.69,-0.08],[0.69,0.13],[0.57,0.13]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.85,-0.08],[0.97,-0.08],[0.97,0.13],[0.85,0.13]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[1.13,-0.08],[1.25,-0.08],[1.25,0.13],[1.13,0.13]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "tape-measure": {"origin":[0,0],"paths":[{"points":[[1.26529,-0.87882],[-1.43471,0.56118],[-1.26529,0.87882],[1.43471,-0.56118]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.76,-0.9],[1.35,-0.9],[1.53,-0.8],[1.53,-0.64],[1.35,-0.54],[-1.76,-0.54],[-1.85,-0.64],[-1.85,-0.8]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.35,0.54],[1.76,0.54],[1.85,0.64],[1.85,0.8],[1.76,0.9],[-1.35,0.9],[-1.53,0.8],[-1.53,0.64]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.59,-0.88],[-1.59,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.59,0.88],[1.59,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.365,-0.88],[-1.365,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.365,0.88],[1.365,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.14,-0.88],[-1.14,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.14,0.88],[1.14,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.915,-0.88],[-0.915,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.915,0.88],[0.915,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.69,-0.88],[-0.69,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.69,0.88],[0.69,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.465,-0.88],[-0.465,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.465,0.88],[0.465,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.24,-0.88],[-0.24,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.24,0.88],[0.24,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.015,-0.88],[-0.015,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.015,0.88],[0.015,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.21,-0.88],[0.21,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.21,0.88],[-0.21,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.435,-0.88],[0.435,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.435,0.88],[-0.435,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.66,-0.88],[0.66,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.66,0.88],[-0.66,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.885,-0.88],[0.885,-0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.885,0.88],[-0.885,0.78]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.11,-0.88],[1.11,-0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.11,0.88],[-1.11,0.68]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[1.0,-0.726],[1.04235,-0.64659]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.73,-0.582],[0.77235,-0.50259]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.46,-0.438],[0.54471,-0.27918]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[0.19,-0.294],[0.23235,-0.21459]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.08,-0.15],[-0.03765,-0.07059]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.35,-0.006],[-0.26529,0.15282]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.62,0.138],[-0.57765,0.21741]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-0.89,0.282],[-0.84765,0.36141]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03},{"points":[[-1.16,0.426],[-1.07529,0.58482]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.03}],"rings":[{"x":1.35,"y":-0.72,"radius":0.09},{"x":-1.35,"y":0.72,"radius":0.09}]},
+  "temporal-dagger": {"origin":[0,0],"paths":[{"points":[[0,-1.5],[-0.26,-1.02],[-0.26,0.05],[0.26,0.05],[0.26,-1.02]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0,-1.26],[0,0.02]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.49,0.07],["L",-0.2,0.08],["L",0.2,0.08],["L",0.49,0.07],["L",0.54,0.19],["C",0.34,0.3,0.2,0.22,0,0.22],["C",-0.2,0.22,-0.34,0.3,-0.54,0.19],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.14,0.22],["L",0.14,0.22],["L",0.12,0.97],["L",-0.12,0.97],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.19,0.95],["L",0.19,0.95],["L",0.19,1.05],["C",0.19,1.22,-0.19,1.22,-0.19,1.05],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.14,0.41],[0.14,0.41]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.13,0.66],[0.13,0.66]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "throwing-dagger": {"origin":[0,0],"paths":[{"points":[[0,-1.5],[-0.22,-1.08],[-0.22,0.04],[0.22,0.04],[0.22,-1.08]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0,-1.16],[0,-0.02]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,0.04],[0.31,0.04],[0.31,0.17],[-0.31,0.17]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",-0.15,0.17],["L",0.15,0.17],["L",0.15,1.02],["C",0.15,1.23,-0.15,1.23,-0.15,1.02],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.065,0.4],[0.065,0.4],[0.065,0.55],[-0.065,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.065,0.73],[0.065,0.73],[0.065,0.88],[-0.065,0.88]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},
+  "laser-emitter": {"origin":[0,0],"paths":[{"points":[[-1.28,-0.25],[-1.08,-0.45],[0.55,-0.45],[0.83,-0.24],[0.83,0.24],[0.55,0.45],[-1.08,0.45],[-1.28,0.25]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.89,-0.23],[-0.46,-0.23],[-0.46,0.23],[-0.89,0.23]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0.44,"y":0,"radius":0.27},{"x":0.44,"y":0,"radius":0.12}]},
+  "laser-dual-module": {"origin":[0,0],"featureRole":"two-emission-ports","paths":[{"points":[[0.74,-0.32],[1.26,-0.32],[1.43,-0.2],[1.43,0.2],[1.26,0.32],[0.74,0.32]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.85,-0.27],[1.4,-0.27],[1.4,-0.14],[0.85,-0.14]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.85,0.14],[1.4,0.14],[1.4,0.27],[0.85,0.27]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}],"rings":[{"x":1.32,"y":-0.205,"radius":0.05},{"x":1.32,"y":0.205,"radius":0.05}]},
+  "laser-wide-module": {"origin":[0,0],"featureRole":"flared-emission-collar","paths":[{"points":[[0.54,-0.42],[1.31,-0.69],[1.78,-0.58],[1.87,-0.43],[1.69,-0.42],[1.28,-0.52],[0.54,-0.31]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.54,0.42],[1.31,0.69],[1.78,0.58],[1.87,0.43],[1.69,0.42],[1.28,0.52],[0.54,0.31]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[1.8,-0.43],[1.8,0.43]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "laser-range-module": {"origin":[0,0],"featureRole":"long-focus-rails","paths":[{"points":[[0.51,-0.4],[2.24,-0.4],[2.24,-0.33],[0.51,-0.33]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.51,0.33],[2.24,0.33],[2.24,0.4],[0.51,0.4]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[2.18,-0.35],[2.36,-0.14],[2.36,0.14],[2.18,0.35]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":2.24,"y":0,"radius":0.14}]},
+  "laser-pierce-module": {"origin":[0,0],"featureRole":"penetration-compression-chamber","paths":[{"points":[[0.58,-0.25],[1.08,-0.25],[1.3,-0.08],[1.3,0.08],[1.08,0.25],[0.58,0.25]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.71,-0.18],[0.78,-0.18],[0.78,0.18],[0.71,0.18]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.86,-0.15],[0.9299999999999999,-0.15],[0.9299999999999999,0.15],[0.86,0.15]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[1.01,-0.12],[1.08,-0.12],[1.08,0.12],[1.01,0.12]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},
+  "laser-instant-module": {"origin":[0,0],"featureRole":"pulse-discharge-cell","paths":[{"points":[[-0.93,0.45],[0.33,0.45],[0.41,0.61],[0.31,0.88],[-0.9,0.88],[-1.01,0.66]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.74,0.49],[-0.74,0.84]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.43,0.49],[-0.43,0.84]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.12,0.49],[-0.12,0.84]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[0.19,0.49],[0.19,0.81]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.68,0.61],[-0.49,0.61],[-0.4,0.75],[-0.18,0.55],[0.03,0.69],[0.17,0.69]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "laser-knockback-module": {"origin":[0,0],"featureRole":"recoil-actuator","paths":[{"points":[[-1.79,-0.17],[-1.2000000000000002,-0.17],[-1.2000000000000002,-0.05000000000000002],[-1.79,-0.05000000000000002]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.79,0.05],[-1.2000000000000002,0.05],[-1.2000000000000002,0.16999999999999998],[-1.79,0.16999999999999998]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.79,-0.3],[-1.93,-0.18],[-1.93,0.18],[-1.79,0.3],[-1.61,0.3],[-1.61,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.74,-0.15],[-1.74,0.15]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "laser-accelerate-module": {"origin":[0,0],"featureRole":"rapid-fire-cooling-fins","paths":[{"points":[[-1.04,-0.51],[-0.10000000000000009,-0.51],[-0.10000000000000009,-0.43],[-1.04,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.98,-0.78],[-0.86,-0.78],[-0.86,-0.51],[-0.98,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.73,-0.78],[-0.61,-0.78],[-0.61,-0.51],[-0.73,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.48,-0.78],[-0.36,-0.78],[-0.36,-0.51],[-0.48,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.23,-0.78],[-0.11000000000000001,-0.78],[-0.11000000000000001,-0.51],[-0.23,-0.51]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},
+  "laser-electric-module": {"origin":[0,0],"featureRole":"electrode-windings","paths":[{"points":[[-0.31,-0.49],[-0.22999999999999998,-0.49],[-0.22999999999999998,0.49],[-0.31,0.49]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.1,-0.49],[-0.020000000000000004,-0.49],[-0.020000000000000004,0.49],[-0.1,0.49]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.11,-0.49],[0.19,-0.49],[0.19,0.49],[0.11,0.49]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,-0.49],[0.19,-0.49]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,0.49],[0.19,0.49]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "smoke-canister": {"origin":[0,0],"paths":[{"points":[[-0.5,-0.61],[0.5,-0.61],[0.64,-0.4],[0.64,0.69],[0.48,0.9],[-0.48,0.9],[-0.64,0.69],[-0.64,-0.4]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.31,-0.92],[0.31,-0.92],[0.31,-0.6100000000000001],[-0.31,-0.6100000000000001]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.49,-1.03],[0.49,-1.03],[0.49,-0.93],[-0.49,-0.93]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.37,-1.03],[0.61,-0.79],[0.55,-0.56]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.62,-0.13],[0.62,-0.13],[0.62,0.010000000000000009],[-0.62,0.010000000000000009]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.28,0.39],[0,0.1],[0.28,0.39]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":-0.12,"y":-1.19,"radius":0.16}]},
+  "paper-airplane": {"origin":[0,0],"paths":[{"points":[[-1.22,-0.01],[1.42,-0.86],[0.61,1.04],[-0.05,0.49],[-0.43,0.92],[-0.42,0.22]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.22,-0.01],[-0.42,0.22],[1.42,-0.86]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.42,0.22],[-0.05,0.49],[1.42,-0.86]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.43,0.92],[-0.05,0.49]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "paired-daggers": {"origin":[0,0],"parts":[{"pivot":[-0.27,-0.04],"angle":0.78,"paths":[{"commands":[["M",-0.13,0.18],["L",-0.13,-1.25],["L",0.13,-1.65],["L",0.16,-0.91],["C",0.52,-0.57,0.44,-0.12,0.16,0.18],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.16,-0.83],[0.31,-0.44],[0.25,-0.05]],"fill":false,"stroke":true,"lineWidth":0.035},{"points":[[-0.31,0.16],[-0.31,0.05],[0.29,0.05],[0.38,0.16],[0.29,0.28],[-0.24,0.28]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.115,0.28],[0.115,0.28],[0.14,0.9],[0.05,1.03],[-0.14,0.91]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.19,0.89],[0.16,0.89],[0.18,1.03],[-0.02,1.15],[-0.2,1.02]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.12,0.48],[0.12,0.48]],"fill":false,"stroke":true,"lineWidth":0.045}]},{"pivot":[0.27,0.04],"angle":0.78,"paths":[{"commands":[["M",-0.13,0.18],["L",-0.13,-1.25],["L",0.13,-1.65],["L",0.16,-0.91],["C",0.52,-0.57,0.44,-0.12,0.16,0.18],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.16,-0.83],[0.31,-0.44],[0.25,-0.05]],"fill":false,"stroke":true,"lineWidth":0.035},{"points":[[-0.31,0.16],[-0.31,0.05],[0.29,0.05],[0.38,0.16],[0.29,0.28],[-0.24,0.28]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.115,0.28],[0.115,0.28],[0.14,0.9],[0.05,1.03],[-0.14,0.91]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.19,0.89],[0.16,0.89],[0.18,1.03],[-0.02,1.15],[-0.2,1.02]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.12,0.48],[0.12,0.48]],"fill":false,"stroke":true,"lineWidth":0.045}]}]},
+  "toolbox": {"origin":[0,0],"paths":[{"points":[[-0.46,-0.68],[-0.46,-1.02],[-0.34,-1.14],[0.34,-1.14],[0.46,-1.02],[0.46,-0.68],[0.29,-0.68],[0.29,-0.96],[-0.29,-0.96],[-0.29,-0.68]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.03,-0.68],[1.03,-0.68],[1.16,-0.47],[1.12,0.83],[0.98,0.96],[-0.98,0.96],[-1.12,0.83],[-1.16,-0.47]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-1.12,-0.23],[1.12,-0.23]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045},{"points":[[-0.79,-0.4],[-0.56,-0.4],[-0.56,0.04],[-0.79,0.04]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.56,-0.4],[0.79,-0.4],[0.79,0.04],[0.56,0.04]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.78,0.26],[-0.78,0.64],[0.78,0.64],[0.78,0.26]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "toolbox-wrench": {"origin":[0,0],"paths":[{"points":[[-0.12,0.92],[-0.12,-0.23],[-0.44,-0.48],[-0.5,-0.82],[-0.33,-1.07],[-0.18,-0.67],[0.18,-0.67],[0.33,-1.07],[0.5,-0.82],[0.44,-0.48],[0.12,-0.23],[0.12,0.92],[0,1.09]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.08,-0.18],[0.08,-0.18]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0,"y":0.76,"radius":0.075}]},
+  "magical-wand": {"origin":[0,0],"paths":[{"points":[[-0.09,0.98],[-0.09,-0.55],[0.09,-0.55],[0.09,0.98],[0,1.1]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.21,-0.55],[0.21,-0.55],[0.16,-0.43],[-0.16,-0.43]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.0,-1.5],[0.1469,-1.1823],[0.4945,-1.1407],[0.2378,-0.9027],[0.3056,-0.5593],[0.0,-0.73],[-0.3056,-0.5593],[-0.2378,-0.9027],[-0.4945,-1.1407],[-0.1469,-1.1823]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.0,-1.2],[0.0617,-1.0649],[0.2092,-1.048],[0.0999,-0.9476],[0.1293,-0.802],[0.0,-0.875],[-0.1293,-0.802],[-0.0999,-0.9476],[-0.2092,-1.048],[-0.0617,-1.0649]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.045}]},
+  "magical-wand-1": {"origin":[0,0],"paths":[{"commands":[["M",-0.43,-0.78],["C",-0.87,-0.5,-0.63,-0.24,-0.14,-0.53],["L",0,-0.59],["L",0.14,-0.53],["C",0.63,-0.24,0.87,-0.5,0.43,-0.78],["L",0.24,-0.63],["L",0,-0.59],["L",-0.24,-0.63],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.14,-0.49],[-0.38,-0.09],[-0.38,-0.31],[-0.56,-0.21],[-0.24,-0.56]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.14,-0.49],[0.38,-0.09],[0.38,-0.31],[0.56,-0.21],[0.24,-0.56]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}]},
+  "magical-wand-2": {"origin":[0,0],"paths":[{"points":[[-0.55,-0.99],[-0.73,-1.21],[-0.55,-1.43],[-0.5,-1.18]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045},{"points":[[0.55,-0.99],[0.73,-1.21],[0.55,-1.43],[0.5,-1.18]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0,"y":-0.98,"radius":0.64}]},
+  "magical-wand-3": {"origin":[0,0],"paths":[{"commands":[["M",-0.62,-0.86],["C",-0.91,-0.99,-1.05,-0.9,-1.13,-0.72],["L",-0.93,-0.75],["L",-0.96,-0.58],["L",-0.74,-0.7],["L",-0.71,-0.51],["C",-0.55,-0.56,-0.52,-0.69,-0.62,-0.86],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045},{"commands":[["M",0.62,-0.86],["C",0.91,-0.99,1.05,-0.9,1.13,-0.72],["L",0.93,-0.75],["L",0.96,-0.58],["L",0.74,-0.7],["L",0.71,-0.51],["C",0.55,-0.56,0.52,-0.69,0.62,-0.86],["Z"]],"fill":true,"stroke":true,"lineWidth":0.045}]},
+  "magical-wand-4": {"origin":[0,0],"paths":[{"commands":[["M",-0.44,-1.39],["C",-0.75,-1.78,-0.24,-1.83,0,-1.57],["C",0.24,-1.83,0.75,-1.78,0.44,-1.39]],"fill":false,"stroke":true,"lineWidth":0.045}],"rings":[{"x":0,"y":0.34,"radius":0.11},{"x":0,"y":0.74,"radius":0.11}]},
+  "gacha-capsule": {"origin":[0,0],"paths":[{"points":[[1.0,0.0],[0.99144,0.13053],[0.96593,0.25882],[0.92388,0.38268],[0.86603,0.5],[0.79335,0.60876],[0.70711,0.70711],[0.60876,0.79335],[0.5,0.86603],[0.38268,0.92388],[0.25882,0.96593],[0.13053,0.99144],[0.0,1.0],[-0.13053,0.99144],[-0.25882,0.96593],[-0.38268,0.92388],[-0.5,0.86603],[-0.60876,0.79335],[-0.70711,0.70711],[-0.79335,0.60876],[-0.86603,0.5],[-0.92388,0.38268],[-0.96593,0.25882],[-0.99144,0.13053],[-1.0,0.0],[-0.99144,-0.13053],[-0.96593,-0.25882],[-0.92388,-0.38268],[-0.86603,-0.5],[-0.79335,-0.60876],[-0.70711,-0.70711],[-0.60876,-0.79335],[-0.5,-0.86603],[-0.38268,-0.92388],[-0.25882,-0.96593],[-0.13053,-0.99144],[-0.0,-1.0],[0.13053,-0.99144],[0.25882,-0.96593],[0.38268,-0.92388],[0.5,-0.86603],[0.60876,-0.79335],[0.70711,-0.70711],[0.79335,-0.60876],[0.86603,-0.5],[0.92388,-0.38268],[0.96593,-0.25882],[0.99144,-0.13053]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-1,0],[1,0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]},
+  "role-dealer": {"origin":[0,0],"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},
+  "role-tank": {"origin":[0,0],"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]},
+  "role-support": {"origin":[0,0],"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]},
+  "role-controller": {"origin":[0,0],"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},
+  "role-sniper": {"origin":[0,0],"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]},
+  "role-assassin": {"origin":[0,0],"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},
+  "role-pair-assassin-controller": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]}]},
+  "role-pair-assassin-dealer": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]}]},
+  "role-pair-assassin-sniper": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]}]},
+  "role-pair-assassin-support": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-assassin-tank": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[0.7056,-1.1509],[0.0587,-0.574],[-0.2954,0.0418],[0.0968,0.2822],[0.4849,-0.3126]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.554,-0.9037],[-0.0836,0.1364]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[-0.5663,-0.1478],[-0.6433,0.0161],[-0.3796,0.2365],[-0.0386,0.4455],[0.2774,0.5806],[0.3886,0.4376],[0.0077,0.2745],[-0.2481,0.1177]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.3455,0.2574],[-0.6839,0.8476],[-0.6429,1.0486],[-0.4451,0.9939],[-0.0727,0.4246]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.595,0.7026],[-0.3563,0.849]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-controller-dealer": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]}]},
+  "role-pair-controller-sniper": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]}]},
+  "role-pair-controller-support": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-controller-tank": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"commands":[["M",0.43841,0.19799],["L",0.46542,0.2332],["L",0.48241,0.2742],["L",0.4882,0.3182],["L",0.48241,0.3622],["L",0.46542,0.4032],["L",0.43841,0.43841],["L",0.4032,0.46542],["L",0.3622,0.48241],["L",0.3182,0.4882],["L",0.2742,0.48241],["L",0.2332,0.46542],["L",0.19799,0.43841],["L",-0.43841,-0.19799],["L",-0.46542,-0.2332],["L",-0.48241,-0.2742],["L",-0.4882,-0.3182],["L",-0.48241,-0.3622],["L",-0.46542,-0.4032],["L",-0.43841,-0.43841],["L",-0.4032,-0.46542],["L",-0.3622,-0.48241],["L",-0.3182,-0.4882],["L",-0.2742,-0.48241],["L",-0.2332,-0.46542],["L",-0.19799,-0.43841],["Z"],["M",-0.23335,-0.33941],["L",-0.24888,-0.35133],["L",-0.26697,-0.35882],["L",-0.28638,-0.36138],["L",-0.30579,-0.35882],["L",-0.32388,-0.35133],["L",-0.33941,-0.33941],["L",-0.35133,-0.32388],["L",-0.35882,-0.30579],["L",-0.36138,-0.28638],["L",-0.35882,-0.26697],["L",-0.35133,-0.24888],["L",-0.33941,-0.23335],["L",0.23335,0.33941],["L",0.24888,0.35133],["L",0.26697,0.35882],["L",0.28638,0.36138],["L",0.30579,0.35882],["L",0.32388,0.35133],["L",0.33941,0.33941],["L",0.35133,0.32388],["L",0.35882,0.30579],["L",0.36138,0.28638],["L",0.35882,0.26697],["L",0.35133,0.24888],["L",0.33941,0.23335],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",-0.14331,-0.62414],["L",-0.08928,-0.55373],["L",-0.05531,-0.47172],["L",-0.04373,-0.38373],["L",-0.05531,-0.29573],["L",-0.08928,-0.21373],["L",-0.14331,-0.14331],["L",-0.21373,-0.08928],["L",-0.29573,-0.05531],["L",-0.38373,-0.04373],["L",-0.47172,-0.05531],["L",-0.55373,-0.08928],["L",-0.62414,-0.14331],["L",-1.07669,-0.59586],["L",-1.13072,-0.66627],["L",-1.16469,-0.74828],["L",-1.17627,-0.83627],["L",-1.16469,-0.92427],["L",-1.13072,-1.00627],["L",-1.07669,-1.07669],["L",-1.00627,-1.13072],["L",-0.92427,-1.16469],["L",-0.83627,-1.17627],["L",-0.74828,-1.16469],["L",-0.66627,-1.13072],["L",-0.59586,-1.07669],["Z"],["M",-0.68778,-0.95648],["L",-0.72713,-0.98668],["L",-0.77296,-1.00566],["L",-0.82213,-1.01213],["L",-0.87131,-1.00566],["L",-0.91713,-0.98668],["L",-0.95648,-0.95648],["L",-0.98668,-0.91713],["L",-1.00566,-0.87131],["L",-1.01213,-0.82213],["L",-1.00566,-0.77296],["L",-0.98668,-0.72713],["L",-0.95648,-0.68778],["L",-0.53222,-0.26352],["L",-0.49287,-0.23332],["L",-0.44704,-0.21434],["L",-0.39787,-0.20787],["L",-0.34869,-0.21434],["L",-0.30287,-0.23332],["L",-0.26352,-0.26352],["L",-0.23332,-0.30287],["L",-0.21434,-0.34869],["L",-0.20787,-0.39787],["L",-0.21434,-0.44704],["L",-0.23332,-0.49287],["L",-0.26352,-0.53222],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05},{"commands":[["M",1.07669,0.59586],["L",1.13072,0.66627],["L",1.16469,0.74828],["L",1.17627,0.83627],["L",1.16469,0.92427],["L",1.13072,1.00627],["L",1.07669,1.07669],["L",1.00627,1.13072],["L",0.92427,1.16469],["L",0.83627,1.17627],["L",0.74828,1.16469],["L",0.66627,1.13072],["L",0.59586,1.07669],["L",0.14331,0.62414],["L",0.08928,0.55373],["L",0.05531,0.47172],["L",0.04373,0.38373],["L",0.05531,0.29573],["L",0.08928,0.21373],["L",0.14331,0.14331],["L",0.21373,0.08928],["L",0.29573,0.05531],["L",0.38373,0.04373],["L",0.47172,0.05531],["L",0.55373,0.08928],["L",0.62414,0.14331],["Z"],["M",0.53222,0.26352],["L",0.49287,0.23332],["L",0.44704,0.21434],["L",0.39787,0.20787],["L",0.34869,0.21434],["L",0.30287,0.23332],["L",0.26352,0.26352],["L",0.23332,0.30287],["L",0.21434,0.34869],["L",0.20787,0.39787],["L",0.21434,0.44704],["L",0.23332,0.49287],["L",0.26352,0.53222],["L",0.68778,0.95648],["L",0.72713,0.98668],["L",0.77296,1.00566],["L",0.82213,1.01213],["L",0.87131,1.00566],["L",0.91713,0.98668],["L",0.95648,0.95648],["L",0.98668,0.91713],["L",1.00566,0.87131],["L",1.01213,0.82213],["L",1.00566,0.77296],["L",0.98668,0.72713],["L",0.95648,0.68778],["Z"]],"fill":true,"stroke":true,"lineWidth":0.05}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-dealer-sniper": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]}]},
+  "role-pair-dealer-support": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-dealer-tank": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.42282,-1.47041],[-0.13376,-1.11652],[0.28881,0.2083],[-0.13405,0.32989],[-0.47974,-1.01703]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[-0.35926,-1.24937],[0.06633,0.23065]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065},{"points":[[0.72393,0.02075],[0.67756,0.22137],[0.2726,0.36904],[-0.03494,0.45747],[-0.45648,0.54747],[-0.60233,0.40212],[-0.52281,0.31682],[-0.08192,0.29409],[0.22562,0.20566],[0.61124,-0.00928]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.24653,0.38694],[0.42761,1.05283],[0.19696,1.11916],[-0.00334,0.45879]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.4908,1.05547],[0.37032,1.28781],[0.14482,1.15496],[0.28741,0.9995]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.065},{"points":[[0.35299,0.79334],[0.12234,0.85967]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.065}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-sniper-support": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-sniper-tank": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[1.0,0.0],[0.995185,0.098017],[0.980785,0.19509],[0.95694,0.290285],[0.92388,0.382683],[0.881921,0.471397],[0.83147,0.55557],[0.77301,0.634393],[0.707107,0.707107],[0.634393,0.77301],[0.55557,0.83147],[0.471397,0.881921],[0.382683,0.92388],[0.290285,0.95694],[0.19509,0.980785],[0.098017,0.995185],[0.0,1.0],[-0.098017,0.995185],[-0.19509,0.980785],[-0.290285,0.95694],[-0.382683,0.92388],[-0.471397,0.881921],[-0.55557,0.83147],[-0.634393,0.77301],[-0.707107,0.707107],[-0.77301,0.634393],[-0.83147,0.55557],[-0.881921,0.471397],[-0.92388,0.382683],[-0.95694,0.290285],[-0.980785,0.19509],[-0.995185,0.098017],[-1.0,0.0],[-0.995185,-0.098017],[-0.980785,-0.19509],[-0.95694,-0.290285],[-0.92388,-0.382683],[-0.881921,-0.471397],[-0.83147,-0.55557],[-0.77301,-0.634393],[-0.707107,-0.707107],[-0.634393,-0.77301],[-0.55557,-0.83147],[-0.471397,-0.881921],[-0.382683,-0.92388],[-0.290285,-0.95694],[-0.19509,-0.980785],[-0.098017,-0.995185],[-0.0,-1.0],[0.098017,-0.995185],[0.19509,-0.980785],[0.290285,-0.95694],[0.382683,-0.92388],[0.471397,-0.881921],[0.55557,-0.83147],[0.634393,-0.77301],[0.707107,-0.707107],[0.77301,-0.634393],[0.83147,-0.55557],[0.881921,-0.471397],[0.92388,-0.382683],[0.95694,-0.290285],[0.980785,-0.19509],[0.995185,-0.098017]],"closed":true,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.28,0.0],[1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,0.28],[0.0,1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[-0.28,0.0],[-1.25,0.0]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1},{"points":[[0.0,-0.28],[0.0,-1.25]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.1}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},
+  "role-pair-support-tank": {"origin":[0,0],"parts":[{"pivot":[-1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-0.3,-1.2],[0.3,-1.2],[0.3,-0.3],[1.2,-0.3],[1.2,0.3],[0.3,0.3],[0.3,1.2],[-0.3,1.2],[-0.3,0.3],[-1.2,0.3],[-1.2,-0.3],[-0.3,-0.3]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07}]},{"pivot":[1.15,0],"scaleX":0.85,"scaleY":0.85,"paths":[{"points":[[-1,-1],[1,-1],[0.85,0.55],[0,1.25],[-0.85,0.55]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.07},{"points":[[0,-0.7],[0,0.7]],"closed":false,"fill":false,"stroke":true,"lineWidth":0.07}]}]},
+  "sun": {"paths":[{"commands":[["M",0,-2.95],["L",0.48,-2.55],["L",0.48,0.65],["L",-0.48,0.65],["L",-0.48,-2.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#9c6e2a","lineWidth":0.1},{"commands":[["M",0,-2.65],["L",0,0.48]],"stroke":true,"lineWidth":0.15},{"commands":[["M",-1,0.5],["L",-0.82,0.82],["L",-0.3,0.78],["L",0,0.9],["L",0.3,0.78],["L",0.82,0.82],["L",1,0.5],["L",0.42000000000000004,0.55],["L",0,0.35],["L",-0.42000000000000004,0.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#dba94b","lineWidth":0.075},{"commands":[["A",0,0.6,0.19,0,6.283185307179586]],"fill":true,"stroke":false,"fillColor":"#fff0a3"},{"commands":[["M",-0.25,0.6],["L",-0.34,0.6],["M",0.25,0.6],["L",0.34,0.6],["M",0,0.35],["L",0,0.26],["M",0,0.85],["L",0,0.94]],"lineWidth":0.04},{"points":[[-0.15,0.83],[0.15,0.83],[0.13,1.48],[-0.13,1.48]],"closed":true,"fill":true,"fillColor":"#775c36"},{"points":[[-0.14,0.94],[0.14,1.01]]},{"points":[[-0.14,1.0699999999999998],[0.14,1.1400000000000001]]},{"points":[[-0.14,1.2],[0.14,1.27]]},{"points":[[-0.14,1.33],[0.14,1.4]]},{"points":[[-0.18,1.48],[0.18,1.48],[0.16,1.59],[-0.16,1.59]],"closed":true,"fill":true,"fillColor":"#775c36"}],"origin":[0,-0.68]},
+  "dark": {"paths":[{"commands":[["M",0,-3.1],["L",0.5,-2.35],["L",0.35,-1.45],["L",0.53,-1.1],["L",0.32,-0.9200000000000002],["L",0.34,0.6],["L",-0.34,0.6],["L",-0.32,-0.9200000000000002],["L",-0.53,-1.1],["L",-0.35,-1.45],["L",-0.5,-2.35],["Z"]],"fill":true,"stroke":true,"fillColor":"#292035","lineWidth":0.1},{"commands":[["M",0,-2.8],["L",-0.13,-1.7],["L",0.12,-1.05],["L",0,0.48]],"stroke":true,"lineWidth":0.08499999999999999},{"commands":[["M",-0.9399999999999998,0.25],["L",-0.6,0.8],["L",0,0.65],["L",0.6,0.8],["L",0.9399999999999998,0.25],["L",0.5,0.4600000000000001],["L",0,0.42000000000000004],["L",-0.5,0.4600000000000001],["Z"]],"fill":true,"stroke":true,"fillColor":"#493057","lineWidth":0.075},{"points":[[-0.15,0.83],[0.15,0.83],[0.13,1.48],[-0.13,1.48]],"closed":true,"fill":true,"fillColor":"#49324f"},{"points":[[-0.14,0.94],[0.14,1.01]]},{"points":[[-0.14,1.0699999999999998],[0.14,1.1400000000000001]]},{"points":[[-0.14,1.2],[0.14,1.27]]},{"points":[[-0.14,1.33],[0.14,1.4]]},{"points":[[-0.18,1.48],[0.18,1.48],[0.16,1.59],[-0.16,1.59]],"closed":true,"fill":true,"fillColor":"#49324f"}],"origin":[0,-0.755]},
+  "pistol": {"paths":[{"commands":[["M",-1.55,-0.52],["L",1.15,-0.52],["L",1.37,-0.32],["L",1.37,0.029999999999999995],["L",-1.55,0.029999999999999995],["Z"]],"fill":true,"stroke":true,"fillColor":"#66616b","lineWidth":0.05333333333333334},{"commands":[["M",-1.3,0.029999999999999995],["L",0.91,0.029999999999999995],["L",0.76,0.23],["L",-0.38,0.23],["L",-0.61,1.27],["L",-1.27,1.27],["L",-1.04,0.2],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.46,0.22],["L",0.34,0.22],["L",0.22,0.64],["L",-0.5400000000000001,0.64],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.28,0.32],["L",0.11999999999999998,0.32],["L",0.05,0.51],["L",-0.31,0.51]],"stroke":true,"lineWidth":0.04},{"commands":[["M",-1.32,-0.37],["L",0.9599999999999999,-0.37]],"stroke":true,"lineWidth":0.05},{"commands":[["M",-1.16,-0.28],["L",-1.1,-0.07]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.9899999999999999,-0.28],["L",-0.93,-0.07]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.8199999999999998,-0.28],["L",-0.76,-0.07]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-1.0800000000000003,1.12],["L",-0.7,1.12]],"stroke":true,"lineWidth":0.06666666666666667}],"origin":[-0.08999999999999997,0.375]},
+  "shotgun": {"paths":[{"commands":[["M",0.55,-0.23999999999999996],["L",2.65,-0.23999999999999996],["L",2.65,-0.05],["L",0.55,-0.05],["Z"]],"fill":true,"stroke":true,"fillColor":"#66616b","lineWidth":0.05333333333333334},{"commands":[["M",2.52,-0.29],["L",2.77,-0.29],["L",2.77,0.02],["L",2.52,0.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.39],["L",0.75,-0.39],["L",0.89,-0.2],["L",0.7099999999999999,0.3],["L",-0.93,0.3],["L",-1.15,0.09],["Z"]],"fill":true,"stroke":true,"fillColor":"#66616b","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.21],["L",-1.4199999999999997,-0.21],["L",-2.15,-0.38],["L",-2.58,-0.38],["L",-2.58,0.56],["L",-2.12,0.56],["L",-1.55,0.17],["L",-1.1,0.14],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-2.4,-0.23],["L",-2.4,0.39]],"stroke":true,"lineWidth":0.1},{"commands":[["M",-0.72,0.3],["L",-0.26,0.3],["L",-0.49,1.02],["L",-0.99,1.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.25,0.3],["L",0.34,0.3],["L",0.2,0.64],["L",-0.34,0.64],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.13,0.4],["L",0.2,0.4],["L",0.11999999999999998,0.5400000000000001],["L",-0.19,0.5400000000000001]],"stroke":true,"lineWidth":0.03666666666666667},{"commands":[["M",-0.95,-0.23999999999999996],["L",0.59,-0.23999999999999996]],"stroke":true,"lineWidth":0.056666666666666664},{"commands":[["M",0.8,-0.11999999999999998],["L",1.95,-0.11999999999999998],["L",1.95,0.4],["L",0.8,0.4],["Z"]],"fill":true,"stroke":true,"fillColor":"#59525e","lineWidth":0.05333333333333334},{"commands":[["M",0.97,0],["L",0.97,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.14,0],["L",1.14,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.31,0],["L",1.31,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.48,0],["L",1.48,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",1.65,0],["L",1.65,0.26]],"stroke":true,"lineWidth":0.05},{"commands":[["M",0.78,0.18],["L",2.25,0.18]],"stroke":true,"lineWidth":0.1}],"origin":[0.09499999999999997,0.315]},
+  "sniper": {"paths":[{"commands":[["M",0.55,-0.23999999999999996],["L",3.1,-0.23999999999999996],["L",3.1,-0.05],["L",0.55,-0.05],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",2.97,-0.29],["L",3.22,-0.29],["L",3.22,0.02],["L",2.97,0.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.39],["L",0.75,-0.39],["L",0.89,-0.2],["L",0.7099999999999999,0.3],["L",-0.93,0.3],["L",-1.15,0.09],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",-1.15,-0.21],["L",-1.4199999999999997,-0.21],["L",-2.15,-0.38],["L",-2.58,-0.38],["L",-2.58,0.56],["L",-2.12,0.56],["L",-1.55,0.17],["L",-1.1,0.14],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-2.4,-0.23],["L",-2.4,0.39]],"stroke":true,"lineWidth":0.1},{"commands":[["M",-0.72,0.3],["L",-0.26,0.3],["L",-0.49,1.02],["L",-0.99,1.02],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.25,0.3],["L",0.34,0.3],["L",0.2,0.64],["L",-0.34,0.64],["Z"]],"fill":true,"stroke":true,"fillColor":"#292b35","lineWidth":0.05333333333333334},{"commands":[["M",-0.13,0.4],["L",0.2,0.4],["L",0.11999999999999998,0.5400000000000001],["L",-0.19,0.5400000000000001]],"stroke":true,"lineWidth":0.03666666666666667},{"commands":[["M",-0.95,-0.23999999999999996],["L",0.59,-0.23999999999999996]],"stroke":true,"lineWidth":0.056666666666666664},{"commands":[["M",0.1,0.3],["L",0.55,0.3],["L",0.45,0.85],["L",-0.02,0.85],["Z"]],"fill":true,"stroke":true,"fillColor":"#36516b","lineWidth":0.05333333333333334},{"commands":[["M",-0.55,-0.42],["L",-0.55,-0.62],["L",0.25,-0.62],["L",0.25,-0.42]],"stroke":true,"lineWidth":0.06666666666666667},{"commands":[["M",-1.03,-0.85],["L",0.69,-0.85],["L",0.69,-0.56],["L",-1.03,-0.56],["Z"]],"fill":true,"stroke":true,"fillColor":"#3a607a","lineWidth":0.05333333333333334},{"commands":[["M",-1.16,-0.9599999999999999],["L",-0.85,-0.9599999999999999],["L",-0.85,-0.46],["L",-1.16,-0.46],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",0.5,-1],["L",0.94,-1],["L",0.94,-0.42],["L",0.5,-0.42],["Z"]],"fill":true,"stroke":true,"fillColor":"#547c98","lineWidth":0.05333333333333334},{"commands":[["M",0.78,-0.87],["L",0.78,-0.55]],"stroke":true,"lineWidth":0.1}],"origin":[0.32000000000000006,0.010000000000000009]},
+  "bow": {"paths":[{"commands":[["M",-0.2,-2.18],["C",0.12,-1.94,0.43,-1.75,0.58,-1.25],["C",0.72,-0.76,0.53,-0.46,0.44,-0.23],["L",0.34,-0.23],["C",0.35,-0.65,0.54,-0.78,0.42,-1.27],["C",0.3,-1.74,0.02,-1.93,-0.2,-2.18],["Z"]],"fill":true},{"commands":[["M",-0.2,2.18],["C",0.12,1.94,0.43,1.75,0.58,1.25],["C",0.72,0.76,0.53,0.46,0.44,0.23],["L",0.34,0.23],["C",0.35,0.65,0.54,0.78,0.42,1.27],["C",0.3,1.74,0.02,1.93,-0.2,2.18],["Z"]],"fill":true},{"points":[[0.32,-0.25],[0.48,-0.25],[0.48,0.25],[0.32,0.25]],"closed":true,"fill":true},{"points":[[0.34,-0.12],[0.46,-0.12]]},{"points":[[0.34,0.12],[0.46,0.12]]}],"string":{"start":[-0.2,-2.18],"end":[-0.2,2.18],"restX":-0.2,"pullX":-1.1},"origin":[0.21492187499999996,0]},
+  "harpoon": {"paths":[{"points":[[-2.4,-0.09],[1.14,-0.09],[1.14,-0.29],[2.55,0],[1.14,0.29],[1.14,0.09],[-2.4,0.09]],"closed":true,"fill":true},{"points":[[-2.53,-0.17],[-2.28,-0.17],[-2.28,0.17],[-2.53,0.17]],"closed":true,"fill":true},{"points":[[1.34,0.07],[0.81,0.68],[0.61,0.46],[0.95,0.12]],"closed":true,"fill":true},{"points":[[1.24,0],[2.12,0]]},{"points":[[-1.06,-0.15],[-0.22,-0.15],[-0.16,0.15],[-1.12,0.15]],"closed":true,"fill":true,"fillColor":"#70513d"},{"points":[[-0.98,-0.14],[-1.04,0.14]]},{"points":[[-0.82,-0.14],[-0.88,0.14]]},{"points":[[-0.6599999999999999,-0.14],[-0.72,0.14]]},{"points":[[-0.5,-0.14],[-0.56,0.14]]},{"points":[[-0.33999999999999997,-0.14],[-0.4,0.14]]}],"origin":[0.010000000000000009,0.19500000000000003]},
+  "wrench": {"paths":[{"commands":[["M",-1.12,-0.43],["L",-0.76,-0.43],["L",-0.57,-0.22],["L",0.57,-0.22],["L",0.76,-0.43],["L",1.12,-0.43],["L",1.23,-0.22],["L",0.86,-0.22],["L",0.74,0],["L",0.86,0.22],["L",1.23,0.22],["L",1.12,0.43],["L",0.76,0.43],["L",0.57,0.22],["L",-0.57,0.22],["L",-0.76,0.43],["L",-1.12,0.43],["L",-1.23,0.22],["L",-0.86,0.22],["L",-0.74,0],["L",-0.86,-0.22],["L",-1.23,-0.22],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(105,137,56,.96)","lineWidth":0.03663003663003663},{"commands":[["M",-0.5,-0.08],["L",0.5,-0.08],["L",0.5,0.08],["L",-0.5,0.08],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(12,16,14,.55)","lineWidth":0.016483516483516484},{"commands":[["M",-0.45,-0.14],["L",0.45,-0.14]],"stroke":true,"lineWidth":0.020146520146520148}],"origin":[0,0]},
+  "gear": {"paths":[{"commands":[["M",0.87,0],["L",0.996917333733128,0.07845909572784494],["L",0.9767658813208723,0.21430915306505077],["L",0.8325380920870217,0.2525476692113822],["L",0.8037751932848195,0.3329345861576281],["L",0.8910065241883679,0.45399049973954675],["L",0.8204014435255135,0.5717879602276122],["L",0.6725190944255811,0.5519221572223716],["L",0.6151828996322964,0.6151828996322962],["L",0.6494480483301835,0.760405965600031],["L",0.5391383229110004,0.8422172337162864],["L",0.41011516103861806,0.7672714999830689],["L",0.33293458615762817,0.8037751932848195],["L",0.30901699437494745,0.9510565162951535],["L",0.1757962799343547,0.9844265680898916],["L",0.08527491208671786,0.8658107122048112],["L",5.327213576290987e-17,0.87],["L",-0.07845909572784487,0.996917333733128],["L",-0.21430915306505058,0.9767658813208725],["L",-0.2525476692113821,0.8325380920870218],["L",-0.3329345861576281,0.8037751932848195],["L",-0.45399049973954675,0.8910065241883679],["L",-0.5717879602276121,0.8204014435255137],["L",-0.5519221572223715,0.6725190944255813],["L",-0.6151828996322962,0.6151828996322964],["L",-0.7604059656000308,0.6494480483301838],["L",-0.8422172337162864,0.5391383229110004],["L",-0.7672714999830689,0.41011516103861817],["L",-0.8037751932848195,0.3329345861576282],["L",-0.9510565162951535,0.3090169943749475],["L",-0.9844265680898916,0.17579627993435473],["L",-0.8658107122048112,0.08527491208671792],["L",-0.87,1.0654427152581974e-16],["L",-0.9969173337331282,-0.07845909572784437],["L",-0.9767658813208723,-0.2143091530650509],["L",-0.8325380920870218,-0.252547669211382],["L",-0.8037751932848195,-0.332934586157628],["L",-0.8910065241883681,-0.45399049973954625],["L",-0.8204014435255135,-0.5717879602276125],["L",-0.6725190944255813,-0.5519221572223714],["L",-0.6151828996322964,-0.6151828996322962],["L",-0.6494480483301841,-0.7604059656000305],["L",-0.5391383229110001,-0.8422172337162867],["L",-0.4101151610386182,-0.7672714999830689],["L",-0.3329345861576286,-0.8037751932848193],["L",-0.30901699437494756,-0.9510565162951535],["L",-0.1757962799343548,-0.9844265680898916],["L",-0.08527491208671759,-0.8658107122048113],["L",-1.598164072887296e-16,-0.87],["L",0.07845909572784432,-0.9969173337331282],["L",0.21430915306505088,-0.9767658813208723],["L",0.252547669211382,-0.8325380920870218],["L",0.3329345861576283,-0.8037751932848194],["L",0.4539904997395466,-0.891006524188368],["L",0.571787960227612,-0.8204014435255138],["L",0.5519221572223717,-0.6725190944255811],["L",0.6151828996322962,-0.6151828996322964],["L",0.7604059656000305,-0.6494480483301841],["L",0.8422172337162867,-0.5391383229110002],["L",0.7672714999830688,-0.4101151610386182],["L",0.8037751932848193,-0.33293458615762866],["L",0.9510565162951535,-0.3090169943749476],["L",0.9844265680898916,-0.17579627993435484],["L",0.8658107122048113,-0.08527491208671764],["Z"]],"fill":true,"stroke":true,"fillColor":"rgb(64,57,17)","lineWidth":0.04},{"commands":[["A",0,0,0.73,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(18,24,25,.96)","lineWidth":0.024},{"commands":[["M",-0.04364592461617385,-0.1951794898661211],["L",-0.06389338665397004,-0.6368026657779364],["L",0.06389338665397011,-0.6368026657779364],["L",0.04364592461617387,-0.1951794898661211],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",0.14720743421366136,-0.1353882244223277],["L",0.5195405924343593,-0.3737346288651279],["L",0.5834339790883294,-0.26306803691280867],["L",0.19085335882983523,-0.059791265443793436],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",0.19085335882983523,0.05979126544379339],["L",0.5834339790883294,0.2630680369128085],["L",0.5195405924343595,0.37373462886512776],["L",0.14720743421366136,0.13538822442232765],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",0.04364592461617387,0.1951794898661211],["L",0.06389338665397011,0.6368026657779364],["L",-0.06389338665397004,0.6368026657779364],["L",-0.04364592461617385,0.1951794898661211],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",-0.14720743421366125,0.13538822442232779],["L",-0.5195405924343592,0.3737346288651281],["L",-0.5834339790883294,0.2630680369128088],["L",-0.19085335882983517,0.05979126544379345],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["M",-0.19085335882983523,-0.0597912654437934],["L",-0.5834339790883294,-0.2630680369128086],["L",-0.5195405924343593,-0.37373462886512804],["L",-0.1472074342136613,-0.13538822442232776],["Z"]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.42)","lineWidth":0.02},{"commands":[["A",3.551475717527324e-17,-0.58,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",0.5022947341949744,-0.29,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",0.5022947341949745,0.28999999999999987,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",3.551475717527324e-17,0.58,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",-0.5022947341949743,0.2900000000000002,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["A",-0.5022947341949744,-0.2900000000000001,0.06,0,6.283185307179586]],"fill":true,"stroke":true,"fillColor":"rgba(230,202,59,.85)","lineWidth":0.02},{"commands":[["M",0.19052558883257653,0.10999999999999999],["L",1.3471114790620886e-17,0.22],["L",-0.19052558883257645,0.11000000000000007],["L",-0.19052558883257653,-0.10999999999999995],["L",-4.041334437186265e-17,-0.22],["L",0.19052558883257653,-0.10999999999999993],["Z"]],"fill":true,"stroke":true,"fillColor":"rgb(64,57,17)","lineWidth":0.03},{"commands":[["A",0,0,0.075,0,6.283185307179586]],"fill":true,"stroke":false,"fillColor":"#fff7c2"}],"origin":[-1.1102230246251565e-16,-1.1102230246251565e-16]},
+  "sun-blessed": {"paths":[{"commands":[["M",0,-2.95],["L",0.48,-2.55],["L",0.48,0.65],["L",-0.48,0.65],["L",-0.48,-2.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#195a77","lineWidth":0.1},{"commands":[["M",0,-2.65],["L",0,0.48]],"stroke":true,"lineWidth":0.15},{"commands":[["M",-1,0.5],["L",-0.82,0.82],["L",-0.3,0.78],["L",0,0.9],["L",0.3,0.78],["L",0.82,0.82],["L",1,0.5],["L",0.42000000000000004,0.55],["L",0,0.35],["L",-0.42000000000000004,0.55],["Z"]],"fill":true,"stroke":true,"fillColor":"#248dbc","lineWidth":0.075},{"commands":[["A",0,0.6,0.19,0,6.283185307179586]],"fill":true,"stroke":false,"fillColor":"#8be7ff"},{"commands":[["M",-0.25,0.6],["L",-0.34,0.6],["M",0.25,0.6],["L",0.34,0.6],["M",0,0.35],["L",0,0.26],["M",0,0.85],["L",0,0.94]],"lineWidth":0.04},{"points":[[-0.15,0.83],[0.15,0.83],[0.13,1.48],[-0.13,1.48]],"closed":true,"fill":true,"fillColor":"#245c75"},{"points":[[-0.14,0.94],[0.14,1.01]]},{"points":[[-0.14,1.0699999999999998],[0.14,1.1400000000000001]]},{"points":[[-0.14,1.2],[0.14,1.27]]},{"points":[[-0.14,1.33],[0.14,1.4]]},{"points":[[-0.18,1.48],[0.18,1.48],[0.16,1.59],[-0.16,1.59]],"closed":true,"fill":true,"fillColor":"#245c75"}],"origin":[0,-0.68]},
+  "frost-scythe": {"paths":[{"points":[[-0.1,-2.06],[0.1,-2.06],[0.09,1.86],[0,2.06],[-0.09,1.86]],"closed":true,"fill":true,"fillColor":"#293e60","stroke":true},{"commands":[["M",-0.26,-2.18],["L",0.18,-2.61],["L",0.41,-2.33],["L",0.91,-2.43],["L",1.06,-2.15],["L",1.59,-2.01],["L",1.67,-1.72],["L",2.09,-1.43],["L",2.75,-0.56],["C",1.91,-1.23,0.73,-1.71,-0.19,-1.56],["L",-0.3,-1.77],["Z"]],"fill":true,"fillColor":"#426e9c"},{"points":[[0.13,-2.39],[0.4,-1.88],[1.61,-1.77],[2.75,-0.56]],"lineWidth":0.035},{"points":[[-0.24,-1.96],[0,-2.21],[0.24,-1.96],[0,-1.68]],"closed":true,"fill":true,"fillColor":"#8ab9de","stroke":true},{"points":[[0,-2.06],[0.1,-1.96],[0,-1.79],[-0.1,-1.96]],"closed":true,"fill":true,"fillColor":"#b9dcf0","stroke":false},{"points":[[0,-1.6],[0,1.66]],"lineWidth":0.035},{"points":[[-0.16,1.66],[0,2.1],[0.16,1.66],[0,1.46]],"closed":true,"fill":true,"fillColor":"#6595bb","stroke":true}],"origin":[0,0]},
+  "chain-scythe-right": {"paths":[{"points":[[-0.09,-1.5],[0.09,-1.5],[0.08,1.26],[-0.08,1.26]],"closed":true,"fill":true,"fillColor":"#20585d"},{"points":[[-0.18,-1.57],[0.65,-1.57],[1.46,-1.23],[1.77,-0.57],[1.72,-0.13],[1.46,-0.73],[0.52,-1.13],[-0.18,-1.13]],"closed":true,"fill":true,"fillColor":"#2d8186"},{"points":[[-0.15,-1.64],[0.15,-1.64],[0.15,-1.1],[-0.15,-1.1]],"closed":true,"fill":true,"fillColor":"#368a90"},{"points":[[-0.12,1.13],[0.12,1.13],[0.12,1.3],[-0.12,1.3]],"closed":true,"fill":true,"fillColor":"#368a90"},{"commands":[["M",-0.16,-1.05],["C",-0.22,-1.06,-0.23,-0.97,-0.14,-0.9299999999999999],["L",0.12,-0.8],["C",0.21,-0.76,0.23,-0.85,0.14,-0.89],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,-0.5700000000000001],["C",-0.22,-0.5800000000000001,-0.23,-0.49,-0.14,-0.45],["L",0.12,-0.32],["C",0.21,-0.28,0.23,-0.37,0.14,-0.41000000000000003],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,-0.09000000000000004],["C",-0.22,-0.10000000000000003,-0.23,-0.010000000000000037,-0.14,0.02999999999999997],["L",0.12,0.15999999999999998],["C",0.21,0.19999999999999996,0.23,0.10999999999999996,0.14,0.06999999999999997],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,0.38999999999999996],["C",-0.22,0.37999999999999995,-0.23,0.47,-0.14,0.51],["L",0.12,0.6399999999999999],["C",0.21,0.6799999999999999,0.23,0.59,0.14,0.5499999999999999],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",-0.16,0.8699999999999999],["C",-0.22,0.8599999999999999,-0.23,0.95,-0.14,0.99],["L",0.12,1.1199999999999999],["C",0.21,1.16,0.23,1.0699999999999998,0.14,1.03],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022}],"origin":[0,0]},
+  "chain-scythe-left": {"paths":[{"points":[[0.09,-1.5],[-0.09,-1.5],[-0.08,1.26],[0.08,1.26]],"closed":true,"fill":true,"fillColor":"#20585d"},{"points":[[0.18,-1.57],[-0.65,-1.57],[-1.46,-1.23],[-1.77,-0.57],[-1.72,-0.13],[-1.46,-0.73],[-0.52,-1.13],[0.18,-1.13]],"closed":true,"fill":true,"fillColor":"#2d8186"},{"points":[[0.15,-1.64],[-0.15,-1.64],[-0.15,-1.1],[0.15,-1.1]],"closed":true,"fill":true,"fillColor":"#368a90"},{"points":[[0.12,1.13],[-0.12,1.13],[-0.12,1.3],[0.12,1.3]],"closed":true,"fill":true,"fillColor":"#368a90"},{"commands":[["M",0.16,-1.05],["C",0.22,-1.06,0.23,-0.97,0.14,-0.9299999999999999],["L",-0.12,-0.8],["C",-0.21,-0.76,-0.23,-0.85,-0.14,-0.89],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,-0.5700000000000001],["C",0.22,-0.5800000000000001,0.23,-0.49,0.14,-0.45],["L",-0.12,-0.32],["C",-0.21,-0.28,-0.23,-0.37,-0.14,-0.41000000000000003],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,-0.09000000000000004],["C",0.22,-0.10000000000000003,0.23,-0.010000000000000037,0.14,0.02999999999999997],["L",-0.12,0.15999999999999998],["C",-0.21,0.19999999999999996,-0.23,0.10999999999999996,-0.14,0.06999999999999997],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,0.38999999999999996],["C",0.22,0.37999999999999995,0.23,0.47,0.14,0.51],["L",-0.12,0.6399999999999999],["C",-0.21,0.6799999999999999,-0.23,0.59,-0.14,0.5499999999999999],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022},{"commands":[["M",0.16,0.8699999999999999],["C",0.22,0.8599999999999999,0.23,0.95,0.14,0.99],["L",-0.12,1.1199999999999999],["C",-0.21,1.16,-0.23,1.0699999999999998,-0.14,1.03],["Z"]],"fill":true,"fillColor":"#377b80","lineWidth":0.022}],"origin":[0,0]},
+  "small-wrench": {"paths":[{"commands":[["M",-0.85,-0.17],["L",0.45,-0.17],["L",0.68,-0.43],["L",1.07,-0.43],["L",1.22,-0.2],["L",0.86,-0.2],["L",0.71,0],["L",0.86,0.2],["L",1.22,0.2],["L",1.07,0.43],["L",0.68,0.43],["L",0.45,0.17],["L",-0.85,0.17],["C",-1.21,0.17,-1.21,-0.17,-0.85,-0.17],["Z"]],"fill":true,"fillColor":"rgba(105,137,56,.96)"},{"points":[[-0.65,-0.065],[0.34,-0.065]],"lineWidth":0.035},{"commands":[["A",-0.94,0,0.085,0,6.283185307179586]],"stroke":true,"lineWidth":0.035}],"origin":[0.050000000000000044,0]},
+  "melon-slice": {"paths":[{"commands":[["M",-1.65,-0.55],["L",1.65,-0.55],["C",1.31,1.16,-1.31,1.16,-1.65,-0.55],["Z"]],"fill":true,"fillColor":"#285841"},{"commands":[["M",-1.47,-0.5],["L",1.47,-0.5],["C",1.15,0.92,-1.15,0.92,-1.47,-0.5],["Z"]],"fill":true,"fillColor":"#6b9956","stroke":false},{"commands":[["M",-1.29,-0.45],["L",1.29,-0.45],["C",1,0.7,-1,0.7,-1.29,-0.45],["Z"]],"fill":true,"fillColor":"#9dbd68","stroke":false},{"points":[[-0.68,-0.29],[-0.58,-0.13],[-0.64,0.01],[-0.74,-0.15]],"closed":true,"fill":true,"fillColor":"#405c35","stroke":false},{"points":[[-0.05,-0.23],[0.05,-0.05],[0,0.1],[-0.1,-0.05]],"closed":true,"fill":true,"fillColor":"#405c35","stroke":false},{"points":[[0.64,-0.29],[0.74,-0.15],[0.64,0.01],[0.58,-0.13]],"closed":true,"fill":true,"fillColor":"#405c35","stroke":false},{"commands":[["M",-1.38,-0.34],["C",-1.09,0.87,1.09,0.87,1.38,-0.34]],"lineWidth":0.03}],"origin":[0,0.09124999999999994]},
+  "melon-slush": {"paths":[{"commands":[["M",-1.46,-0.31],["L",1.46,-0.31],["L",1.08,0.61],["C",0.61,0.93,-0.61,0.93,-1.08,0.61],["Z"]],"fill":true,"fillColor":"#4e8c6b"},{"points":[[-0.15,0.81],[0.15,0.81],[0.18,1.03],[-0.18,1.03]],"closed":true,"fill":true,"fillColor":"#3c735b","stroke":true},{"points":[[-0.65,1.01],[0.65,1.01],[0.7,1.15],[-0.7,1.15]],"closed":true,"fill":true,"fillColor":"#4e8c6b","stroke":true},{"commands":[["M",-1.33,-0.34],["C",-1.29,-0.82,-0.76,-0.96,-0.64,-1.33],["C",-0.34,-1.63,-0.15,-1.31,0.04,-1.56],["C",0.34,-1.48,0.51,-1.16,0.76,-1.15],["C",1.1,-1.02,1.25,-0.77,1.33,-0.34],["Z"]],"fill":true,"fillColor":"#d4f0de"},{"points":[[-0.85,-0.63],[-0.57,-1.13],[-0.12,-0.89],[-0.34,-0.45]],"closed":true,"fill":true,"fillColor":"#a5d89e","stroke":true},{"points":[[0.11,-1.05],[0.47,-1.32],[0.88,-0.79],[0.5,-0.54]],"closed":true,"fill":true,"fillColor":"#a5d89e","stroke":true},{"points":[[-0.85,-0.63],[-0.34,-0.45]],"lineWidth":0.035},{"points":[[0.11,-1.05],[0.5,-0.54]],"lineWidth":0.035},{"points":[[-1.18,-0.1],[1.18,-0.1]],"lineWidth":0.035},{"commands":[["M",-0.78,0.13],["C",-0.41,0.44,0.41,0.44,0.78,0.13]],"lineWidth":0.035}],"origin":[0,-0.20500000000000007]},
+  "snow-crystal": {"paths":[{"points":[[0.36,-0.09],[1.46,-0.09],[1.72,0],[1.46,0.09],[0.36,0.09]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.76,-0.02],[1.04,-0.37],[1.02,-0.56],[0.87,-0.48],[0.57,-0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.76,0.02],[1.04,0.37],[1.02,0.56],[0.87,0.48],[0.57,0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.2579,0.2668],[0.8079,1.2194],[0.86,1.4896],[0.6521,1.3094],[0.1021,0.3568]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3973,0.6482],[0.8404,0.7157],[0.995,0.6033],[0.8507,0.5134],[0.3716,0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3627,0.6682],[0.1996,1.0857],[0.025,1.1633],[0.0193,0.9934],[0.1984,0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.1021,0.3568],[-0.6521,1.3094],[-0.86,1.4896],[-0.8079,1.2194],[-0.2579,0.2668]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3627,0.6682],[-0.1996,1.0857],[-0.025,1.1633],[-0.0193,0.9934],[-0.1984,0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3973,0.6482],[-0.8404,0.7157],[-0.995,0.6033],[-0.8507,0.5134],[-0.3716,0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.36,0.09],[-1.46,0.09],[-1.72,0],[-1.46,-0.09],[-0.36,-0.09]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.76,0.02],[-1.04,0.37],[-1.02,0.56],[-0.87,0.48],[-0.57,0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.76,-0.02],[-1.04,-0.37],[-1.02,-0.56],[-0.87,-0.48],[-0.57,-0.1]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.2579,-0.2668],[-0.8079,-1.2194],[-0.86,-1.4896],[-0.6521,-1.3094],[-0.1021,-0.3568]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3973,-0.6482],[-0.8404,-0.7157],[-0.995,-0.6033],[-0.8507,-0.5134],[-0.3716,-0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[-0.3627,-0.6682],[-0.1996,-1.0857],[-0.025,-1.1633],[-0.0193,-0.9934],[-0.1984,-0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.1021,-0.3568],[0.6521,-1.3094],[0.86,-1.4896],[0.8079,-1.2194],[0.2579,-0.2668]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3627,-0.6682],[0.1996,-1.0857],[0.025,-1.1633],[0.0193,-0.9934],[0.1984,-0.5436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.3973,-0.6482],[0.8404,-0.7157],[0.995,-0.6033],[0.8507,-0.5134],[0.3716,-0.4436]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.4,0],[0.2,0.3464],[-0.2,0.3464],[-0.4,0],[-0.2,-0.3464],[0.2,-0.3464]],"closed":true,"fill":true,"fillColor":"#497c9b"},{"points":[[0.22,0],[0.11,0.1905],[-0.11,0.1905],[-0.22,0],[-0.11,-0.1905],[0.11,-0.1905]],"closed":true,"fill":true,"fillColor":"#497c9b"}],"origin":[0,0]},
+  "electronic-shotgun": {"paths":[{"points":[[-1.25,-0.74],[0.87,-0.74],[0.94,-0.66],[0.94,0.2],[0.8,0.3],[-1.23,0.3],[-1.48,0.04],[-1.48,-0.45]],"closed":true,"fill":true,"fillColor":"#873b23"},{"points":[[0.94,-0.66],[1.53,-0.66],[1.53,0.2],[0.94,0.2]],"closed":true,"fill":true,"fillColor":"#46261e"},{"points":[[1.28,-0.47],[1.28,0.01]],"lineWidth":0.035},{"points":[[-1.02,0.3],[-0.38,0.3],[-0.56,1.28],[-1.25,1.28]],"closed":true,"fill":true,"fillColor":"#5c3024"},{"points":[[-0.26,0.36],[0.5,0.36],[0.44,0.8],[-0.33,0.8]],"closed":true,"lineWidth":0.055},{"points":[[-0.04,0.34],[-0.05,0.57],[0.13,0.64]],"lineWidth":0.045},{"points":[[-1.18,-0.5],[-0.29,-0.5],[-0.29,-0.08],[-1.18,-0.08]],"closed":true,"fill":true,"fillColor":"#54291e"},{"points":[[-1.02,-0.29],[-0.45,-0.29]],"lineWidth":0.035},{"points":[[0.02,-0.5],[0.02,-0.09]],"lineWidth":0.035},{"points":[[0.26,-0.5],[0.26,-0.09]],"lineWidth":0.035},{"points":[[0.5,-0.5],[0.5,-0.09]],"lineWidth":0.035},{"points":[[-1.25,-0.85],[-0.78,-0.85],[-0.78,-0.74],[-1.25,-0.74]],"closed":true,"fill":true,"fillColor":"#873b23"},{"points":[[-1.04,1.02],[-0.7,1.02]],"lineWidth":0.035}],"origin":[0.025000000000000022,0.21500000000000002]},
+  "spellbook": {"paths":[{"points":[[-1.48,-1.07],[-0.12,-0.88],[0,-0.67],[0.12,-0.88],[1.48,-1.07],[1.48,0.91],[0.16,1.1],[0,0.97],[-0.16,1.1],[-1.48,0.91]],"closed":true,"fill":true,"fillColor":"#362450"},{"points":[[-1.3,-0.9],[-0.15,-0.73],[0,-0.57],[0,0.78],[-0.16,0.9],[-1.3,0.73]],"closed":true,"fill":true,"fillColor":"#8062a3"},{"points":[[1.3,-0.9],[0.15,-0.73],[0,-0.57],[0,0.78],[0.16,0.9],[1.3,0.73]],"closed":true,"fill":true,"fillColor":"#8062a3"},{"points":[[0,-0.57],[0,0.8]],"lineWidth":0.045},{"points":[[-1.05,-0.48],[-0.35,-0.36]],"lineWidth":0.025},{"points":[[0.35,-0.36],[1.05,-0.48]],"lineWidth":0.025},{"points":[[-1.05,-0.18],[-0.35,-0.06]],"lineWidth":0.025},{"points":[[0.35,-0.06],[1.05,-0.18]],"lineWidth":0.025},{"points":[[-1.05,0.12],[-0.35,0.24]],"lineWidth":0.025},{"points":[[0.35,0.24],[1.05,0.12]],"lineWidth":0.025},{"points":[[-1.05,0.42],[-0.35,0.54]],"lineWidth":0.025},{"points":[[0.35,0.54],[1.05,0.42]],"lineWidth":0.025},{"points":[[0,0.9],[0.18,1.05],[0.18,1.45],[0,1.31],[-0.18,1.45],[-0.18,1.05]],"closed":true,"fill":true,"fillColor":"#503570"}],"leaf":{"left":-1.3,"right":1.3,"top":-0.9,"bottom":0.73,"color":"#8062a3"},"origin":[0,0.18999999999999995]},
+  "moon-crescent": {"origin":[0,0],"paths":[{"commands":[["M",1.63,0],["C",1.63,0.9002241424999999,0.9002241424999999,1.63,0,1.63],["C",-0.9002241424999999,1.63,-1.63,0.9002241424999999,-1.63,0],["C",-1.63,-0.9002241424999999,-0.9002241424999999,-1.63,0,-1.63],["C",0.9002241424999999,-1.63,1.63,-0.9002241424999999,1.63,0],["Z"],["M",1.6,0],["C",1.6,-0.563330445,1.143330445,-1.02,0.58,-1.02],["C",0.016669555000000003,-1.02,-0.44000000000000006,-0.563330445,-0.44000000000000006,0],["C",-0.44000000000000006,0.563330445,0.016669555000000003,1.02,0.58,1.02],["C",1.143330445,1.02,1.6,0.563330445,1.6,0],["Z"]],"fill":true,"fillColor":"#4e6a8c","lineWidth":0.055},{"commands":[["M",0.05,-1.44],["C",-1.21,-1.43,-1.85,0.46,-0.64,1.3]],"lineWidth":0.04},{"commands":[["M",0.12,-1.12],["C",-0.98,-0.77,-1.02,0.67,-0.14,1.11]],"lineWidth":0.045},{"points":[[-1.49,0],[-1.16,-0.15],[-0.91,0],[-1.16,0.15],[-1.49,0]],"lineWidth":0.05},{"commands":[["M",-0.86,-1.13],["L",-0.78,-0.9],["L",-0.55,-0.94]],"lineWidth":0.04},{"commands":[["M",-0.86,1.13],["L",-0.78,0.9],["L",-0.55,0.94]],"lineWidth":0.04}]},
+  "front-fist": {"paths":[{"points":[[-0.57,0.43],[-0.84,0.08],[-0.82,-0.46],[-0.65,-0.82],[-0.32,-1.02],[0.05,-1.07],[0.4,-0.96],[0.64,-0.73],[0.71,-0.4],[0.88,-0.15],[0.86,0.23],[0.57,0.48],[0.43,0.86],[-0.44,0.86]],"closed":true,"fill":true,"fillColor":"#702e38"},{"commands":[["M",-0.62,-0.03],["C",-0.34,0.1,0.22,0.05,0.45,-0.14],["L",0.47,-0.54]],"lineWidth":0.035},{"commands":[["M",0.79,-0.13],["C",0.48,-0.22,0.36,0.02,0.41,0.26],["L",0.6,0.44]],"lineWidth":0.035},{"points":[[-0.29,-0.62],[-0.28,-0.16]],"lineWidth":0.035},{"points":[[0.05,-0.64],[0.07,-0.13]],"lineWidth":0.035},{"points":[[-0.48,0.57],[0.48,0.57],[0.43,0.94],[-0.43,0.94]],"closed":true,"fill":true,"fillColor":"#49232c"},{"points":[[-0.4,0.77],[0.4,0.77]],"lineWidth":0.035}],"origin":[0.020000000000000018,-0.06500000000000006]},
+  "shoe-sole": {"paths":[{"commands":[["M",-0.58,-1.22],["C",-0.92,-1.02,-0.94,-0.56,-0.77,-0.21],["L",-0.5,0.39],["L",-0.48,0.96],["C",-0.27,1.24,0.28,1.24,0.48,0.96],["L",0.49,0.38],["L",0.77,-0.2],["C",0.98,-0.64,0.85,-1.08,0.55,-1.24],["C",0.2,-1.42,-0.24,-1.4,-0.58,-1.22],["Z"]],"fill":true,"fillColor":"#542b34"},{"points":[[-0.58,-1.06],[-0.11,-1.15],[-0.1,-0.68],[-0.63,-0.62]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[0.11,-1.15],[0.58,-1.06],[0.63,-0.62],[0.1,-0.68]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[-0.65,-0.43],[-0.13,-0.46],[-0.1,-0.05],[-0.48,0.07]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[0.13,-0.46],[0.65,-0.43],[0.48,0.07],[0.1,-0.05]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[-0.36,0.55],[0.36,0.55],[0.35,0.9],[0.2,1.01],[-0.2,1.01],[-0.35,0.9]],"closed":true,"fill":true,"fillColor":"#7b3d49"},{"points":[[-0.36,0.26],[0,0.41],[0.36,0.26]],"lineWidth":0.035}],"origin":[-0.0007697211371527346,-0.09770446777343744]},
+  "puzzle-cube": {"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022}],"origin":[0,0.0483432399999999]},
+  "simple-shield": {"paths":[{"points":[[-1.72,-0.7788],[-1.45,-1.0266],[1.45,-1.0266],[1.72,-0.7788],[1.72,0.7788],[1.45,1.0266],[-1.45,1.0266],[-1.72,0.7788]],"closed":true,"fill":true,"fillColor":"#694524"},{"points":[[-1.43,-0.6843999999999999],[1.43,-0.6843999999999999],[1.43,0.6843999999999999],[-1.43,0.6843999999999999],[-1.43,-0.6843999999999999]],"lineWidth":0.035},{"points":[[-0.23,-0.44839999999999997],[0.23,-0.44839999999999997],[0.32,0],[0.23,0.44839999999999997],[-0.23,0.44839999999999997],[-0.32,0]],"closed":true,"fill":true,"fillColor":"#986738"},{"points":[[-1.62,0],[-1.1,0]],"lineWidth":0.035},{"points":[[1.1,0],[1.62,0]],"lineWidth":0.035}],"origin":[0,0]},
+  "spirit-shield": {"paths":[{"commands":[["M",-1.15,-0.98],["L",0,-1.2],["L",1.15,-0.98],["L",1.05,0.34],["C",0.8,0.95,0.3,1.24,0,1.48],["C",-0.3,1.24,-0.8,0.95,-1.05,0.34],["Z"]],"fill":true,"fillColor":"#34495d"},{"points":[[-0.87,-0.75],[0,-0.92],[0.87,-0.75],[0.78,0.28],[0,1.14],[-0.78,0.28],[-0.87,-0.75]],"lineWidth":0.035},{"points":[[0,-0.55],[0.36,-0.12],[0,0.63],[-0.36,-0.12]],"closed":true,"fill":true,"fillColor":"#536b83"}],"origin":[0,0.14]},
+  "spirit-goggles": {"paths":[{"points":[[-1.6,-0.17],[-1.27,-0.17],[-1.27,0.2],[-1.6,0.2]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[1.27,-0.17],[1.6,-0.17],[1.6,0.2],[1.27,0.2]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[-1.3599999999999999,-0.48],[-0.37000000000000005,-0.48],[-0.19000000000000006,-0.27],[-0.28,0.31],[-0.5,0.48],[-1.1800000000000002,0.48],[-1.37,0.25],[-1.37,-0.24]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[0.20000000000000007,-0.48],[1.19,-0.48],[1.37,-0.27],[1.28,0.31],[1.06,0.48],[0.38,0.48],[0.19000000000000006,0.25],[0.19000000000000006,-0.24]],"closed":true,"fill":true,"fillColor":"#34495d"},{"points":[[-0.22,-0.12],[0,-0.25],[0.22,-0.12]],"lineWidth":0.035},{"points":[[-1.1800000000000002,-0.27],[-0.5,-0.27],[-0.4,-0.13],[-0.47000000000000003,0.22],[-1.08,0.25],[-1.1800000000000002,0.1],[-1.1800000000000002,-0.27]],"lineWidth":0.035},{"points":[[0.38,-0.27],[1.06,-0.27],[1.1600000000000001,-0.13],[1.09,0.22],[0.48000000000000004,0.25],[0.38,0.1],[0.38,-0.27]],"lineWidth":0.035}],"origin":[0,0]},
+  "frying-pan": {"paths":[{"points":[[-0.14,0.63],[0.14,0.63],[0.22,2.01],[-0.22,2.01]],"closed":true,"fill":true,"fillColor":"#674a32"},{"commands":[["A",0,-0.19,0.95,0,6.283185307179586]],"fill":true,"fillColor":"#4c4740"},{"commands":[["A",0,-0.19,0.78,0,6.283185307179586]],"fill":false},{"points":[[-0.11,1.8],[0.11,1.8]],"lineWidth":0.035}],"origin":[0,0.43499999999999994]},
+  "loaded-pan": {"paths":[{"points":[[-0.14,0.63],[0.14,0.63],[0.22,2.01],[-0.22,2.01]],"closed":true,"fill":true,"fillColor":"#674a32"},{"commands":[["A",0,-0.19,0.95,0,6.283185307179586]],"fill":true,"fillColor":"#4c4740"},{"commands":[["A",0,-0.19,0.78,0,6.283185307179586]],"fill":false},{"points":[[-0.11,1.8],[0.11,1.8]],"lineWidth":0.035},{"points":[[-0.62,-0.56],[-0.11,-0.72],[0.05,-0.29],[-0.48,-0.09]],"closed":true,"fill":true,"fillColor":"#bd8850"},{"points":[[0.13,-0.68],[0.62,-0.43],[0.36,-0.05],[-0.01,-0.27]],"closed":true,"fill":true,"fillColor":"#8f723b"},{"points":[[-0.39,0.13],[0.17,-0.07],[0.41,0.35],[-0.19,0.51]],"closed":true,"fill":true,"fillColor":"#d7a96d"},{"points":[[-0.46,-0.44],[-0.2,-0.51]],"lineWidth":0.035},{"points":[[0.14,0.16],[0.25,0.29]],"lineWidth":0.035}],"origin":[0,0.43499999999999994]},
+  "cooked-meal": {"paths":[{"commands":[["M",-1.52,0.04],["C",-1.45,-0.74,1.45,-0.74,1.52,0.04],["C",1.41,0.83,-1.41,0.83,-1.52,0.04],["Z"]],"fill":true,"fillColor":"#cbb8a0"},{"commands":[["M",-1.26,0.02],["C",-1.19,-0.48,1.19,-0.48,1.26,0.02],["C",1.11,0.5,-1.11,0.5,-1.26,0.02],["Z"]],"lineWidth":0.035},{"commands":[["M",-0.64,-0.44],["C",-0.49,-0.67,0.08,-0.69,0.42,-0.42],["L",0.58,-0.03],["C",0.37,0.21,-0.24,0.25,-0.66,-0.02],["Z"]],"fill":true,"fillColor":"#976347"},{"commands":[["M",-0.45,-0.34],["L",0.09,-0.07],["M",-0.22,-0.46],["L",0.28,-0.2]],"lineWidth":0.035},{"commands":[["M",0.39,-0.25],["C",0.5,-0.71,0.91,-0.76,0.95,-0.4],["C",0.86,-0.24,0.67,-0.16,0.39,-0.25],["Z"]],"fill":true,"fillColor":"#647850"},{"commands":[["M",0.59,-0.17],["C",1.1,-0.5,1.28,-0.16,0.99,0.07],["C",0.82,0.11,0.7,0,0.59,-0.17],["Z"]],"fill":true,"fillColor":"#73865a"},{"commands":[["A",-0.78,0.15,0.14,0,6.283185307179586]],"fill":true,"fillColor":"#b98c4f"},{"commands":[["A",-0.4,0.32,0.12,0,6.283185307179586]],"fill":true,"fillColor":"#b98c4f"},{"commands":[["A",0.02,0.32,0.09,0,6.283185307179586]],"fill":true,"fillColor":"#b98c4f"}],"origin":[0,-0.002285156250000031]},
+  "tailor-scissors": {"origin":[0,-0.33],"parts":[{"pivot":[0,0],"angle":0.36,"pulseAngle":-0.31,"scaleX":-1,"paths":[{"points":[[-0.055,-2.15],[-0.17,-1.77],[-0.29,-0.58],[-0.15,0.13],[0.08,0.13],[0.08,-0.25]],"closed":true,"fill":true,"fillColor":"#9b8d9f","lineWidth":0.05},{"points":[[-0.08,-1.48],[-0.11,-0.5]],"lineWidth":0.028},{"points":[[-0.08,0.05],[0.15,0.05],[0.5,0.55],[0.27,0.68],[0.1,0.34]],"closed":true,"fill":true,"fillColor":"#58415e","lineWidth":0.05},{"commands":[["M",0.25549999999999995,0.43000000000000005],["L",0.6845,0.43000000000000005],["L",0.86,0.662],["L",0.86,1.358],["L",0.6845,1.5899999999999999],["L",0.25549999999999995,1.5899999999999999],["L",0.07999999999999996,1.358],["L",0.07999999999999996,0.662],["Z"],["M",0.20999999999999996,0.746],["L",0.20999999999999996,1.274],["L",0.32699999999999996,1.45],["L",0.613,1.45],["L",0.73,1.274],["L",0.73,0.746],["L",0.613,0.5700000000000001],["L",0.32699999999999996,0.5700000000000001],["Z"]],"fill":true,"fillColor":"#58415e","lineWidth":0.05}]},{"pivot":[0,0],"angle":-0.36,"pulseAngle":0.31,"paths":[{"points":[[-0.055,-2.15],[-0.17,-1.77],[-0.29,-0.58],[-0.15,0.13],[0.08,0.13],[0.08,-0.25]],"closed":true,"fill":true,"fillColor":"#9b8d9f","lineWidth":0.05},{"points":[[-0.08,-1.48],[-0.11,-0.5]],"lineWidth":0.028},{"points":[[-0.08,0.05],[0.15,0.05],[0.5,0.55],[0.27,0.68],[0.1,0.34]],"closed":true,"fill":true,"fillColor":"#58415e","lineWidth":0.05},{"commands":[["M",0.27599999999999997,0.5],["L",0.5840000000000001,0.5],["L",0.71,0.668],["L",0.71,1.1720000000000002],["L",0.5840000000000001,1.34],["L",0.27599999999999997,1.34],["L",0.14999999999999997,1.1720000000000002],["L",0.14999999999999997,0.668],["Z"],["M",0.26,0.746],["L",0.26,1.094],["L",0.33649999999999997,1.21],["L",0.5235,1.21],["L",0.6,1.094],["L",0.6,0.746],["L",0.5235,0.6300000000000001],["L",0.33649999999999997,0.6300000000000001],["Z"]],"fill":true,"fillColor":"#58415e","lineWidth":0.05}]}],"paths":[{"commands":[["A",0,0.035,0.125,0,6.283185307179586]],"fill":true,"fillColor":"#c1afc8","lineWidth":0.045},{"points":[[-0.05,0.035],[0.05,0.035]],"lineWidth":0.025}]},
+  "puzzle-cube-cross": {"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022}],"origin":[0,0.0483432399999999]},
+  "puzzle-cube-f2l": {"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022}],"origin":[0,0.0483432399999999]},
+  "puzzle-cube-oll": {"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#51416f","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022}],"origin":[0,0.0483432399999999]},
+  "puzzle-cube-pll": {"paths":[{"points":[[-3.469446951953614e-18,-1.29587352],[0.38058666666666663,-1.096553146666667],[0,-0.8954646311111114],[-0.38058666666666663,-1.096553146666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4266666666666667,-1.0724201866666667],[0.8072533333333333,-0.8730998133333334],[0.42666666666666664,-0.6700290755555558],[0.04608000000000001,-0.8711175911111112]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8533333333333333,-0.8489668533333333],[1.2339200000000001,-0.6496464799999999],[0.8533333333333335,-0.44459352],[0.47274666666666676,-0.6456820355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4266666666666667,-1.0724201866666667],[-0.046080000000000065,-0.8711175911111114],[-0.42666666666666664,-0.6700290755555557],[-0.8072533333333333,-0.8730998133333334]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.8467446311111112],[0.38058666666666663,-0.6454420355555558],[0,-0.44237129777777795],[-0.38058666666666663,-0.6454420355555557]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.42666666666666664,-0.6210690755555556],[0.8072533333333335,-0.41976648000000005],[0.42666666666666675,-0.21471352000000005],[0.046080000000000065,-0.41778425777777783]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8533333333333333,-0.8489668533333333],[-0.47274666666666676,-0.6456820355555557],[-0.8533333333333334,-0.4445935200000001],[-1.2339200000000001,-0.6496464799999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.42666666666666664,-0.6210690755555557],[-0.04608000000000001,-0.4177842577777779],[-0.42666666666666675,-0.21471352000000005],[-0.8072533333333334,-0.41976648000000005]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0,-0.3931712977777778],[0.3805866666666667,-0.18988648000000002],[0,0.015166479999999982],[-0.3805866666666667,-0.18988648000000002]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,-0.6125599999999999],[-0.8763733333333334,-0.40740000000000004],[-0.8763733333333334,0.005893333333333195],[-1.2569600000000003,-0.19926666666666668]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,-0.38256000000000007],[-0.44970666666666675,-0.17740000000000003],[-0.4497066666666668,0.2358933333333333],[-0.8302933333333335,0.030733333333333224]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,-0.15256000000000003],[-0.023040000000000022,0.05259999999999999],[-0.023040000000000022,0.4658933333333332],[-0.4036266666666667,0.26073333333333326]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.2569600000000003,-0.14922666666666667],[-0.8763733333333334,0.05593333333333328],[-0.8763733333333334,0.46922666666666657],[-1.25696,0.2640666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333335,0.08077333333333331],[-0.4497066666666668,0.2859333333333334],[-0.44970666666666675,0.6992266666666667],[-0.8302933333333334,0.4940666666666666]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.3107733333333333],[-0.023040000000000026,0.5159333333333332],[-0.023040000000000022,0.9292266666666664],[-0.4036266666666667,0.7240666666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-1.25696,0.3141066666666666],[-0.8763733333333334,0.5192666666666667],[-0.8763733333333334,0.93256],[-1.25696,0.7273999999999999]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.8302933333333333,0.5441066666666667],[-0.44970666666666675,0.7492666666666666],[-0.44970666666666675,1.16256],[-0.8302933333333334,0.9574]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[-0.4036266666666667,0.7741066666666665],[-0.023040000000000026,0.9792666666666665],[-0.023040000000000022,1.3925599999999998],[-0.4036266666666667,1.1873999999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.052599999999999994],[0.40362666666666663,-0.15256],[0.40362666666666663,0.2607333333333333],[0.023039999999999998,0.4658933333333332]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,-0.1774],[0.8302933333333332,-0.38255999999999996],[0.8302933333333333,0.03073333333333328],[0.4497066666666667,0.23589333333333332]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,-0.4074],[1.25696,-0.6125599999999999],[1.2569600000000003,-0.19926666666666668],[0.8763733333333333,0.0058933333333332505]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.5159333333333332],[0.40362666666666663,0.31077333333333335],[0.4036266666666667,0.7240666666666666],[0.023039999999999998,0.9292266666666664]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.2859333333333334],[0.8302933333333333,0.08077333333333336],[0.8302933333333333,0.49406666666666665],[0.4497066666666667,0.6992266666666667]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333333,0.05593333333333328],[1.2569600000000003,-0.14922666666666667],[1.25696,0.2640666666666666],[0.8763733333333332,0.46922666666666657]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.023039999999999998,0.9792666666666665],[0.4036266666666666,0.7741066666666666],[0.40362666666666663,1.1874],[0.023039999999999998,1.3925599999999998]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.4497066666666667,0.7492666666666667],[0.8302933333333333,0.5441066666666666],[0.8302933333333333,0.9573999999999999],[0.4497066666666667,1.16256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022},{"points":[[0.8763733333333332,0.5192666666666667],[1.25696,0.3141066666666666],[1.25696,0.7273999999999999],[0.8763733333333333,0.93256]],"closed":true,"fill":true,"fillColor":"#bba8ed","lineWidth":0.022}],"origin":[0,0.0483432399999999]},
+  "workshop-hammer": {"origin":[0,0.16],"paths":[{"points":[[-0.15,-0.98],[0.19,-0.98],[0.23,1.71],[0.11,1.94],[-0.14,1.94],[-0.25,1.71]],"closed":true,"fill":true,"fillColor":"#32556b","lineWidth":0.055},{"points":[[-1.43,-1.56],[-0.8,-1.56],[-0.8,-0.55],[-1.43,-0.55]],"closed":true,"fill":true,"fillColor":"#628096","lineWidth":0.055},{"points":[[-0.86,-1.38],[0.24,-1.53],[0.72,-1.42],[1.16,-1.07],[1.48,-0.31],[1.1,-0.56],[0.75,-0.98],[0.25,-0.91],[-0.86,-0.71]],"closed":true,"fill":true,"fillColor":"#3b627a","lineWidth":0.055},{"points":[[0.66,-1.38],[1.19,-1.15],[1.5,-0.54],[1.22,-0.75],[0.85,-1.02]],"closed":true,"fill":true,"fillColor":"#294c61","lineWidth":0.055},{"points":[[-0.29,-1.38],[0.18,-1.38],[0.24,-0.76],[-0.29,-0.76]],"closed":true,"fill":true,"fillColor":"#234054","lineWidth":0.055},{"points":[[-1.27,-1.37],[-1.27,-0.73]],"lineWidth":0.045},{"points":[[-0.22,0.57],[0.21,0.57],[0.23,1.69],[0.11,1.83],[-0.13,1.83],[-0.24,1.69]],"closed":true,"fill":true,"fillColor":"#233e53","lineWidth":0.055},{"points":[[-0.16,0.89],[0.16,0.89]],"lineWidth":0.04},{"points":[[-0.16,1.16],[0.16,1.16]],"lineWidth":0.04},{"points":[[-0.16,1.43],[0.16,1.43]],"lineWidth":0.04}]},
+  "workshop-nail": {"paths":[{"points":[[-0.13,-1.32],[0.13,-1.32],[0.14,1.5],[0,1.94],[-0.14,1.5]],"closed":true,"fill":true,"fillColor":"#285774"},{"points":[[-0.59,-1.59],[0.59,-1.59],[0.66,-1.29],[-0.66,-1.29]],"closed":true,"fill":true,"fillColor":"#254d68"},{"points":[[0,-0.86],[0,1.32]],"lineWidth":0.035}],"origin":[0,0.17499999999999993]},
+  "artists-brush": {"paths":[{"points":[[-0.12,-0.71],[0.12,-0.71],[0.17,1.55],[0,1.88],[-0.17,1.55]],"closed":true,"fill":true,"fillColor":"#385c19"},{"points":[[-0.24,-1.04],[0.24,-1.04],[0.2,-0.65],[-0.2,-0.65]],"closed":true,"fill":true,"fillColor":"#294916"},{"commands":[["M",-0.23,-1],["C",-0.56,-1.53,-0.34,-1.99,0,-2.22],["C",0.35,-1.94,0.48,-1.49,0.23,-1],["Z"]],"fill":true,"fillColor":"#244015"},{"commands":[["M",0,-2.02],["C",-0.16,-1.64,-0.18,-1.4,-0.09,-1.2]],"lineWidth":0.035},{"points":[[0.12,-1.24],[0.17,-1.59]],"lineWidth":0.035},{"points":[[-0.08,0.89],[0.09,0.89]],"lineWidth":0.035}],"origin":[-0.01653489289460358,-0.17000000000000015]},
+  "chocolate-pistols": {"origin":[0,0.12],"parts":[{"pivot":[-0.19,-0.25],"paths":[{"points":[[-1.31,-0.38],[-1.13,-0.57],[0.89,-0.57],[1.32,-0.3],[1.32,-0.01],[-1.31,-0.01]],"closed":true,"fill":true,"fillColor":"#956775","lineWidth":0.05},{"points":[[-1.13,-0.01],[1.05,-0.01],[0.79,0.22],[-0.1,0.22],[-0.19,0.51],[-0.23,1.13],[-0.74,1.13],[-0.98,0.94],[-0.79,0.22],[-1.13,0.22]],"closed":true,"fill":true,"fillColor":"#523442","lineWidth":0.05},{"commands":[["M",-0.11,0.22],["L",0.54,0.22],["L",0.45,0.69],["L",-0.23,0.69],["M",0.09,0.26],["L",0.01,0.47]],"lineWidth":0.06},{"points":[[-0.15,-0.42],[0.34,-0.42],[0.34,-0.15],[-0.15,-0.15]],"closed":true,"fill":true,"fillColor":"#4b303e","lineWidth":0.05},{"points":[[-1.06,-0.33],[-0.97,-0.12]],"lineWidth":0.035},{"points":[[-0.86,-0.41],[-0.73,-0.13]],"lineWidth":0.035},{"points":[[-0.66,-0.4],[-0.52,-0.13]],"lineWidth":0.035},{"points":[[1.1,-0.25],[1.1,-0.09]],"lineWidth":0.05},{"points":[[-0.67,0.53],[-0.36,0.53]],"lineWidth":0.045},{"points":[[-0.7,0.78],[-0.39,0.78]],"lineWidth":0.045},{"points":[[0.92,-0.59],[1.05,-0.59],[1.05,-0.48],[0.92,-0.48]],"closed":true,"fill":true,"fillColor":"#74505e","lineWidth":0.05}]},{"pivot":[0.19,0.25],"paths":[{"points":[[-1.31,-0.38],[-1.13,-0.57],[0.89,-0.57],[1.32,-0.3],[1.32,-0.01],[-1.31,-0.01]],"closed":true,"fill":true,"fillColor":"#956775","lineWidth":0.05},{"points":[[-1.13,-0.01],[1.05,-0.01],[0.79,0.22],[-0.1,0.22],[-0.19,0.51],[-0.23,1.13],[-0.74,1.13],[-0.98,0.94],[-0.79,0.22],[-1.13,0.22]],"closed":true,"fill":true,"fillColor":"#523442","lineWidth":0.05},{"commands":[["M",-0.11,0.22],["L",0.54,0.22],["L",0.45,0.69],["L",-0.23,0.69],["M",0.09,0.26],["L",0.01,0.47]],"lineWidth":0.06},{"points":[[-0.15,-0.42],[0.34,-0.42],[0.34,-0.15],[-0.15,-0.15]],"closed":true,"fill":true,"fillColor":"#4b303e","lineWidth":0.05},{"points":[[-1.06,-0.33],[-0.97,-0.12]],"lineWidth":0.035},{"points":[[-0.86,-0.41],[-0.73,-0.13]],"lineWidth":0.035},{"points":[[-0.66,-0.4],[-0.52,-0.13]],"lineWidth":0.035},{"points":[[1.1,-0.25],[1.1,-0.09]],"lineWidth":0.05},{"points":[[-0.67,0.53],[-0.36,0.53]],"lineWidth":0.045},{"points":[[-0.7,0.78],[-0.39,0.78]],"lineWidth":0.045},{"points":[[0.92,-0.59],[1.05,-0.59],[1.05,-0.48],[0.92,-0.48]],"closed":true,"fill":true,"fillColor":"#74505e","lineWidth":0.05}]}]},
+  "chocolate-bazooka": {"origin":[0,0.12],"paths":[{"points":[[-1.55,-0.4],[1.3,-0.4],[1.3,0.4],[-1.55,0.4]],"closed":true,"fill":true,"fillColor":"#66515b","lineWidth":0.055},{"points":[[-1.82,-0.58],[-1.4,-0.58],[-1.4,0.58],[-1.82,0.58]],"closed":true,"fill":true,"fillColor":"#a27d87","lineWidth":0.055},{"points":[[1.28,-0.62],[1.74,-0.62],[1.88,-0.44],[1.88,0.44],[1.74,0.62],[1.28,0.62]],"closed":true,"fill":true,"fillColor":"#a27d87","lineWidth":0.055},{"points":[[-0.74,0.4],[-0.26,0.4],[-0.43,1.22],[-0.89,1.22]],"closed":true,"fill":true,"fillColor":"#372d36","lineWidth":0.055},{"points":[[0.52,0.4],[0.86,0.4],[0.83,0.91],[0.5,0.91]],"closed":true,"fill":true,"fillColor":"#493944","lineWidth":0.055},{"points":[[-0.59,-0.4],[-0.59,-0.74],[0.35,-0.74],[0.35,-0.4]],"closed":true,"fill":true,"fillColor":"#493944","lineWidth":0.055},{"points":[[-1.22,-0.18],[1.1,-0.18]],"lineWidth":0.04},{"points":[[-1.65,-0.37],[-1.65,0.37]],"lineWidth":0.07},{"points":[[1.55,-0.4],[1.55,0.4]],"lineWidth":0.075},{"points":[[-0.71,0.64],[-0.4,0.64]],"lineWidth":0.05},{"points":[[-0.78,0.87],[-0.46,0.87]],"lineWidth":0.05},{"points":[[0.4,0.4],[0.32,0.77],[-0.27,0.77]],"lineWidth":0.05}]},
+  "chocolate-bomb": {"origin":[0,-0.12],"paths":[{"points":[[-0.85,-1.04],[0.85,-1.04],[1.06,-0.83],[1.06,0.86],[0.85,1.07],[-0.85,1.07],[-1.06,0.86],[-1.06,-0.83]],"closed":true,"fill":true,"fillColor":"#47303b","lineWidth":0.055},{"points":[[-0.88,-0.88],[0.88,-0.88],[0.88,0.32],[-0.88,0.32]],"closed":true,"fill":true,"fillColor":"#76505b","lineWidth":0.055},{"points":[[-1.06,0.32],[-0.7,0.2],[-0.34,0.38],[0,0.2],[0.35,0.38],[0.7,0.2],[1.06,0.32],[1.06,0.86],[0.85,1.07],[-0.85,1.07],[-1.06,0.86]],"closed":true,"fill":true,"fillColor":"#ab7d86","lineWidth":0.055},{"points":[[0,-0.85],[0,0.22]],"lineWidth":0.045},{"points":[[-0.86,-0.3],[0.86,-0.3]],"lineWidth":0.045},{"commands":[["M",0,-1.04],["C",-0.12,-1.43,0.38,-1.64,0.58,-1.31]],"lineWidth":0.095},{"points":[[-0.27,0.58],[0,0.4],[0.27,0.58],[0,0.78]],"closed":true,"fill":true,"fillColor":"#61414d","lineWidth":0.055}]},
+  "dodge-slip": {"origin":[0,0],"paths":[{"commands":[["M",-1.29,-0.68],["C",-1.81,0.13,-1.25,1.35,-0.24,1.44],["C",-0.9,1.04,-1.06,0.07,-0.72,-0.58],["Z"]],"fill":true,"fillColor":"#916570"},{"commands":[["M",1.29,0.68],["C",1.81,-0.13,1.25,-1.35,0.24,-1.44],["C",0.9,-1.04,1.06,-0.07,0.72,0.58],["Z"]],"fill":true,"fillColor":"#916570"},{"points":[[-1.54,-0.97],[-0.87,-1.27]],"lineWidth":0.07},{"points":[[1.54,0.97],[0.87,1.27]],"lineWidth":0.07},{"points":[[-0.13,-0.61],[0.34,-0.12],[0.13,0.61],[-0.34,0.12]],"closed":true,"fill":true,"fillColor":"#b7808b","lineWidth":0.05}]},
+  "demon-trident": {"origin":[0,-0.15],"paths":[{"points":[[-0.1,-1.68],[0.1,-1.68],[0.12,1.9],[0,2.13],[-0.12,1.9]],"closed":true,"fill":true,"fillColor":"#583140","lineWidth":0.05},{"points":[[0,-2.82],[0.26,-2.26],[0.13,-2.35],[0.13,-1.34],[0.43,-1.53],[0.62,-1.77],[0.65,-2.29],[0.53,-2.14],[0.7,-2.73],[1.02,-2.26],[0.89,-2.31],[0.88,-1.65],[0.61,-1.2],[0.22,-0.98],[-0.22,-0.98],[-0.61,-1.2],[-0.88,-1.65],[-0.89,-2.31],[-1.02,-2.26],[-0.7,-2.73],[-0.53,-2.14],[-0.65,-2.29],[-0.62,-1.77],[-0.43,-1.53],[-0.13,-1.34],[-0.13,-2.35],[-0.26,-2.26]],"closed":true,"fill":true,"fillColor":"#926070","lineWidth":0.05},{"points":[[-0.21,-1.05],[0,-1.3],[0.21,-1.05],[0,-0.79]],"closed":true,"fill":true,"fillColor":"#bb8292","lineWidth":0.05},{"points":[[0,-0.6],[0,1.61]],"lineWidth":0.03},{"points":[[-0.19,1.7],[0.19,1.7],[0.14,1.97],[0,2.13],[-0.14,1.97]],"closed":true,"fill":true,"fillColor":"#926070","lineWidth":0.05}]},
+  "maid-broom": {"origin":[0,0],"paths":[{"points":[[-0.08,-2.2],[0.08,-2.2],[0.1,0.58],[-0.1,0.58]],"closed":true,"fill":true,"fillColor":"#644253","lineWidth":0.05},{"points":[[-0.17,0.43],[0.17,0.43],[0.21,0.76],[-0.21,0.76]],"closed":true,"fill":true,"fillColor":"#a97b95","lineWidth":0.05},{"points":[[-0.24,0.68],[0.24,0.68],[0.52,1.02],[0.76,1.94],[0.51,2.13],[0.29,2.02],[0,2.15],[-0.29,2.02],[-0.51,2.13],[-0.76,1.94],[-0.52,1.02]],"closed":true,"fill":true,"fillColor":"#9b6b84","lineWidth":0.05},{"points":[[-0.48,0.99],[0.48,0.99],[0.53,1.2],[-0.53,1.2]],"closed":true,"fill":true,"fillColor":"#563548","lineWidth":0.05},{"points":[[-0.32,1.32],[-0.49,1.94]],"lineWidth":0.03},{"points":[[-0.12,1.3],[-0.21,1.99]],"lineWidth":0.03},{"points":[[0.12,1.3],[0.21,1.99]],"lineWidth":0.03},{"points":[[0.32,1.32],[0.49,1.94]],"lineWidth":0.03},{"points":[[-0.12,-2.21],[0.12,-2.21],[0.12,-2.06],[-0.12,-2.06]],"closed":true,"fill":true,"fillColor":"#9b6b84","lineWidth":0.05}]},
+  "marshmallow-skewer": {"origin":[0,0],"paths":[{"points":[[-0.075,-1.6],[0.075,-1.6],[0.095,1.47],[-0.095,1.47]],"closed":true,"fill":true,"fillColor":"#796144","lineWidth":0.045},{"points":[[-0.055,-3],[0,-3.38],[0.055,-3]],"closed":true,"fill":true,"fillColor":"#796144","lineWidth":0.045},{"commands":[["M",-0.72,-2.83],["C",-0.62,-3.04,0.53,-3.04,0.72,-2.84],["C",0.86,-2.67,0.82,-1.9,0.64,-1.72],["C",0.4,-1.5,-0.45,-1.52,-0.67,-1.73],["C",-0.84,-1.9,-0.89,-2.6,-0.72,-2.83],["Z"]],"fill":true,"fillColor":"#eadbc2","lineWidth":0.055},{"commands":[["M",-0.71,-2.81],["C",-0.46,-2.61,0.47,-2.61,0.72,-2.83]],"lineWidth":0.04},{"commands":[["M",0.6,-2.65],["C",0.69,-2.35,0.65,-1.95,0.54,-1.79]],"lineWidth":0.035},{"points":[[-0.13,0.78],[0.13,0.78],[0.19,1.12],[0.19,1.96],[0.11,2.18],[-0.11,2.18],[-0.19,1.96],[-0.19,1.12]],"closed":true,"fill":true,"fillColor":"#67533b","lineWidth":0.045},{"points":[[-0.19,1.27],[0.19,1.27]],"lineWidth":0.035},{"points":[[-0.19,1.7],[0.19,1.7]],"lineWidth":0.035}]},
+  "forge-hammer": {"origin":[0,0],"paths":[{"points":[[-0.12,-2],[0.12,-2],[0.16,1.67],[0.09,1.88],[-0.09,1.88],[-0.16,1.67]],"closed":true,"fill":true,"fillColor":"#424247","lineWidth":0.045},{"points":[[-1.27,-2.24],[-0.66,-2.65],[0.64,-2.65],[0.64,-2.76],[1.16,-2.76],[1.29,-2.63],[1.29,-1.64],[1.16,-1.5],[0.64,-1.5],[0.64,-1.61],[-0.66,-1.61],[-1.27,-1.96]],"closed":true,"fill":true,"fillColor":"#68686d","lineWidth":0.055},{"points":[[0.64,-2.65],[0.64,-1.61]],"lineWidth":0.045},{"points":[[-0.22,-2.48],[0.22,-2.48],[0.22,-1.73],[-0.22,-1.73]],"closed":true,"fill":true,"fillColor":"#4a4a50","lineWidth":0.035},{"points":[[-0.16,0.5],[0.16,0.5],[0.18,1.53],[-0.18,1.53]],"closed":true,"fill":true,"fillColor":"#36363b","lineWidth":0.04},{"points":[[-0.18,0.8],[0.18,0.8]],"lineWidth":0.03},{"points":[[-0.18,1.2],[0.18,1.2]],"lineWidth":0.03}]},
+  "forge-hammer-mirrored": {"origin":[0,0],"parts":[{"scaleX":-1,"paths":[{"points":[[-0.1125,-1.2],[0.1125,-1.2],[0.15,0.9],[0.1,1.12],[-0.1,1.12],[-0.15,0.9]],"lineWidth":0.04,"closed":true,"fill":true,"fillColor":"#424247"},{"points":[[-0.7,-1.592],[-0.62,-1.704],[0.62,-1.704],[0.7,-1.592],[0.7,-1.158],[0.62,-1.046],[-0.62,-1.046],[-0.7,-1.158]],"lineWidth":0.05,"closed":true,"fill":true,"fillColor":"#68686d"},{"points":[[-0.49,-1.704],[-0.49,-1.046]],"lineWidth":0.035},{"points":[[0.49,-1.704],[0.49,-1.046]],"lineWidth":0.035},{"points":[[-0.15,-1.662],[0.15,-1.662],[0.15,-1.088],[-0.15,-1.088]],"lineWidth":0.035,"closed":true,"fill":true,"fillColor":"#4a4a50"},{"points":[[-0.15,0.1],[0.15,0.1],[0.2,0.82],[0.1375,1.04],[-0.1375,1.04],[-0.2,0.82]],"lineWidth":0.04,"closed":true,"fill":true,"fillColor":"#36363b"},{"points":[[-0.175,0.4],[0.175,0.4]],"lineWidth":0.03},{"points":[[-0.1875,0.75],[0.1875,0.75]],"lineWidth":0.03}]}]},
+  "spirit-bottle": {"origin":[0,0],"paths":[{"points":[[-0.23,-1.3],[0.23,-1.3],[0.23,-0.65],[0.6,-0.32],[0.6,1.1],[-0.6,1.1],[-0.6,-0.32],[-0.23,-0.65]],"closed":true,"fill":true,"stroke":true,"lineWidth":0.055},{"points":[[-0.6,0.05],[0.6,0.05],[0.6,0.65],[-0.6,0.65]],"closed":true,"stroke":true,"lineWidth":0.045},{"points":[[-0.28,-1.3],[0.28,-1.3]],"stroke":true,"lineWidth":0.1}]},
+  "woodcutter-axe": {"origin":[0,0],"paths":[{"points":[[-0.1,-1.35],[0.11,-1.35],[0.16,1.2],[-0.14,1.2]],"closed":true,"fill":true,"lineWidth":0.045},{"points":[[-0.14,-1.17],[0.35,-1.28],[0.86,-1.43],[1.04,-0.82],[0.93,-0.27],[0.42,-0.53],[-0.14,-0.55]],"closed":true,"fill":true,"lineWidth":0.05},{"points":[[0.84,-1.36],[0.97,-0.82],[0.88,-0.34]],"lineWidth":0.035},{"points":[[-0.12,0.55],[0.14,0.55]],"lineWidth":0.04}]},
+  "service-pistol": {"paths":[{"commands":[["M",-1.4260000000000002,-0.4888],["L",1.058,-0.4888],["L",1.2604000000000002,-0.3008],["L",1.2604000000000002,0.028199999999999992],["L",-1.4260000000000002,0.028199999999999992],["Z"]],"fill":true,"stroke":true,"fillColor":"#47778c","lineWidth":0.05333333333333334},{"commands":[["M",-1.1960000000000002,0.028199999999999992],["L",0.8372,0.028199999999999992],["L",0.7040000000000001,0.2162],["L",-0.3448,0.2162],["L",-0.39,1.1938],["L",-0.9972000000000001,1.1938],["L",-0.9568000000000001,0.188],["Z"]],"fill":true,"stroke":true,"fillColor":"#213b4b","lineWidth":0.05333333333333334},{"commands":[["M",-0.42000000000000004,0.20679999999999998],["L",0.316,0.20679999999999998],["L",0.2728,0.6016],["L",-0.4264000000000001,0.6016],["Z"]],"fill":true,"stroke":true,"fillColor":"#213b4b","lineWidth":0.05333333333333334},{"commands":[["M",-0.23840000000000006,0.3008],["L",0.1296,0.3008],["L",0.0956,0.4794],["L",-0.2356,0.4794]],"stroke":true,"lineWidth":0.04},{"commands":[["M",-1.2144000000000001,-0.3478],["L",0.8831999999999999,-0.3478]],"stroke":true,"lineWidth":0.05},{"commands":[["M",-1.0672,-0.2632],["L",-1.0120000000000002,-0.0658]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.9107999999999999,-0.2632],["L",-0.8556,-0.0658]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.7543999999999998,-0.2632],["L",-0.6992,-0.0658]],"stroke":true,"lineWidth":0.04666666666666666},{"commands":[["M",-0.8464000000000003,1.0528],["L",-0.4968,1.0528]],"stroke":true,"lineWidth":0.06666666666666667},{"points":[[0.85,-0.49],[1.03,-0.49],[1.03,-0.35],[0.85,-0.35]],"closed":true,"fill":true,"fillColor":"#213b4b","lineWidth":0.035},{"points":[[-0.91,0.55],[-0.65,0.55]],"lineWidth":0.04},{"points":[[-0.91,0.73],[-0.65,0.73]],"lineWidth":0.04}],"origin":[-0.08,0.35]},
+  "borer-gauntlet": {"origin":[0,0],"paths":[{"points":[[-1.72,-0.63],[-0.55,-0.77],[0.15,-0.58],[0.15,0.58],[-0.55,0.77],[-1.72,0.63]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#4b4b4b"},{"points":[[-0.55,-0.67],[0.38,-0.82],[0.79,-0.55],[0.79,0.55],[0.38,0.82],[-0.55,0.67]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#929292"},{"points":[[0.68,-0.73],[1.32,-0.76],[2.88,0.0],[1.32,0.76],[0.68,0.73]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#c4c4c4"},{"points":[[0.91,-0.67],[1.73,0.55]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[1.29,-0.69],[2.16,0.35]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[1.85,-0.46],[2.56,0.14]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-1.39,-0.54],[-1.39,0.54]],"closed":false,"fill":false,"lineWidth":0.048}]},
+  "knotted-lariat": {"origin":[0,0],"paths":[{"commands":[["M",1.68,0.69],["C",1.33,0.72,1.04,0.29,0.71,0.18],["C",0.18,0.06,-0.04,0.79,-0.91,0.63],["C",-1.88,0.46,-1.99,-0.44,-1.29,-0.93],["C",-0.68,-1.39,0.55,-1.19,0.87,-0.59],["C",1.14,-0.06,0.72,0.43,0.02,0.42],["C",-0.69,0.4,-1.08,0.04,-0.77,-0.33],["C",-0.52,-0.64,0.07,-0.65,0.34,-0.43]],"fill":false,"lineWidth":0.115}]},
+  "repeating-crossbow": {"origin":[0,0],"paths":[{"points":[[-1.83,-0.49],[-1.65,-0.72],[-0.91,-0.99],[-0.38,-1.14],[0.38,-1.14],[0.91,-0.99],[1.65,-0.72],[1.83,-0.49],[1.5,-0.56],[0.8,-0.72],[0.37,-0.83],[-0.37,-0.83],[-0.8,-0.72],[-1.5,-0.56]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#c4c4c4"},{"points":[[-0.28,-1.46],[0.28,-1.46],[0.36,0.72],[0.22,1.64],[-0.22,1.64],[-0.36,0.72]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#4b4b4b"},{"points":[[-1.75,-0.53],[0,0.5],[1.75,-0.53]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-0.24,-0.91],[0.24,-0.91],[0.28,0.13],[-0.28,0.13]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#929292"},{"points":[[0.0,-1.61],[0.0,-0.22]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-0.22,0.73],[0.22,0.73]],"closed":false,"fill":false,"lineWidth":0.048}]},
+  "twin-armor-emitter": {"origin":[0,0],"paths":[{"points":[[-1.65,-0.91],[-0.83,-1.35],[-0.49,-0.95],[0.0,-0.77],[0.49,-0.95],[0.83,-1.35],[1.65,-0.91],[1.81,-0.28],[1.31,0.05],[1.06,0.91],[0.55,1.37],[-0.55,1.37],[-1.06,0.91],[-1.31,0.05],[-1.81,-0.28]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#4b4b4b"},{"points":[[-1.32,-0.66],[-0.7,-0.91],[-0.24,-0.58],[0.0,-0.47],[0.24,-0.58],[0.7,-0.91],[1.32,-0.66],[1.18,-0.18],[0.98,0.05],[0.78,0.86],[0.0,1.14],[-0.78,0.86],[-0.98,0.05],[-1.18,-0.18]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#929292"},{"points":[[-0.91,-0.25],[-0.51,-0.4],[0.0,-0.14],[0.51,-0.4],[0.91,-0.25],[0.73,0.03],[0.0,0.25],[-0.73,0.03]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#c4c4c4"},{"points":[[-0.74,0.57],[0.0,0.84],[0.74,0.57]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-1.51,-0.59],[-1.36,-0.11]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[1.51,-0.59],[1.36,-0.11]],"closed":false,"fill":false,"lineWidth":0.048}]},
+  "sawed-twin-barrel": {"origin":[0,0],"paths":[{"points":[[-1.86,-0.31],[-0.99,-0.39],[-0.71,-0.18],[-0.82,0.12],[-1.56,0.55],[-1.81,0.42],[-1.96,0.06]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#4b4b4b"},{"points":[[-0.99,-0.48],[-0.17,-0.48],[0.12,-0.38],[0.12,0.25],[-0.4,0.31],[-0.59,0.75],[-0.98,0.77],[-1.12,0.43],[-0.99,0.17]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#929292"},{"points":[[0.12,-0.42],[1.67,-0.42],[1.84,-0.31],[1.84,-0.11],[0.12,-0.11]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#c4c4c4"},{"points":[[0.12,-0.11],[1.84,-0.11],[1.84,0.11],[1.7,0.21],[0.12,0.21]],"closed":true,"fill":true,"lineWidth":0.048,"fillColor":"#929292"},{"points":[[1.59,-0.4],[1.59,0.19]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-0.91,-0.27],[-0.36,-0.27],[-0.27,-0.17]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-0.43,0.28],[0.03,0.28],[-0.03,0.49],[-0.5,0.49]],"closed":false,"fill":false,"lineWidth":0.048},{"points":[[-0.93,0.54],[-0.71,0.52]],"closed":false,"fill":false,"lineWidth":0.048}]},
+  "carriage-mini-cannon": {"origin":[0,0],"paths":[{"points":[[-2.38,-0.54],[2.38,-0.54],[2.38,0.54],[-2.38,0.54]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#838383"},{"points":[[-2.38,-0.621],[-2.04,-0.621],[-2.04,0.621],[-2.38,0.621]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#606060"},{"points":[[1.97,-0.6426000000000001],[2.57,-0.6426000000000001],[2.57,0.6426000000000001],[1.97,0.6426000000000001]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#ababab"},{"points":[[-0.98,0.54],[0.66,0.54],[1.06,1.09],[-1.48,1.09]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#6e6e6e"}]},
+  "water-spirit-conch": {"origin":[0,0],"paths":[{"commands":[["M",0,-1.66],["C",0.67,-1.49,1.53,-0.7,1.53,0.11],["C",1.53,0.97,0.86,1.54,0,1.54],["C",-0.86,1.54,-1.53,0.97,-1.53,0.11],["C",-1.53,-0.7,-0.67,-1.49,0,-1.66],["Z"]],"fill":true,"lineWidth":0.055,"fillColor":"#858585"},{"commands":[["M",-1.05,0.11],["Q",-0.99,0.72,-0.52,0.94]],"fill":false,"lineWidth":0.08}]},
+  "resonance-harp-bow": {"origin":[0,0],"paths":[{"commands":[["M",-0.88,-1.92],["C",-0.12,-1.91,0.64,-1.46,0.66,-0.62],["L",0.66,0.62],["C",0.64,1.46,-0.12,1.91,-0.88,1.92],["L",-0.69,1.75],["C",-0.01,1.63,0.44,1.22,0.49,0.54],["L",0.49,-0.54],["C",0.44,-1.22,-0.01,-1.63,-0.69,-1.75],["Z"]],"fill":true,"lineWidth":0.045,"fillColor":"#888888"},{"commands":[["M",-0.81,-1.8],["L",-0.81,1.8]],"fill":false,"lineWidth":0.025},{"commands":[["M",-0.63,-1.74],["L",-0.63,1.74]],"fill":false,"lineWidth":0.025},{"commands":[["M",-0.45,-1.69],["L",-0.45,1.69]],"fill":false,"lineWidth":0.025}]},
+  "thorn-vine-spindle": {"origin":[0,0],"paths":[{"commands":[["M",-1.22,1.15],["C",-1.49,0.39,-0.92,-0.19,-0.35,0.12],["C",0.17,0.46,0.54,0.38,0.56,-0.07],["C",0.6,-0.66,-0.21,-1.11,0.02,-1.55],["C",0.15,-1.89,0.66,-1.9,0.95,-1.63],["C",0.36,-1.71,0.27,-1.43,0.42,-1.23],["C",0.86,-0.8,1.15,-0.33,0.91,0.33],["C",0.7,1.0,-0.13,0.84,-0.67,0.47],["C",-1.03,0.28,-1.1,0.66,-1.22,1.15],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#919191"},{"points":[[-0.71,0.33],[-1.38,-0.26],[-1.45,0.37],[-0.99,0.61]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[0.66,-0.71],[1.29,-1.04],[1.14,-0.51],[0.9,-0.36]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[-0.2,0.61],[0.06,1.23],[0.28,0.97],[0.33,0.65]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"commands":[["M",0.06,-1.63],["C",0.23,-2.08,0.68,-2.02,0.83,-1.81]],"fill":false,"lineWidth":0.05}]},
+  "moon-seam-pillow": {"origin":[0,0],"paths":[{"commands":[["M",-1.45,-0.95],["C",-1.14,-1.17,-0.96,-0.99,-0.77,-0.97],["C",-0.29,-1.21,0.57,-1.17,0.9,-0.96],["C",1.42,-1.17,1.57,-0.85,1.38,-0.53],["C",1.57,-0.16,1.54,0.39,1.35,0.59],["C",1.62,0.99,1.31,1.11,0.98,0.91],["C",0.32,1.15,-0.54,1.12,-0.94,0.91],["C",-1.43,1.17,-1.62,0.84,-1.4,0.48],["C",-1.56,0.05,-1.55,-0.31,-1.4,-0.65],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#919191"},{"commands":[["M",-0.98,-0.7],["C",-0.38,-0.87,0.53,-0.86,1.0,-0.68]],"fill":false,"lineWidth":0.05},{"commands":[["M",-0.98,0.69],["C",-0.4,0.85,0.46,0.87,0.96,0.68]],"fill":false,"lineWidth":0.05},{"commands":[["M",0.3,-0.5],["C",-0.26,-0.7,-0.54,-0.29,-0.52,0.12],["C",-0.46,0.63,0.29,0.7,0.56,0.22],["C",0.12,0.38,-0.21,0.05,0.3,-0.5],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#c9c9c9"},{"points":[[0.68,-0.48],[0.68,-0.17]],"lineWidth":0.047},{"points":[[0.52,-0.32],[0.84,-0.32]],"lineWidth":0.047}]},
+  "sealed-calling-card": {"origin":[0,0],"paths":[{"points":[[-1.53,-0.72],[-1.28,-0.97],[1.28,-0.97],[1.53,-0.72],[1.53,0.72],[1.28,0.97],[-1.28,0.97],[-1.53,0.72]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#565656"},{"points":[[-1.31,-0.64],[-1.16,-0.76],[1.16,-0.76],[1.31,-0.64],[1.31,0.64],[1.16,0.76],[-1.16,0.76],[-1.31,0.64]],"closed":true,"fill":true,"lineWidth":0.038,"fillColor":"#787878"},{"points":[[-0.8,0],[0,-0.49],[0.8,0],[0,0.49]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#a3a3a3"},{"points":[[0,-0.27],[0.21,0],[0,0.27],[-0.21,0]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#555555"},{"points":[[-1.12,-0.42],[-0.87,-0.42]],"fill":false,"lineWidth":0.045},{"points":[[0.87,0.42],[1.12,0.42]],"fill":false,"lineWidth":0.045}]},
+  "static-cell-stack": {"origin":[0,0],"paths":[{"points":[[-1.2,-0.77],[-0.49,-1.14],[0.65,-1.14],[1.25,-0.76],[1.25,0.69],[0.63,1.1],[-0.62,1.1],[-1.2,0.7]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-0.77,-0.72],[0.81,-0.72],[0.96,-0.5],[0.96,0.47],[0.73,0.72],[-0.77,0.72],[-0.98,0.48],[-0.98,-0.49]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-0.52,-1.37],[0.5,-1.37],[0.5,-1.13],[-0.52,-1.13]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[-0.08,-0.59],[-0.53,0.07],[-0.08,0.07],[-0.22,0.59],[0.49,-0.22],[0.05,-0.22],[0.22,-0.59]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[-1.1,-0.31],[-1.02,-0.31]],"lineWidth":0.047},{"points":[[1.01,0.32],[1.18,0.32]],"lineWidth":0.047}]},
+  "drum-grenade-launcher": {"origin":[0,0],"paths":[{"points":[[-1.94,-0.36],[-1.14,-0.35],[-1.09,0.08],[-1.48,0.46],[-1.94,0.45]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-1.16,-0.48],[0.83,-0.48],[1.01,-0.29],[1.01,0.19],[0.61,0.31],[-1.16,0.31]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[1.01,-0.33],[1.75,-0.33],[1.85,-0.2],[1.85,0.17],[1.75,0.25],[1.01,0.19]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[-1.02,0.31],[-0.59,0.31],[-0.76,0.98],[-1.19,0.94]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"commands":[["M",-0.47,0.31],["L",0.56,0.31],["C",0.76,0.43,0.67,0.97,0.4,1.08],["L",-0.25,1.08],["C",-0.53,1.03,-0.65,0.54,-0.47,0.31],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#555555"},{"commands":[["M",-0.32,0.58],["C",-0.09,0.45,0.36,0.46,0.47,0.61],["C",0.57,0.77,0.38,0.96,0.08,0.95],["C",-0.2,0.95,-0.44,0.78,-0.32,0.58],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#919191"},{"points":[[1.64,-0.33],[1.64,0.24]],"lineWidth":0.047},{"points":[[-1.01,-0.29],[0.69,-0.29]],"lineWidth":0.047}]},
+  "postmasters-mailbag": {"origin":[0,0],"paths":[{"points":[[-1.62,-0.94],[1.62,-0.94],[1.62,0.94],[-1.62,0.94]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#999999"},{"points":[[-1.62,-0.94],[0,0.188],[1.62,-0.94]],"closed":false,"fill":false,"lineWidth":0.05},{"points":[[-1.62,0.94],[-0.567,-0.03]],"closed":false,"fill":false,"lineWidth":0.05},{"points":[[1.62,0.94],[0.567,-0.03]],"closed":false,"fill":false,"lineWidth":0.05}]},
+  "razor-parry-shield": {"origin":[0,0],"paths":[{"commands":[["M",0,-1.52],["L",1.28,-1.15],["C",1.26,-0.31,1.32,0.7,0,1.62],["C",-1.32,0.7,-1.26,-0.31,-1.28,-1.15],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#606060"},{"commands":[["M",0,-1.2],["L",0.99,-0.94],["C",0.95,0.01,0.86,0.57,0,1.29],["C",-0.86,0.57,-0.95,0.01,-0.99,-0.94],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#a2a2a2"},{"points":[[0,-0.89],[0.28,-0.08],[0,0.8],[-0.28,-0.08]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#727272"}]},
+  "slime-membrane-comet": {"origin":[0,0],"paths":[{"commands":[["M",0,1.39],["C",-0.73,0.94,-1.55,0.25,-1.55,-0.55],["C",-1.55,-1.37,-0.56,-1.57,0,-0.91],["C",0.56,-1.57,1.55,-1.37,1.55,-0.55],["C",1.55,0.25,0.73,0.94,0,1.39],["Z"]],"fill":true,"lineWidth":0.045,"fillColor":"#888888"}]},
+  "tag-runners-ribbon": {"origin":[0,0],"paths":[{"commands":[["M",-1.39,0.6],["C",-2.04,0.6,-2.08,-0.3,-1.44,-0.46],["C",-1.56,-1.19,-0.73,-1.45,-0.32,-0.87],["C",0.03,-1.47,0.93,-1.35,1.09,-0.56],["C",1.93,-0.66,2.13,0.6,1.3,0.6],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#999999"}]},
+  "prospector-pick": {"origin":[0,0],"paths":[{"points":[[-0.17,-1.29],[0.15,-1.29],[0.18,1.69],[0.07,1.83],[-0.11,1.83],[-0.21,1.64]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"commands":[["M",-1.68,-0.77],["C",-1.1,-1.63,-0.51,-1.75,0.13,-1.67],["C",0.91,-1.66,1.49,-1.19,1.64,-0.59],["C",1.19,-0.95,0.73,-1.18,0.31,-1.14],["L",-0.24,-1.14],["C",-0.74,-1.19,-1.28,-1.0,-1.68,-0.77],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#c9c9c9"},{"points":[[-0.25,-1.52],[0.28,-1.52],[0.32,-1.06],[0.21,-0.94],[-0.23,-0.94],[-0.31,-1.07]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-0.13,-1.26],[0.14,-1.26]],"lineWidth":0.047},{"points":[[-0.18,0.65],[0.16,0.8]],"lineWidth":0.047},{"points":[[-0.19,0.98],[0.16,1.13]],"lineWidth":0.047},{"points":[[-0.19,1.31],[0.16,1.46]],"lineWidth":0.047}]},
+  "caged-ember-focus": {"origin":[0,0],"paths":[{"commands":[["M",-0.13,-1.86],["C",0.35,-1.4,0.59,-0.98,0.49,-0.43],["C",0.82,-0.58,0.94,-0.83,0.95,-1.08],["C",1.43,-0.49,1.5,0.22,1.14,0.69],["C",0.58,1.52,-0.65,1.52,-1.17,0.79],["C",-1.54,0.3,-1.31,-0.41,-0.92,-0.75],["C",-0.9,-0.42,-0.8,-0.2,-0.61,-0.09],["C",-0.7,-0.83,-0.05,-1.12,-0.13,-1.86],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#888888"},{"commands":[["M",0,-0.39],["C",0.21,0.1,0.72,0.38,0.57,0.8],["C",0.38,1.29,-0.34,1.22,-0.48,0.77],["C",-0.57,0.43,-0.27,0.12,0,-0.39],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#c3c3c3"}]},
+  "turbine-air-bazooka": {"origin":[0,0],"paths":[{"points":[[-2.34,-0.49],[-1.96,-0.64],[1.68,-0.64],[1.86,-0.51],[2.39,-0.51],[2.39,0.53],[1.86,0.53],[1.68,0.65],[-1.96,0.65],[-2.34,0.49]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#797979"},{"points":[[-2.34,-0.49],[-1.94,-0.67],[-1.63,-0.67],[-1.63,0.67],[-1.94,0.67],[-2.34,0.49]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#5e5e5e"},{"points":[[1.74,-0.65],[2.35,-0.65],[2.43,-0.48],[2.43,0.48],[2.35,0.65],[1.74,0.65]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#626262"},{"points":[[-0.94,0.53],[-0.29,0.53],[-0.52,1.05],[-1.07,1.05]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#676767"},{"points":[[-0.31,-0.64],[-0.19,-0.88],[0.49,-0.88],[0.61,-0.64]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#747474"},{"points":[[-1.46,-0.3],[1.46,-0.3]],"fill":false,"lineWidth":0.045},{"points":[[0.26,0.27],[1.45,0.27]],"fill":false,"lineWidth":0.045}]},
+  "rail-wheel-stop": {"origin":[0,0],"paths":[{"points":[[-1.95,0.69],[1.95,0.69],[1.84,1.0],[-1.84,1.0]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-1.5,0.69],[-0.63,-0.89],[0.63,-0.89],[1.5,0.69]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-0.95,0.55],[-0.45,-0.49],[0.45,-0.49],[0.95,0.55]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-0.54,-0.9],[-0.43,-1.16],[0.43,-1.16],[0.54,-0.9]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[-0.61,0.34],[0.0,-0.28],[0.61,0.34]],"lineWidth":0.047},{"points":[[-1.65,0.85],[-1.39,0.85]],"lineWidth":0.047},{"points":[[1.39,0.85],[1.65,0.85]],"lineWidth":0.047}]},
+  "blasting-cartridge-bundle": {"origin":[0,0],"paths":[{"points":[[-1.48,-0.81],[1.18,-0.81],[1.53,-0.44],[1.53,0.44],[1.18,0.81],[-1.48,0.81],[-1.65,0.55],[-1.65,-0.55]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-1.47,-0.59],[1.35,-0.59],[1.35,-0.26],[-1.47,-0.26]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-1.47,0.26],[1.35,0.26],[1.35,0.59],[-1.47,0.59]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-0.91,-0.91],[-0.58,-0.91],[-0.58,0.91],[-0.91,0.91]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"points":[[0.61,-0.91],[0.95,-0.91],[0.95,0.91],[0.61,0.91]],"closed":true,"fill":true,"fillColor":"#c9c9c9","lineWidth":0.05},{"commands":[["M",1.51,0.04],["C",2.12,0.08,1.71,-0.78,2.22,-0.73]],"fill":false,"lineWidth":0.05},{"points":[[2.14,-0.91],[2.27,-0.72],[2.48,-0.87]],"lineWidth":0.047}]},
+  "mailbox-housing": {"origin":[0,0],"paths":[{"commands":[["M",-0.93,1.65],["L",-0.93,-0.97],["C",-0.93,-1.78,0.93,-1.78,0.93,-0.97],["L",0.93,1.65],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#777777"},{"points":[[-0.75,-0.72],[0.75,-0.72],[0.75,1.43],[-0.75,1.43]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#a7a7a7"},{"points":[[-0.57,-0.54],[0.57,-0.54],[0.57,-0.29],[-0.57,-0.29]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#424242"},{"points":[[0.74,0.44],[1.2,0.44],[1.2,-0.92],[0.85,-0.92],[0.85,-0.68],[1.01,-0.68],[1.01,0.44]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#999999"}]},
+  "rail-minecart": {"origin":[0,0],"paths":[{"points":[[-1.64,-0.72],[1.64,-0.72],[1.21,0.52],[-1.21,0.52]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-1.34,-0.47],[1.34,-0.47],[1.12,0.19],[-1.12,0.19]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-1.56,-0.66],[1.56,-0.66]],"lineWidth":0.047},{"commands":[["M",-1.02,0.53],["C",-1.02,1.14,-0.36,1.14,-0.36,0.53]],"fill":false,"lineWidth":0.05},{"commands":[["M",0.36,0.53],["C",0.36,1.14,1.02,1.14,1.02,0.53]],"fill":false,"lineWidth":0.05}]},
+  "cannon-crew-rammer": {"origin":[0,0],"paths":[{"points":[[-2.03,-0.45],[2.03,-0.45],[2.03,0.45],[-2.03,0.45]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#838383"},{"points":[[-2.03,-0.5175],[-1.6899999999999997,-0.5175],[-1.6899999999999997,0.5175],[-2.03,0.5175]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#606060"},{"points":[[1.6199999999999999,-0.5355],[2.2199999999999998,-0.5355],[2.2199999999999998,0.5355],[1.6199999999999999,0.5355]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#ababab"},{"points":[[-0.65,0.45],[0.54,0.45],[0.84,0.84],[-0.94,0.84]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#6e6e6e"}]},
+  "shairaz-jaw-trap": {"origin":[0,0],"paths":[{"points":[[-1.55,-0.47],[-1.1,-0.91],[1.1,-0.91],[1.55,-0.47],[1.55,0.47],[1.1,0.91],[-1.1,0.91],[-1.55,0.47]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#555555"},{"points":[[-1.38,-0.37],[-0.94,-0.65],[-0.69,-0.12],[-0.35,-0.62],[0,-0.09],[0.35,-0.62],[0.69,-0.12],[0.94,-0.65],[1.38,-0.37],[1.18,-0.82],[-1.18,-0.82]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#999999"},{"points":[[-1.38,0.37],[-0.94,0.65],[-0.69,0.12],[-0.35,0.62],[0,0.09],[0.35,0.62],[0.69,0.12],[0.94,0.65],[1.38,0.37],[1.18,0.82],[-1.18,0.82]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#999999"}]},
+  "jerry-c4-pack": {"origin":[0,0],"paths":[{"points":[[-1.28,-0.72],[1.08,-0.72],[1.34,-0.48],[1.34,0.66],[-1.28,0.66]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[-0.93,-0.41],[-0.38,-0.41],[-0.38,0.38],[-0.93,0.38]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[0.36,-0.41],[0.91,-0.41],[0.91,0.38],[0.36,0.38]],"closed":true,"fill":true,"fillColor":"#555555","lineWidth":0.05},{"points":[[-0.15,-0.73],[-0.15,-1.14],[0.55,-1.14],[0.55,-0.73]],"lineWidth":0.047},{"points":[[-0.22,0.14],[0.18,-0.18]],"lineWidth":0.047}]},
+  "sor-capacitor-dart": {"origin":[0,0],"paths":[{"points":[[-1.55,-0.23],[-0.97,-0.52],[0.88,-0.52],[1.61,0.0],[0.88,0.52],[-0.97,0.52],[-1.55,0.23]],"closed":true,"fill":true,"fillColor":"#919191","lineWidth":0.05},{"points":[[0.04,-0.52],[0.04,0.52]],"lineWidth":0.047},{"points":[[0.39,-0.52],[0.39,0.52]],"lineWidth":0.047},{"points":[[-1.08,-0.18],[-0.6,-0.18],[-0.6,0.18],[-0.26,0.18]],"lineWidth":0.047}]},
+  "terdion-quarry-charge": {"origin":[0,0],"paths":[{"points":[[-1.31,-0.6799999999999999],[-1.1500000000000001,-0.87],[-0.65,-0.87],[-0.49000000000000005,-0.6799999999999999],[-0.49000000000000005,0.9100000000000001],[-0.65,1.1],[-1.1500000000000001,1.1],[-1.31,0.9100000000000001]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#777777"},{"points":[[0.49000000000000005,-0.6799999999999999],[0.65,-0.87],[1.1500000000000001,-0.87],[1.31,-0.6799999999999999],[1.31,0.9100000000000001],[1.1500000000000001,1.1],[0.65,1.1],[0.49000000000000005,0.9100000000000001]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#777777"},{"points":[[-0.52,-0.9300000000000002],[-0.36,-1.12],[0.36,-1.12],[0.52,-0.9300000000000002],[0.52,1.0],[0.36,1.19],[-0.36,1.19],[-0.52,1.0]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#777777"},{"points":[[-1.39,-0.54],[1.39,-0.54],[1.39,-0.25],[-1.39,-0.25]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#a2a2a2"},{"points":[[-1.39,0.54],[1.39,0.54],[1.39,0.82],[-1.39,0.82]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#a2a2a2"},{"points":[[-0.3,-0.11],[0.3,-0.11],[0.3,0.39],[-0.3,0.39]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#535353"},{"points":[[0,-1.13],[0.0,-1.36],[0.33,-1.57],[0.61,-1.57]],"fill":false,"lineWidth":0.065}]},
+  "airi-electronic-cuffs": {"origin":[0,0],"paths":[{"points":[[-1.58,-0.82],[-0.51,-0.86],[-0.19,-0.43],[-0.19,0.28],[-0.52,0.66],[-1.37,0.66],[-1.71,0.32],[-1.71,-0.46]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#666666"},{"points":[[-1.4,-0.54],[-0.69,-0.58],[-0.48,-0.3],[-0.48,0.17],[-0.68,0.4],[-1.24,0.4],[-1.45,0.18],[-1.45,-0.33]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#bdbdbd"},{"points":[[0.52,-0.62],[1.29,-0.62],[1.65,-0.26],[1.65,0.58],[1.28,0.92],[0.49,0.92],[0.18,0.55],[0.18,-0.26]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#666666"},{"points":[[0.65,-0.34],[1.16,-0.34],[1.36,-0.13],[1.36,0.43],[1.15,0.65],[0.64,0.65],[0.44,0.41],[0.44,-0.12]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#bdbdbd"},{"points":[[-0.19,-0.19],[0.05,-0.02],[-0.04,0.26],[0.2,0.42]],"closed":false,"fill":false,"lineWidth":0.055}]},
+  "airi-stun-device": {"origin":[0,0],"paths":[{"points":[[-1.57,-0.43],[1.76,-0.43],[1.76,0.34],[-0.45,0.34],[-0.61,1.12],[-1.18,1.12],[-1.13,0.34],[-1.57,0.18]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#666666"},{"points":[[-1.36,-0.67],[0.89,-0.67],[1.16,-0.38],[1.16,0.16],[-0.85,0.16],[-1.36,-0.13]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#929292"},{"points":[[1.1,-0.35],[1.68,-0.53],[1.94,-0.53],[1.94,-0.32],[1.46,-0.08],[1.94,0.12],[1.94,0.34],[1.67,0.34],[1.1,0.17]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#bdbdbd"},{"points":[[-0.29,-0.3],[-0.08,-0.48],[0.12,-0.31],[0.31,-0.48],[0.53,-0.27]],"closed":false,"fill":false,"lineWidth":0.055},{"points":[[-1.0,0.63],[-0.65,0.63]],"closed":false,"fill":false,"lineWidth":0.055}]},
+  "kan-devour-mark": {"origin":[0,0],"paths":[{"commands":[["M",-1.78,-0.52],["C",-0.85,-1.53,0.85,-1.53,1.78,-0.52],["L",0.72,-0.72],["L",0.49,-0.06],["L",0.15,-0.79],["L",-0.44,-0.79],["L",-0.67,-0.22],["L",-0.89,-0.69],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#999999"},{"commands":[["M",-1.78,0.52],["C",-0.85,1.53,0.85,1.53,1.78,0.52],["L",0.88,0.72],["L",0.64,0.22],["L",0.38,0.83],["L",-0.12,0.83],["L",-0.44,0.13],["L",-0.74,0.7],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#999999"}]},
+  "phase-impact-mark": {"origin":[0,0],"paths":[{"points":[[0,-0.66],[0.66,0],[0,0.66],[-0.66,0]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#9a9a9a"},{"points":[[-0.43,-1.4],[0.0,-1.86],[0.43,-1.4],[0.31,-0.92],[0.0,-1.16],[-0.31,-0.92]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#808080"},{"points":[[1.4,-0.43],[1.86,-0.0],[1.4,0.43],[0.92,0.31],[1.16,-0.0],[0.92,-0.31]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#808080"},{"points":[[0.43,1.4],[0.0,1.86],[-0.43,1.4],[-0.31,0.92],[0.0,1.16],[0.31,0.92]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#808080"},{"points":[[-1.4,0.43],[-1.86,0.0],[-1.4,-0.43],[-0.92,-0.31],[-1.16,0.0],[-0.92,0.31]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#808080"}]},
+  "raise-power-mark": {"origin":[0,0],"paths":[{"points":[[0.0,-1.88],[0.48,-1.25],[0.22,-1.02],[0.0,-1.24],[-0.22,-1.02],[-0.48,-1.25]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#929292"},{"points":[[0.0,1.88],[-0.48,1.25],[-0.22,1.02],[0.0,1.24],[0.22,1.02],[0.48,1.25]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#929292"},{"points":[[-1.68,0.0],[-0.91,-0.82],[-0.54,-0.76],[-0.97,0.0],[-0.54,0.76],[-0.91,0.82]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#bdbdbd"},{"points":[[1.68,0.0],[0.91,0.82],[0.54,0.76],[0.97,0.0],[0.54,-0.76],[0.91,-0.82]],"closed":true,"fill":true,"lineWidth":0.055,"fillColor":"#bdbdbd"},{"points":[[-0.5,-0.6],[0,-0.79],[0.5,-0.6]],"closed":false,"fill":false,"lineWidth":0.05},{"points":[[-0.5,0.6],[0,0.79],[0.5,0.6]],"closed":false,"fill":false,"lineWidth":0.05}]},
+  "nsonya-music-note": {"origin":[0,0],"paths":[{"points":[[0.15,0.65],[0.15,-1.24],[1.14,-1.48],[1.14,-0.98],[0.4,-0.8],[0.4,0.64]],"closed":true,"fill":true,"lineWidth":0.05,"fillColor":"#999999"},{"commands":[["M",0.4,0.54],["C",0.27,0.16,-0.95,0.41,-0.83,1],["C",-0.67,1.49,0.4,1.07,0.4,0.54],["Z"]],"fill":true,"lineWidth":0.05,"fillColor":"#999999"}]},
+  "bell-healing-cross": {"origin":[0,0],"paths":[{"points":[[-0.43,-1.53],[0.43,-1.53],[0.43,-0.43],[1.53,-0.43],[1.53,0.43],[0.43,0.43],[0.43,1.53],[-0.43,1.53],[-0.43,0.43],[-1.53,0.43],[-1.53,-0.43],[-0.43,-0.43]],"closed":true,"fill":true,"lineWidth":0.045,"fillColor":"#aaaaaa"}]},
+  "bell-analgesic-syringe": {"origin":[0,0],"paths":[{"points":[[-0.44,-0.96],[0.44,-0.96],[0.44,0.62],[0.22,0.88],[-0.22,0.88],[-0.44,0.62]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#8a8a8a"},{"points":[[-0.56,-1.08],[0.56,-1.08],[0.56,-0.89],[-0.56,-0.89]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#999999"},{"points":[[-0.32,-1.53],[0.32,-1.53],[0.32,-1.38],[0.1,-1.38],[0.1,-1.08],[-0.1,-1.08],[-0.1,-1.38],[-0.32,-1.38]],"fill":true,"closed":true,"lineWidth":0.05,"fillColor":"#999999"},{"commands":[["M",0,0.88],["L",0,1.62],["M",0.15,-0.57],["L",0.42,-0.57],["M",0.15,-0.26],["L",0.42,-0.26],["M",0.15,0.05],["L",0.42,0.05]],"fill":false,"lineWidth":0.062}]},
+  "lunet-cocktail-glass": {"origin":[0,0],"paths":[{"points":[[-1.36,-1.09],[1.36,-1.09],[0.13,0.21],[0.13,1.06],[0.77,1.06],[0.77,1.27],[-0.77,1.27],[-0.77,1.06],[-0.13,1.06],[-0.13,0.21]],"closed":true,"fill":true,"lineWidth":0.045,"fillColor":"#777777"},{"points":[[-0.93,-0.72],[0.93,-0.72],[0,0.08]],"closed":true,"fill":true,"lineWidth":0.045,"fillColor":"#aaaaaa"},{"commands":[["M",0.44,-0.82],["L",1.28,-1.55]],"fill":false,"lineWidth":0.07}]}
+}
+);
 /* 모든 월드 무기: 공용 형상 목록·계열 팔레트·조건·투명도·회전·사용 모션. */
 const ModeGearPresentationService=Object.freeze({
   weaponEchoes:new Map(),
@@ -131074,10 +131527,17 @@ const ModeGearPresentationService=Object.freeze({
     return DamageResourceLayerService.spawnTransitionEffect(entity,{type:'areaCircle',radiusMultiplier:2.8,minRadius:40,color,strokeColor:ColorService.rgbString(color,'255,255,255'),fillAlpha:.04,strokeAlpha:.72,lineWidth:2,pulse:true,pulseStrokeMin:.5,pulseStrokeMax:.8,pulseSpeed:.02,fadeOut:true,duration:240},now);
   },
   rotation(entity,gear,duration,now){
-    const state=ModeStateService.state(entity,gear.stateKey||gear.rotationStateKey);
+    const actor=gear.rotationOwner===true?EntityService.owner(entity)||entity:entity;
+    const state=ModeStateService.state(actor,gear.stateKey||gear.rotationStateKey);
+    const mode=gear.rotationModeStateKey?ModeStateService.current(actor,gear.rotationModeStateKey):null;
+    duration=gear.rotationDurationByMode?.[mode]||duration;
+    if(Number(gear.rotationMsAtZeroHealth)>0){
+      const ratio=Math.max(0,Math.min(1,(Number(actor?.health)||0)/Math.max(1,Number(actor?.maxHealth)||1)));
+      duration=Number(gear.rotationMsAtZeroHealth)+(duration-Number(gear.rotationMsAtZeroHealth))*ratio;
+    }
     const current=Number(state?.turns)||0,previous=Number(state?.previousTurns)||0;
     const progress=state?Math.max(0,Math.min(1,(now-Number(state.changedAt??now))/duration)):1;
-    return (previous+(current-previous)*EffectSpawnService.ease(progress,'ease-out'))*(Number(gear.turnRadians??gear.rotationRadians)||Math.PI*2);
+    return (previous+(current-previous)*(gear.rotationTurnsByMode?.[mode]?progress:EffectSpawnService.ease(progress,'ease-out'))*(gear.rotationTurnsByMode?.[mode]||1))*(Number(gear.turnRadians??gear.rotationRadians)||Math.PI*2);
   },
   weaponPose(entity,config,now){
     const state=config.motionStateKey?ModeStateService.state(entity,config.motionStateKey):null;
@@ -131906,7 +132366,7 @@ const TrainingWorldDrawService=Object.freeze({
         now
       );
     
-      const nameColor='#f4f7fb';
+      const nameColor=e.kind==='player'&&runtime.player&&RelationService.relation(runtime.player,e)==='enemy'&&DisplaySettings.state.worldNameMode!=='character'?'#ffabab':'#f4f7fb';
       ctx.save();
       ctx.font='700 12px Pretendard';
       ctx.textAlign='center';
@@ -131920,7 +132380,15 @@ const TrainingWorldDrawService=Object.freeze({
 
       ctx.fillStyle=nameColor;
 
-      ctx.fillText(label,e.x,nameY);
+      const split=label.indexOf(' • ');
+      if(nameColor==='#ffabab'&&DisplaySettings.state.worldNameMode==='both'&&split>=0){
+        const nickname=label.slice(0,split),rest=label.slice(split);
+        const left=e.x-ctx.measureText(label).width/2;
+        ctx.textAlign='left';
+        ctx.fillText(nickname,left,nameY);
+        ctx.fillStyle='#f4f7fb';
+        ctx.fillText(rest,left+ctx.measureText(nickname).width,nameY);
+      }else ctx.fillText(label,e.x,nameY);
       ctx.restore();
 
       const sbw=48,sbh=4,sbx=e.x-sbw/2;
@@ -136361,6 +136829,7 @@ const Training={
       }
 
       if(f.type==='progressRect'){
+        if(f.hidePresentation===true)continue;
         const angle=Number(f.angle)||0;
         const range=EffectSpawnService.presentationRange(f,now);
         const halfWidth=Math.max(
@@ -136388,7 +136857,8 @@ const Training={
           const revealEnd=Math.max(.001,Math.min(.49,Number(timeline.revealRatio)||.10));
           const fadeStart=Math.max(revealEnd,Math.min(.999,Number(timeline.fadeStart)||.75));
           if(progress<revealEnd){
-            length=range*(progress/revealEnd);
+            length=f.hideDuringReveal===true?0:range*(progress/revealEnd);
+            if(f.hideDuringReveal===true)continue;
             a=1;
           }else if(progress<fadeStart){
             length=range;
@@ -138613,12 +139083,15 @@ const Training={
           now
         );
         StatusPresentation.draw(ctx,e,now);
+        let tagY=e.y+e.radius+4;
         if(this.sessionMode==='training'&&this.settings.showCooldown){
+          tagY+=4+WorldGaugeBarPresentationService.gap;
           const config=GAME_DATA.trainingBots[e.botType];
           const slot=config?.cycle[e.attackIndex%config.cycle.length];
           const cdMax=this.botCadenceMs(e.botType,config?.intervals?.[slot]||1000);
           const ratio=e.phaseTimer>0?Math.min(1,e.phaseTimer/cdMax):0,cy=e.y+e.radius+4;ctx.fillStyle='#222';ctx.fillRect(e.x-e.radius,cy,bw,4);ctx.fillStyle=ratio>.3?'#fa6':'#f44';ctx.fillRect(e.x-e.radius,cy,bw*(1-ratio),4)
         }
+        WorldGaugeModuleService.drawStackMarks(ctx,e,e.x-bw/2,tagY,bw,now);
       }else if(e.kind==='dummy'){
         TrainingWorldDrawService.drawEntity(ctx,this,e,'더미',TrainingWorldDrawService.emptyOptions,now);
       }else if(e.kind==='summon'){

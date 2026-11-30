@@ -65,7 +65,7 @@
         name: "안개 기습",
         attack: "rmb",
         costText: "스테미나 0",
-        text: "가까운 적이 들어오면 은신 해제. 다음 평타 {stealthBoostCount}회 공격 속도 증가", "condition": "은신 중", "effects": [{"values": [{"type": "freeze", "text": "빙결 {v:attacks.stealthFreeze.modules.1.steps.0.modules.0.duration|seconds}초"}]}]
+        text: "가까이에 적이 들어오면 은신 해제. 다음 평타 {stealthBoostCount}회 공격 속도 증가", "condition": "은신 중", "effects": [{"values": [{"type": "freeze", "text": "빙결 {v:attacks.stealthFreeze.modules.1.steps.0.modules.0.duration|seconds}초"}]}]
       },
       {key: "L-Shift", name: "서리폭풍 베기", attack: "counter", text: "주변 원형 베기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]}
     ],

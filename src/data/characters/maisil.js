@@ -29,7 +29,7 @@
       "attack": "lmb",
       "linkedAttack": "lmbCritical",
       "showCost": false,
-      "text": "가위 중앙으로 베기", "condition": "중앙 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {combinedDamage}"}]}]
+      "text": "가위로 베기", "condition": "중앙 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {combinedDamage}"}]}]
     },
     {
       "key": "RMB",

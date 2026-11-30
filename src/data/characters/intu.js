@@ -243,7 +243,7 @@
       "key": "LMB SNIPER",
       "name": "저격총 사격",
       "attack": "sniper",
-      "text": "적과 벽을 관통하는 저격탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "선딜레이 후 적과 벽을 관통하는 저격탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
@@ -255,7 +255,7 @@
       "key": "L-Shift",
       "name": "저격총 전환",
       "attack": "sniperCounter",
-      "text": "저격탄 4발 추가. 모두 사용하면 이전 총으로 복귀", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "저격탄을 발사하고 4발 추가. 모두 사용하면 이전 총으로 복귀", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"knotted-lariat","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"mehugu-weapon-action","motionMs":430,"motion":{"rotation":1.55,"travelX":0.26},"rotationStateKey":"mehugu-weapon-spin","rotationMs":450}
+  ],
     id: "mehugu",
     name: "메후구",
     title: "최고의 모험가",
@@ -71,7 +74,8 @@
                 halfWidth: 40,
                 contactType: "melee"
               },
-              {type: "status.apply", status: "bind", duration: 1000, oncePerExecution: true}
+              {type: "status.apply", status: "bind", duration: 1000, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]},
+              {"type":"mode.toggle","when":"after-attack","stateKey":"mehugu-weapon-spin","values":["a","b"]}
             ]
           }
         },
@@ -85,7 +89,8 @@
             endChord: true,
             endChordWidth: 2,
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -169,9 +174,11 @@
             wallOutline: true,
             wallLineWidth: 3,
             wallAlpha: 0.82,
-            onTrigger: [{type: "status.apply", status: "bind", duration: 1000}]
+            onTrigger: [{type: "status.apply", status: "bind", duration: 1000, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]}]
           },
-          {type: "status.apply", status: "bind", duration: 500, oncePerExecution: true}
+          {type: "status.apply", status: "bind", duration: 500, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"after-attack","stateKey":"mehugu-weapon-spin","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -194,7 +201,9 @@
             repeatInterval: 220,
             repeatAngleFrom: -0.47123889803846897,
             repeatAngleTo: 0.47123889803846897
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mehugu-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -265,7 +274,7 @@
               windup: 300,
               consumeState: "counter-ready",
               preview: {type: "preview.create", shape: "attack-shape"},
-              cc: {type: "status.apply", status: "bind", duration: 2000, oncePerExecution: true}
+              cc: {type: "status.apply", status: "bind", duration: 2000, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76}]}
             }
           ]
         }

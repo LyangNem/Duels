@@ -28,7 +28,7 @@
       "key": "LMB CRIT",
       "name": "",
       "attack": "lmb",
-      "text": "창 끝으로 찌르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
+      "text": "창 찌르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -47,7 +47,7 @@
       "key": "L-Shift CRIT",
       "name": "",
       "attack": "counter",
-      "text": "창 끝으로 휘두르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
+      "text": "마시멜로 창으로 원형 휘두르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
     }
   ],
   "attacks": {

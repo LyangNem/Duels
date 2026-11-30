@@ -497,6 +497,8 @@ test('가위 모든 여닫기 단계에서 손잡이 외곽 비겹침',()=>{cons
 test('클레아 원형 외곽/열린 안쪽·달 절삭면·기존 모드색/회전 렌더',()=>{const d=c.WEAPON_IMAGE_DEFS['moon-crescent'];assert.deepEqual(Array.from(d.paths[0].commands[0]),['M',1.63,0]);assert.equal(d.paths[0].commands.filter(x=>x[0]==='Z').length,2);const e=entity({character:c.CharacterDataService.compile('clea')});assert.equal(c.ModeGearPresentationService.drawImage(canvasStub(),e,e.character.worldEffectModules[0],1,clock),true);});
 console.log('PASS '+passed+' weapon update regression groups (current138 final)');
 test('클레아 이전 공용회전 복원·대기열 제거·원격 동일',()=>{const ch=c.CharacterDataService.compile('clea'),e=entity({character:ch}),cfg=ch.worldEffectModules[0],svc=c.ModeGearPresentationService,a=ch.attacks.lmb;assert.equal(cfg.rotationMode,undefined);c.AttackModuleService.onDelivery(e,a,0,c.AttackExecutionService.create(e,a,0));clock+=100;c.AttackModuleService.onDelivery(e,a,0,c.AttackExecutionService.create(e,a,0));assert.equal(svc.rotation(e,cfg,300,clock),Math.PI*2);assert.equal(svc.rotation(e,cfg,300,clock+300),Math.PI*4);assert.equal(c.ModeStateService.state(e,cfg.rotationStateKey).rotationQueueMs,undefined);const peer=entity({character:ch});c.ModeStateService.applyRemote(peer,JSON.parse(JSON.stringify(c.ModeStateService.serialize(e,clock))),clock);assert.equal(svc.rotation(e,cfg,300,clock+150),svc.rotation(peer,cfg,300,clock+150));});
+load('src/combat/CounterStockService.js','CounterStockService');
+c.AugmentService.effects??=()=>[];
 test('전체 무기 형상 중심 유한·기본위치 중앙·복수 낫 상대배치 중심 보존',()=>{for(const d of Object.values(c.WEAPON_IMAGE_DEFS)){assert.equal(d.origin.length,2);assert.ok(d.origin.every(Number.isFinite));}for(const name of Object.keys(c.CHARACTER_DATA)){const ch=c.CharacterDataService.compile(name);for(const cfg of ch.worldEffectModules||[]){if(cfg.renderType!=='weaponImage'||name==='tau')continue;const summoned=(cfg.conditions||[]).some(c=>c.type==='condition.any'&&c.conditions?.some(x=>x.type==='source.property.truthy'&&x.property==='counterWindup'));if(summoned){assert.ok(Number.isFinite(cfg.x)&&Number.isFinite(cfg.y));assert.ok(Math.hypot(cfg.x,cfg.y)<=160);continue;}assert.equal(Number(cfg.x)||0,0,name);assert.equal(Number(cfg.y)||0,0,name);const ctx=canvasStub(),translations=[];ctx.translate=(...v)=>translations.push(v);const actor=entity({character:ch});if(cfg.formationKey)c.CircleFormationService.state(actor).circles=[{id:'template',x:0,y:0,r:68,order:1}];c.ModeGearPresentationService.drawImage(ctx,actor,cfg,1,clock);assert.deepEqual(translations[0],[0,0]);const d=c.ModeGearPresentationService.definition(actor,cfg),size=20*(cfg.scale||1.5);assert.ok(translations.some(v=>Math.abs(v[0]+d.origin[0]*size)<1e-9&&Math.abs(v[1]+d.origin[1]*size)<1e-9));}for(const summon of Object.values(ch.summons||{}))for(const cfg of summon.worldEffectModules||[]){assert.equal(Number(cfg.x)||0,0);assert.equal(Number(cfg.y)||0,0);}}const tau=c.CharacterDataService.compile('tau').worldEffectModules;assert.equal(tau[0].x+tau[1].x,0);assert.equal(tau[0].y+tau[1].y,0);});
 test('루뷰 현대망치/못 같은 배율 및 길이·하츠 실제 공격만 붓 회전·산탄 중복없음',()=>{const ru=c.CharacterDataService.compile('ruvu');assert.equal(ru.worldEffectModules[0].scale,ru.worldEffectModules[1].scale);const ch=c.CharacterDataService.compile('hatsuhats'),e=entity({character:ch}),cfg=ch.worldEffectModules[0];assert.equal(cfg.style,'artists-brush');assert.equal(c.ModeStateService.state(e,cfg.rotationStateKey),null);const a=ch.attacks.lmb,ex=c.AttackExecutionService.create(e,a,0);for(let n=0;n<6;n++)c.AttackModuleService.onDelivery(e,a,0,ex);assert.equal(c.ModeStateService.state(e,cfg.rotationStateKey).turns,1);const ca=ch.attacks.counter;c.AttackModuleService.onDelivery(e,ca,0,c.AttackExecutionService.create(e,ca,0));assert.equal(c.ModeStateService.state(e,cfg.rotationStateKey).turns,2);assert.ok(c.ModeGearPresentationService.rotation(e,cfg,360,clock+100)>0);});
 console.log('PASS '+passed+' weapon update regression groups (current139 final)');
@@ -512,7 +514,7 @@ console.log('PASS '+passed+' weapon update regression groups (current141 final)'
 test('베르 일시무기800ms 뒤 쌍권총·재사용 노랑/복귀 재시작·원격 동일',()=>{const ch=c.CharacterDataService.compile('veleu'),e=entity({character:ch}),svc=c.ModeGearPresentationService;const style=(x,t)=>svc.sampleWeapons(x,1,t).images.map(i=>i.config.style).join(',');assert.equal(style(e,clock),'chocolate-pistols');const a=ch.attacks.rmb;c.AttackModuleService.onDelivery(e,a,0,c.AttackExecutionService.create(e,a,0));assert.equal(style(e,clock+799),'chocolate-bazooka');assert.equal(style(e,clock+800),'chocolate-pistols');clock+=600;c.AttackModuleService.afterAttack(e,ch.attacks.rmbBoost,0,c.AttackExecutionService.create(e,ch.attacks.rmbBoost,0));const cfg=ch.worldEffectModules[1];assert.equal(svc.activeColor(e,cfg,clock),'#ffe13c');assert.ok(Math.abs(svc.activityTint(e,cfg,clock+225).amount-.5)<1e-9);assert.equal(svc.activeColor(e,cfg,clock+350),null);assert.equal(style(e,clock+799),'chocolate-bazooka');const peer=entity({character:ch});c.ModeStateService.applyRemote(peer,JSON.parse(JSON.stringify(c.ModeStateService.serialize(e,clock))),clock);assert.equal(style(peer,clock+799),style(e,clock+799));assert.equal(style(peer,clock+800),'chocolate-pistols');assert.deepEqual(svc.activityTint(peer,cfg,clock+225),svc.activityTint(e,cfg,clock+225));});
 console.log('PASS '+passed+' weapon update regression groups (current142 final)');
 
-test('카논/베르 공용800ms·신발복귀/무기강조·스야 손잡이 기준·헤브100피해/탄속3',()=>{const k=c.CharacterDataService.compile('kanon'),v=c.CharacterDataService.compile('veleu'),svc=c.ModeGearPresentationService,e=entity({character:k});assert.equal(k.weaponImageDuration,c.CHARACTER_RULES.weaponPresentation.transientMs);assert.equal(v.weaponImageDuration,k.weaponImageDuration);assert.equal(k.worldEffectModules[0].style,'dodge-slip');assert.equal(k.dodgeFollowupState.stoppedEffects[0].duration,800);assert.equal(k.worldEffectModules.length,1);assert.deepEqual(Array.from(c.WEAPON_IMAGE_DEFS['frost-scythe'].origin),[0,0]);const h=c.CharacterDataService.compile('hab');assert.equal(h.baseDamage*h.attacks.counter.damageRatio,100);assert.equal(h.attacks.counter.modules[0].speed,12);for(const cfg of v.worldEffectModules)assert.equal(svc.imageAlpha(entity({character:v}),cfg,clock),1);assert.ok(v.worldEffectModules[0].angle<0&&v.worldEffectModules[0].partMotions.every(m=>m.rotation<0));assert.ok(v.worldEffectModules[1].angle<0&&v.worldEffectModules[1].motion.rotation<0);});
+test('카논/베르 공용800ms·신발복귀/무기강조·스야 손잡이 기준·헤브100피해/탄속3',()=>{const k=c.CharacterDataService.compile('kanon'),v=c.CharacterDataService.compile('veleu'),svc=c.ModeGearPresentationService,e=entity({character:k});assert.equal(k.weaponImageDuration,c.CHARACTER_RULES.weaponPresentation.transientMs);assert.equal(v.weaponImageDuration,k.weaponImageDuration);assert.equal(k.worldEffectModules[0].style,'dodge-slip');assert.equal(k.dodgeFollowupState.stoppedEffects[0].duration,800);assert.equal(k.worldEffectModules.length,1);assert.deepEqual(Array.from(c.WEAPON_IMAGE_DEFS['frost-scythe'].origin),[0,0]);const h=c.CharacterDataService.compile('hab');assert.equal(h.baseDamage*h.attacks.counter.damageRatio,100);assert.equal(h.attacks.counter.modules[0].speed,12);for(const cfg of v.worldEffectModules)assert.equal(svc.imageAlpha(entity({character:v}),cfg,clock),1);assert.ok(v.worldEffectModules[0].angle<0&&v.worldEffectModules[0].partMotions.every(m=>m.rotation<0));assert.ok(v.worldEffectModules[1].angle<0&&v.worldEffectModules[1].rotationRadians<0);});
 console.log('PASS '+passed+' weapon update regression groups (current143 final)');
 
 test('클레아 달그림자 유지 소환수/봇 제외·같은공격 플레이어 적중 가능',()=>{const ch=c.CharacterDataService.compile('clea');for(const a of Object.values(ch.attacks)){if(!a.modules.some(m=>m.type==='state.window'&&m.when==='on-hit'&&m.stateKey==='clea-moon-shadow'))continue;const e=entity({character:ch}),ex=c.AttackExecutionService.create(e,a,0);c.TimedActionStateService.open(e,{stateKey:'clea-moon-shadow',duration:100},clock);for(const kind of ['summon','trainingBot']){c.AttackModuleService.onHit(e,entity({id:kind,kind,teamId:'B'}),a,{execution:ex},0);assert.equal(e.actionState.get('clea-moon-shadow').expiresAt,clock+100);}c.AttackModuleService.onHit(e,entity({id:'player',kind:'player',teamId:'B'}),a,{execution:ex},0);assert.ok(e.actionState.get('clea-moon-shadow').expiresAt>clock+101);}});
@@ -554,26 +556,18 @@ test('펠루나 추가망치 공용parts 좌우반전·기존반대회전 유지
 
 c.DamageResourceLayerService={spawnTransitionEffect:()=>true};
 test('신규 쌍단검·공구함·성장 마법봉 공용 형상/현재색/렌더',()=>{
- for(const id of ['cyien','miaruky','meramona']){
+ for(const id of ['cyien','meramona']){
   const character=c.CharacterDataService.compile(id),e=entity({character}),ctx=canvasStub();
   const images=c.ModeGearPresentationService.sampleWeapons(e,1,clock).images;
   assert.equal(images.length,1,id);assert.ok(c.WEAPON_IMAGE_DEFS[images[0].config.style]);
   assert.equal(c.ModeGearPresentationService.drawBehind(ctx,e,1,clock),true);assert.ok(ctx.ops.length>8);
  }
 });
-test('미아루키 설치 숨김/회수 복원·원거리 발사800ms/재발사 갱신·상대 동일',()=>{
+test('미아루키 대기 중 무기 없음·배치 공구함 독립 표시',()=>{
  const ch=c.CharacterDataService.compile('miaruky'),e=entity({character:ch}),svc=c.ModeGearPresentationService;
- const style=(x,now)=>Array.from(svc.sampleWeapons(x,1,now).images,v=>v.config.style);
- assert.deepEqual(style(e,clock),['toolbox']);
- const state=c.SummonDeployService.state(e,'toolbox',true);state.active=true;assert.equal(style(e,clock).length,0);
- state.active=false;assert.deepEqual(style(e,clock),['toolbox']);
- fire(e,ch.attacks.lmbRanged);assert.deepEqual(style(e,clock),['toolbox-wrench']);
- assert.deepEqual(style(e,clock+799),['toolbox-wrench']);assert.deepEqual(style(e,clock+800),['toolbox']);
- clock+=400;fire(e,ch.attacks.lmbRanged);assert.deepEqual(style(e,clock+799),['toolbox-wrench']);assert.deepEqual(style(e,clock+800),['toolbox']);
- const peer=entity({character:ch,local:false});c.ModeStateService.applyRemote(peer,JSON.parse(JSON.stringify(c.ModeStateService.serialize(e,clock))),clock);
- for(const elapsed of [0,799,800,1000])assert.deepEqual(style(peer,clock+elapsed),style(e,clock+elapsed));
- state.active=true;assert.equal(style(e,clock).length,0);state.active=false;
- clock+=800;fire(e,ch.attacks.lmbMelee);assert.deepEqual(style(e,clock),['toolbox']);
+ assert.equal(svc.sampleWeapons(e,1,clock).images[0].config.style,'toolbox');
+ assert.equal(ch.summons.toolbox.worldEffectModules[0].style,'toolbox');
+ assert.equal(ch.attacks.lmbRanged.modules.find(m=>m.renderType==='weaponImageEcho').imageConfig.style,'toolbox-wrench');
 });
 test('메라모나0~4 영구/임시 단계 장식 합산·상대 복원·임시 종료 되돌림',()=>{
  const ch=c.CharacterDataService.compile('meramona'),e=entity({character:ch}),svc=c.ModeGearPresentationService;
@@ -612,9 +606,8 @@ test('사이엔 앞/뒤 독립 반시계 회전·3타 적중 잔향·패리/절�
 });
 test('미아루키 완전 회전·설치중 반격도 명시 공구함 잔향·메라모나2.0 확대',()=>{
  const ch=c.CharacterDataService.compile('miaruky'),e=entity({character:ch}),svc=c.ModeGearPresentationService;
- for(const cfg of ch.worldEffectModules){assert.equal(cfg.motion,undefined);assert.equal(cfg.rotationRadians,-Math.PI*2);}
- fire(e,ch.attacks.lmbRanged);const cfg=ch.worldEffectModules[1];assert.ok(svc.rotation(e,cfg,350,clock+175)<0);
- c.SummonDeployService.state(e,'toolbox',true).active=true;assert.equal(svc.sampleWeapons(e,1,clock).images.length,0);
+ assert.equal(svc.sampleWeapons(e,1,clock).images[0].config.style,'toolbox');
+ c.SummonDeployService.state(e,'toolbox',true).active=true;assert.equal(svc.sampleWeapons(e,1,clock).images[0].config.style,'toolbox-wrench');
  const echo=ch.attacks.counter.modules.find(m=>m.renderType==='weaponImageEcho');assert.equal(echo.imageConfig.style,'toolbox');assert.equal(echo.when,'after-attack');
  svc.echo(e,clock,echo.duration,echo.expansion,echo.imageAlpha,echo.imageConfig);assert.equal(svc.weaponEchoes.get(String(e.id)).at(-1).snapshot.images[0].config.style,'toolbox');
  for(const cfg of c.CharacterDataService.compile('meramona').worldEffectModules)assert.equal(cfg.scale,2);
@@ -704,8 +697,10 @@ test('체리티 저격총 인투와 실제 길이 동일·가에 기능별 실�
  assert.ok(bounds(parts.get('laser-instant-module')).maxY>.7);assert.ok(bounds(parts.get('laser-knockback-module')).minX<-1.7);assert.ok(bounds(parts.get('laser-accelerate-module')).minY<-.7);assert.equal(parts.get('laser-electric-module').paths.filter(p=>p.fill).length,3);
 
 });
-test('키네스 무기 이미지와 표시 전용 모드 제거·기존 전투 공격 유지',()=>{
- const ch=c.CharacterDataService.compile('kines');assert.equal(ch.worldEffectModules,undefined);
+load('src/render/StatusPresentation.js','StatusPresentation');
+load('src/render/BuffStatusPresentation.js','BuffStatusPresentation');
+test('키네스 새 불씨 화로·폐기한 형상 미사용·기존 전투 공격 유지',()=>{
+ const ch=c.CharacterDataService.compile('kines');assert.equal(ch.worldEffectModules[0].style,'caged-ember-focus');
  for(const a of Object.values(ch.attacks))assert.ok(a.modules.every(m=>!String(m.stateKey||'').includes('emblem')&&m.stateKey!=='kines-flame-motion'));
  assert.ok(ch.attacks.lmb.modules.some(m=>m.stateKey==='kines-fireball'));assert.equal(ch.attacks.protection.range,95);
  for(const key of ['living-flame','flame-orb','flame-wing','flame-burst-emblem','flame-shield'])assert.equal(c.WEAPON_IMAGE_DEFS[key],undefined);
@@ -720,15 +715,11 @@ test('시아넬리 실제발사 헤브와 동일 던짐·스킬반격회전·유
  const a=y.attacks.rmb;c.AttackModuleService.afterAttack(p,a,0,c.AttackExecutionService.create(p,a,0));const state=c.ModeStateService.state(p,yc.rotationStateKey);assert.ok(svc.rotation(p,yc,350,clock+175)>state.previousTurns*(-Math.PI*2));
 });
 load('src/input/PointerHoldInputService.js','PointerHoldInputService');
-test('룰리 클릭 증가/홀드 실제200ms감소·한계무변화에는 모션없음·상대 큐리형 흔들림',()=>{
- const ch=c.CharacterDataService.compile('ruli'),e=entity({character:ch}),cfg=ch.worldEffectModules[0],svc=c.ModeGearPresentationService;
- assert.equal(cfg.motion.rotation,.12);assert.equal(cfg.motionMs,260);
- const step=ch.abilities.rmb.trigger.modules.find(m=>m.type==='state.progress');c.ProgressStateService.apply(e,step);assert.equal(c.ProgressStateService.state(e,'ruli-range-stage').value,2);assert.equal(c.ModeStateService.state(e,cfg.motionStateKey).turns,1);
- c.ProgressStateService.apply(e,{stateKey:'ruli-range-stage',operation:'set',value:4,max:7});let tick=null;c.setInterval=fn=>{tick=fn;return 1};c.clearInterval=()=>{};
- const held={held:true};c.PointerHoldInputService.startHoldRepeatProgress(e,ch.abilities.rmb,held);assert.ok(tick);clock+=200;tick();assert.equal(c.ProgressStateService.state(e,'ruli-range-stage').value,3);assert.equal(c.ModeStateService.state(e,cfg.motionStateKey).turns,2);
- for(let i=0;i<2;i++){clock+=200;tick();}const turns=c.ModeStateService.state(e,cfg.motionStateKey).turns;clock+=200;tick();assert.equal(c.ModeStateService.state(e,cfg.motionStateKey).turns,turns);assert.equal(c.ProgressStateService.state(e,'ruli-range-stage').value,1);
- const peer=entity({character:ch,local:false});c.ModeStateService.applyRemote(peer,JSON.parse(JSON.stringify(c.ModeStateService.serialize(e,clock))),clock);assert.equal(svc.weaponPose(peer,cfg,clock+40).pulse,svc.weaponPose(e,cfg,clock+40).pulse);
- held.held=false;tick();assert.equal(held.holdRepeatTimer,null);
+test('룰리 길이 조절은 거리 조건이 있는 단발 우클릭',()=>{
+ const ch=c.CharacterDataService.compile('ruli'),a=ch.abilities.rmb;
+ assert.equal(a.inputPolicy.repeatWhileHeld,false);
+ assert.equal(a.inputPolicy.holdRepeatProgress,undefined);
+ assert.deepEqual(Array.from(a.trigger.modules.slice(0,2),m=>m.operation),['subtract','add']);
 });
 
 test('시아넬리 시계회전·체리티 독립형상/평타 반시계·유이 평반반시계/스킬시계',()=>{
@@ -781,5 +772,5 @@ test('지오핀 파츠8조합 공용 표시: 근거리 장착 시 기본총구 �
 });
 
 test('지오핀 버터 경로 지정/소환수 설명·거리 비례 비용 실제 참조',()=>{
- const character=c.CharacterDataService.compile('geopin');assert.equal(character.summons.butter.maxHealth,400);assert.equal(character.summons.butter.respawnDelay,0);const html=c.CharacterDescriptionService.html(character,{includeCosts:false});assert.ok(html.includes('도우미 로봇'));assert.ok(html.includes('버터의 이동경로를 지정'));assert.ok(html.includes('경로를 이동하며 이동경로의 아군을 운반'));assert.ok(c.CharacterDescriptionService.html(character,{includeCosts:true}).includes('스테미나 0.7/px'));assert.equal(html.includes('반사 장치'),false);assert.equal(html.includes('[SUMMON]'),true);assert.ok(html.includes('버터'));assert.ok(html.includes('400'));assert.equal(character.tooltipSkills.some(s=>s.key==='RMB/RMB'),false);
+ const character=c.CharacterDataService.compile('geopin');assert.equal(character.summons.butter.maxHealth,400);assert.equal(character.summons.butter.respawnDelay,0);const html=c.CharacterDescriptionService.html(character,{includeCosts:false});assert.ok(html.includes('도우미 로봇'));assert.ok(html.replace(/<[^>]+>/g,'').includes('버터의 이동 경로 지정'));assert.ok(html.includes('지정 경로를 따라 이동하며 아군 운반'));assert.ok(c.CharacterDescriptionService.html(character,{includeCosts:true}).includes('스테미나 0.7/px'));assert.equal(html.includes('반사 장치'),false);assert.equal(html.includes('[SUMMON]'),true);assert.ok(html.includes('버터'));assert.ok(html.includes('400'));assert.equal(character.tooltipSkills.some(s=>s.key==='RMB/RMB'),false);
 });

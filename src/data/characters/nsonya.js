@@ -1,4 +1,9 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"repeating-crossbow","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"rotationStateKey":"nsonya-counter-spin","rotationMs":480,"motionStateKey":"nsonya-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.35},"activityColors":[{"color":"#bdf8ff","stateKey":"nsonya-weapon-volley","duration":510,"fadeMs":340}],"conditions":[{"type":"state.mode-is","stateKey":"nsonya-skill-note-mode","initial":"crossbow","value":"crossbow","ageStateKey":"nsonya-skill-note-mode","expiresAfterMs":650,"expiredValue":"crossbow"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+,
+    {"type":"effect.spawn","renderType":"weaponImage","style":"nsonya-music-note","scale":1.55,"alpha":0.85,"conditions":[{"type":"state.mode-is","stateKey":"nsonya-skill-note-mode","initial":"crossbow","value":"note","ageStateKey":"nsonya-skill-note-mode","expiresAfterMs":650,"expiredValue":"crossbow"}]}
+  ],
     id: "nsonya",
     name: "엔소냐",
     title: "음악 애호가",
@@ -13,7 +18,7 @@
         name: "볼륨 업!",
         attack: "rmb",
         detailAttack: "rmbPulse",
-        text: "주변에 버프 부여. 자신의 버프가 유지되는 동안 주변 아군의 버프 지속시간 연장", "effects": [{"values": [{"type": "neutral", "text": "버프 {buffSeconds}초"}, {"type":"bind","text":"자신 속박 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]
+        text: "주변에 버프 부여. 자신의 버프가 유지되는 동안 주변 아군의 버프 지속시간 연장", "effects": [{"values": [{"type": "neutral", "text": "버프 {buffSeconds}초"}, {"type":"bind","text":"자체 속박 {v:abilities.rmb.trigger.modules.1.duration|seconds}초"}]}]
       },
       {
         inlineStages: [
@@ -41,7 +46,8 @@
             speed: 10,
             maxProjectileTravelRatio: 0.25,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nsonya-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -109,7 +115,8 @@
               {stat: "staminaRegen", value: 1, thresholdMs: 5000},
               {stat: "dodgeDistance", value: 0.3, thresholdMs: 10000}
             ]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nsonya-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"after-attack","stateKey":"nsonya-skill-note-mode","values":["a","b"]},{"type":"mode.set","when":"after-attack","stateKey":"nsonya-skill-note-mode","value":"note"}
         ],
         tags: []
       },
@@ -129,7 +136,10 @@
             interval: 55,
             aimMode: "locked",
             phaseKey: "nsonya-counter"
-          }
+          },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "nsonya-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nsonya-weapon-volley","values": ["a","b"]},
+        {"type":"mode.set","when":"on-delivery","stateKey":"nsonya-skill-note-mode","value":"crossbow"},{"type":"mode.toggle","when":"on-delivery","stateKey":"nsonya-counter-spin","values":["a","b"]}
         ],
         tags: ["반격"]
       }

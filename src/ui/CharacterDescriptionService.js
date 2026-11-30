@@ -262,6 +262,7 @@ const CharacterDescriptionService=Object.freeze({
         ),
       moveLabel:String(Number(spec.speed)||0),
       regenerationLabel,
+      regenerationRate:Math.round((Number(regeneration?.value)||0)*1000/Math.max(1,Number(regeneration?.data?.tickInterval)||1000)),
       regenerationValue:
         Math.max(
           0,
@@ -316,7 +317,7 @@ const CharacterDescriptionService=Object.freeze({
         :null;
 
     return CharacterDataService.interpolate(character,template).replace(
-      /\{(maxHealth|moveLabel|regenerationLabel|regenerationValue|regenerationSeconds|respawnSeconds|autoAttackDamage|supportStaminaPercent|damage)\}/g,
+      /\{(maxHealth|moveLabel|regenerationLabel|regenerationRate|regenerationValue|regenerationSeconds|respawnSeconds|autoAttackDamage|supportStaminaPercent|damage)\}/g,
       (_,key)=>{
         if(key==='damage'){
           return String(
@@ -683,6 +684,9 @@ const CharacterDescriptionService=Object.freeze({
       module?.type==='state.progress'&&String(module.stateKey||'')===progressStateKey
     )||null;
     const progressCondition=this.abilityCondition(ability,'state.progress-ratio-gte');
+    const rate=(value,interval)=>Number((Number(value)*1000/Math.max(1,Number(interval)||1000)).toFixed(2));
+    const burnRate=module=>rate(module?.data?.flat??STATUS_EFFECT_RULES.burn.flatDamage,module?.data?.interval??STATUS_EFFECT_RULES.burn.interval);
+    const linkedBurn=linkedAttack?.modules?.find(m=>m.type==='status.apply'&&m.status==='burn');
     const burnModule=
       referencedDescriptionAttacks
         .flatMap(item=>item.modules||[])
@@ -1178,6 +1182,9 @@ const CharacterDescriptionService=Object.freeze({
       freezeSeconds:this.seconds(
         freezeModule?.status==='freeze'?freezeModule?.duration:0
       ),
+      burnRate:burnRate(burnModule),
+      linkedBurnRate:burnRate(linkedBurn),
+      bleedRate:(()=>{const m=attack.modules?.find(m=>m.type==='status.apply'&&m.status==='bleed');return rate((m?.data?.ratio??STATUS_EFFECT_RULES.bleed.maxHealthDamageRatio)*100,m?.data?.interval??STATUS_EFFECT_RULES.bleed.interval);})(),
       burnSeconds:
         burnModule&&Number.isFinite(Number(burnModule.duration))
           ?this.seconds(burnModule.duration)
@@ -1453,7 +1460,7 @@ const CharacterDescriptionService=Object.freeze({
     };
     const unresolved=new Set();
     const rendered=CharacterDataService.interpolate(character,skill.text).replace(
-      /\{(pellets|passiveDamagePercent|passiveDefensePercent|passiveSpeedPenaltyPercent|damage|detailDamage|hitCount|fullCost|healPercent|sleepSeconds|rewindSeconds|tipDamage|damageSequence|linkedDamage|linkedMinDamage|linkedMaxDamage|secondaryDamage|combinedDamage|minDamage|maxDamage|throwDamage|chargeSeconds|autoReturnSeconds|healAmount|fullDamage|bindSeconds|fieldSeconds|piercePercent|selfStealthSeconds|selfSpeedPercent|memoryCount|memorySeconds|dashWindowSeconds|burstCount|explosionDamage|bombCount|repeatCount|progressAmount|linkedProgressAmount|secondaryProgressAmount|progressMax|guardProgressAmount|targetHealthThresholdPercent|targetHealthDamageIncreasePercent|actionStaminaGain|coolingDelaySeconds|coolingReducePercent|overclockGainPerSecond|overclockAttackSpeedPercent|rapidCoolingDurationSeconds|targetMaxHealthPercent|summonRegenSeconds|summonRegenValue|summonCarrySpeedPenaltyPercent|damageIncreasePercent|stunSeconds|linkedStunSeconds|buffSeconds|dodgeDistancePercent|delaySeconds|modifierSeconds|modifierPercent|movementDefensePercent|channelChargeSeconds|comboSeconds|channelIntervalSeconds|channelMaxTicks|progressThresholdPercent|maxInstances|attackDelaySeconds|fieldIntervalSeconds|chargeRangeMinPercent|chargeRangeMaxPercent|recentPathLimit|staminaCostReductionPercent|comboMaxHits|progressStageAmount|maxProgressStages|multiClickMax|multiClickWindowSeconds|multiClickIdleSeconds|restoreCostPercent|skillCost|stealthDurationSeconds|stealthMaxStaminaCost|stealthSpeedPercent|stealthFreezeSeconds|stealthBoostCount|freezeSeconds|burnSeconds|zapSeconds|detailZapSeconds|attackSequenceCount|requiredProgress|fieldRewardPercent|restoreMaxResourcePercent|progressDecaySeconds|windowSeconds|progressPercent|statusSeconds|fieldStatusSeconds|requiredSummonStage|orbitMaxQuality|orbitMinDamage|orbitMaxDamage|recastWindowSeconds|recastMaxStage|recastRangeIncreasePercent|markMaxStacks|markMinBurstDamage|markMaxBurstDamage|sustainMaxSeconds|sustainSpeedPercent|sustainDrainPerSecond|stageMin|stageMax)\}/g,
+      /\{(pellets|passiveDamagePercent|passiveDefensePercent|passiveSpeedPenaltyPercent|damage|detailDamage|hitCount|fullCost|healPercent|sleepSeconds|rewindSeconds|tipDamage|damageSequence|linkedDamage|linkedMinDamage|linkedMaxDamage|secondaryDamage|combinedDamage|minDamage|maxDamage|throwDamage|chargeSeconds|autoReturnSeconds|healAmount|fullDamage|bindSeconds|fieldSeconds|piercePercent|selfStealthSeconds|selfSpeedPercent|memoryCount|memorySeconds|dashWindowSeconds|burstCount|explosionDamage|bombCount|repeatCount|progressAmount|linkedProgressAmount|secondaryProgressAmount|progressMax|guardProgressAmount|targetHealthThresholdPercent|targetHealthDamageIncreasePercent|actionStaminaGain|coolingDelaySeconds|coolingReducePercent|overclockGainPerSecond|overclockAttackSpeedPercent|rapidCoolingDurationSeconds|targetMaxHealthPercent|summonRegenSeconds|summonRegenValue|summonCarrySpeedPenaltyPercent|damageIncreasePercent|stunSeconds|linkedStunSeconds|buffSeconds|dodgeDistancePercent|delaySeconds|modifierSeconds|modifierPercent|movementDefensePercent|channelChargeSeconds|comboSeconds|channelIntervalSeconds|channelMaxTicks|progressThresholdPercent|maxInstances|attackDelaySeconds|fieldIntervalSeconds|chargeRangeMinPercent|chargeRangeMaxPercent|recentPathLimit|staminaCostReductionPercent|comboMaxHits|progressStageAmount|maxProgressStages|multiClickMax|multiClickWindowSeconds|multiClickIdleSeconds|restoreCostPercent|skillCost|stealthDurationSeconds|stealthMaxStaminaCost|stealthSpeedPercent|stealthFreezeSeconds|stealthBoostCount|freezeSeconds|burnRate|linkedBurnRate|bleedRate|burnSeconds|zapSeconds|detailZapSeconds|attackSequenceCount|requiredProgress|fieldRewardPercent|restoreMaxResourcePercent|progressDecaySeconds|windowSeconds|progressPercent|statusSeconds|fieldStatusSeconds|requiredSummonStage|orbitMaxQuality|orbitMinDamage|orbitMaxDamage|recastWindowSeconds|recastMaxStage|recastRangeIncreasePercent|markMaxStacks|markMinBurstDamage|markMaxBurstDamage|sustainMaxSeconds|sustainSpeedPercent|sustainDrainPerSecond|stageMin|stageMax)\}/g,
       (token,key)=>{
         const value=values[key];
         if(
@@ -1604,6 +1611,44 @@ const CharacterDescriptionService=Object.freeze({
     }
     return output+this.escape(String(text??'').slice(end));
   },
+  attackWindupMs(character,skill,attack){
+    if(!attack||/^(ALWAYS|MODULE|L-Shift)\b| (BIND|DISCHARGE|FREEZE|REVERB)\b/.test(skill.key))return 0;
+    const ability=this.abilityForSkill(character,skill);
+    const costAttack=character.attacks?.[skill.costAttack];
+    const ids=[attack.id,costAttack?.id].filter(Boolean);
+    // A timing window is a windup only when its windup attack leads to this attack.
+    const pendingAttack=costAttack||Object.values(character.attacks||{}).find(item=>item.id===ability?.attackId);
+    const resolvedId=character.attacks?.[skill.windupAttack]?.id||attack.id;
+    const window=pendingAttack?.modules?.find(m=>m.type==='state.window'&&
+      Object.values(m.resolveAttackIds||m.previewAttackIds||{}).includes(resolvedId));
+    if(window&&Number(window.duration)>0)return Number(window.duration);
+    for(const trigger of [ability?.trigger,ability?.releaseTrigger]){
+      const modules=trigger?.modules||[];
+      for(const m of modules){
+        if(m?.type==='formation.activate'&&skill.key==='LMB'&&attack.id===ability.attackId){
+          const duration=Number(character[m.formationKey]?.activation?.revealMs);
+          if(duration>0)return duration;
+        }
+        if(m?.type==='channel.attack'&&Number(m.chargeDuration)>0&&[attack.id,character.attacks?.[skill.linkedAttack]?.id].includes(m.attackId))return Number(m.chargeDuration);
+        if((!attack.effectsOnly||m?.requireExecuted===true)&&m?.type==='timing.delay'&&Number(m.duration)>0&&
+          (!m.conditions?.length||modules.some(preview=>preview?.type==='preview.create'&&preview.attackId===attack.id&&
+            JSON.stringify(preview.conditions)===JSON.stringify(m.conditions)))&&(!m.requireAttackId||ids.includes(m.requireAttackId))&&
+          (!m.requireAttackId||modules.indexOf(m)<modules.findIndex(x=>x?.type==='action.attack')||
+            m.requireExecuted===true))return Number(m.duration);
+      }
+    }
+    return Number(attack.modules?.find(m=>m?.type==='delivery.area'&&Number(m.delay)>0)?.delay)||0;
+  },
+  describeWindup(character,skill,attack,body){
+    if(/^L-Shift(?: |$)/.test(skill.key))return body.replace(/(?:[\d.]+초의? )?선딜(?:레이)? 후[ ,]*/g,'');
+    const duration=this.attackWindupMs(character,skill,attack);
+    if(!body||!duration||body.includes('선딜레이 없이'))return body;
+    const phrase=this.seconds(duration)+'초의 선딜레이 후';
+    if(body.includes('선딜레이를 보낸 뒤'))return body.replace('선딜레이를 보낸 뒤',this.seconds(duration)+'초의 선딜레이를 보낸 뒤');
+    if(/선딜(?:레이)? 후/.test(body))return body.replace(/선딜(?:레이)? 후/g,phrase);
+    if(body.startsWith('제자리에 멈춰 '))return body.replace('제자리에 멈춰 ','제자리에 멈춰 '+phrase+' ');
+    return phrase+' '+body;
+  },
   completeEffectRows(character,skill,attack,rows,body){
     if(!attack||/^(ALWAYS|MODULE|WEAPON)\b| (CRIT|BIND|DISCHARGE|FREEZE|HOLD|REVERB|SUMMONER)\b/.test(skill.key))return rows;
     const labels={stun:'기절',bind:'속박',freeze:'빙결',slow:'감속',zap:'감전',discharge:'방전',burn:'화염',bleed:'출혈',sleep:'수면',silence:'침묵'};
@@ -1693,14 +1738,15 @@ const CharacterDescriptionService=Object.freeze({
     const stageNumbers={I:1,II:2,III:3,IV:4,V:5};
     const renderStages=key=>(stagesByKey.get(key)||[]).map(stage=>{
       const label=stageNumbers[stage.stageLabel]+'단계';
-      const description=this.interpolate(character,stage);
+      const stageText=this.describeWindup(character,stage,character.attacks?.[stage.attack],String(stage.text||''));
+      const description=this.interpolate(character,{...stage,text:stageText});
       const rows=stage.effects?.length?stage.effects.map((row,index)=>({
         ...row,
         label:index===0?[label,row.label].filter(Boolean).join(' — '):row.label,
         values:index===0&&stage.condition&&stage.text
-          ?[{type:'neutral',text:stage.text},...(row.values||[])]
+          ?[{type:'neutral',text:stageText},...(row.values||[])]
           :row.values
-      })):[{label,values:[{type:'neutral',text:stage.text}]}];
+      })):[{label,values:[{type:'neutral',text:stageText}]}];
       return description||stage.effects?.length?this.effectRows(character,stage,rows):'';
     }).join('');
     const renderSkill=skill=>{
@@ -1719,6 +1765,7 @@ const CharacterDescriptionService=Object.freeze({
       if(damage){
         body=body.replace(/ 피해를 (?:줌|주기|입힘)\.?$/, '').replace(/ 피해\.?$/, '');
       }
+      body=this.describeWindup(character,skill,attack,body);
       const description=resolve(body.replace(/\s*·\s*/g,'. '));
       const costs=includeCosts&&skill.showCost!==false&&(attack||skill.costText)
         ?skill.costText?resolve(skill.costText):this.skillCostText(character,skill,attack)

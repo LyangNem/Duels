@@ -692,10 +692,7 @@
       "scale": 1.9,
       "motionStateKey": "veleu-bazooka-motion",
       "motionMs": 450,
-      "motion": {
-        "rotation": -0.32,
-        "travelX": -0.24
-      },
+      "rotationStateKey": "veleu-bazooka-motion", "rotationMs": 450, "rotationRadians": -6.283185307179586,
       "conditions": [
         {
           "type": "state.mode-is",
@@ -727,10 +724,7 @@
       "scale": 1.9,
       "motionStateKey": "veleu-bomb-motion",
       "motionMs": 450,
-      "motion": {
-        "rotation": -0.65,
-        "travelY": -0.2
-      },
+      "rotationStateKey": "veleu-bomb-motion", "rotationMs": 450, "rotationRadians": 6.283185307179586,
       "conditions": [
         {
           "type": "state.mode-is",

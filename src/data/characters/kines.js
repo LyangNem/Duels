@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"caged-ember-focus","scale":1.42,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"kines-weapon-action","motionMs":380,"motion":{"rotation":0.62,"travelX":0.34},"rotationStateKey":"kines-weapon-spin","rotationMs":450}
+  ],
     id: "kines",
     name: "키네스",
     englishName: "Kines",
@@ -15,37 +18,37 @@
         name: "화염구",
         attack: "lmbExplosion",
         costAttack: "lmb",
-        text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+        text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB UP",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
-        text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+        text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB LEFT",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
-        text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+        text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB DOWN",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
-        text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnSeconds}초"}]}]
+        text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
         key: "RMB RIGHT",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
-        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnSeconds}초"}, {"type": "neutral", "text": "강한 넉백"}]}]
+        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}, {"type": "neutral", "text": "강한 넉백"}]}]
       },
-      {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염 방출", "effects": [{"values": [{"type": "burn", "text": "화염 {burnSeconds}초"}]}]}
+      {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염 방출", "effects": [{"values": [{"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]}
     ],
     attacks: {
       lmb: {
@@ -65,7 +68,8 @@
             stateKey: "kines-fireball"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.kines.lmb-explosion"]}
+          {type: "projectile.impact", attackIds: ["attack.kines.lmb-explosion"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -108,7 +112,8 @@
         cd: 900,
         range: 0,
         effectsOnly: true,
-        modules: [],
+        modules: [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"after-attack","values":["a","b"]}],
         tags: ["스킬"]
       },
       controlExplosion: {
@@ -183,7 +188,8 @@
             onEndAttackIds: ["attack.kines.mobility-arrival"],
             tags: ["이동기"],
             presentation: {type: "dash-line", color: "255,60,30", width: 7, alpha: 0.5, duration: 120}
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"after-attack","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -245,7 +251,8 @@
               stackMode: "stack-count-source"
             },
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -287,7 +294,8 @@
             distance: 220,
             speed: 16,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"kines-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -338,7 +346,9 @@
             distance: 84,
             speed: 10,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "kines-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

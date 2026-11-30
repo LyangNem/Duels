@@ -1,4 +1,8 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"terdion-weapon-action","motionMs":180,"motion":{"rotation":0.77,"travelX":-0.55},"rotationStateKey":"terdion-weapon-spin","rotationMs":450,"conditions":[{"type":"state.mode-is","stateKey":"terdion-weapon-style","initial":"blasting-cartridge-bundle","value":"blasting-cartridge-bundle","expiresAfterMs":650,"expiredValue":"blasting-cartridge-bundle","ageStateKey":"terdion-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"terdion-quarry-charge","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"terdion-weapon-action","motionMs":180,"motion":{"rotation":0.77,"travelX":-0.55},"rotationStateKey":"terdion-weapon-spin","rotationMs":450,"conditions":[{"type":"state.mode-is","stateKey":"terdion-weapon-style","initial":"blasting-cartridge-bundle","value":"terdion-quarry-charge","expiresAfterMs":650,"expiredValue":"blasting-cartridge-bundle","ageStateKey":"terdion-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
   "id": "terdion",
   "name": "테르디온",
   "englishName": "Terdion",
@@ -115,7 +119,8 @@
             "strokeColor": "#238f96",
             "innerColor": "#f5d9ab"
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"blasting-cartridge-bundle"},
       ],
       "tags": [
         "평타"
@@ -163,7 +168,8 @@
           "maxDistance": 100,
           "speed": 10,
           "oncePerExecution": true
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "평타"
@@ -290,7 +296,8 @@
           "apexScale": 0.84,
           "apexAlpha": 0.4,
           "apexStrokeAlpha": 0.62
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"terdion-quarry-charge"}
       ],
       "tags": [
         "스킬"
@@ -348,7 +355,8 @@
           "contactRange": {
             "$ref": "attacks.rmb.modules.0.radius"
           }
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"terdion-quarry-charge","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "스킬"
@@ -490,7 +498,9 @@
           "apexScale": 0.84,
           "apexAlpha": 0.4,
           "apexStrokeAlpha": 0.62
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"blasting-cartridge-bundle"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -539,7 +549,8 @@
           "maxDistance": 100,
           "speed": 10,
           "oncePerExecution": true
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "반격"

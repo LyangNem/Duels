@@ -65,7 +65,8 @@
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.set","when":"on-delivery","stateKey":"airi-equipped-image","value":"service-pistol"}
       ],
       "tags": [
         "평타"
@@ -105,7 +106,8 @@
           "data": {
             "stackMode": "refresh-type"
           },
-          "oncePerExecution": true
+          "oncePerExecution": true,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":650,"presentationAuthority":"target","expansion":0.45,"imageAlpha":0.9,"imageConfig":{"renderType":"weaponImage","style":"airi-electronic-cuffs","scale":1.4,"color":"#39758f","angle":0.32}}]
         },
         {
           "type": "mode.toggle",
@@ -115,7 +117,8 @@
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.set","when":"on-delivery","stateKey":"airi-equipped-image","value":"airi-electronic-cuffs"}
       ],
       "tags": [
         "스킬"
@@ -140,7 +143,8 @@
           "data": {
             "stackMode": "refresh-type"
           },
-          "oncePerExecution": true
+          "oncePerExecution": true,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":650,"presentationAuthority":"target","expansion":0.45,"imageAlpha":0.9,"imageConfig":{"renderType":"weaponImage","style":"airi-stun-device","scale":1.4,"color":"#39758f","angle":-0.35}}]
         },
         {
           "type": "movement.neutralize-knockback",
@@ -158,7 +162,8 @@
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.set","when":"on-delivery","stateKey":"airi-equipped-image","value":"airi-stun-device"}
       ],
       "tags": [
         "반격"
@@ -275,19 +280,8 @@
     }
   },
   "worldEffectModules": [
-    {
-      "type": "effect.spawn",
-      "renderType": "weaponImage",
-      "style": "service-pistol",
-      "color": "#39758f",
-      "scale": 1.4,
-      "angle": -0.6,
-      "motionStateKey": "airi-weapon-motion",
-      "motionMs": 400,
-      "motion": {
-        "rotation": -0.7,
-        "travelX": -0.25
-      }
-    }
+    {"type":"effect.spawn","renderType":"weaponImage","style":"service-pistol","color":"#39758f","scale":1.4,"angle":-0.6,"motionStateKey":"airi-weapon-motion","motionMs":400,"motion":{"rotation":-0.7,"travelX":-0.25},"conditions":[{"type":"state.mode-is","stateKey":"airi-equipped-image","initial":"service-pistol","value":"service-pistol","expiresAfterMs":650,"expiredValue":"service-pistol","ageStateKey":"airi-weapon-motion"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"airi-electronic-cuffs","color":"#39758f","scale":1.4,"angle":0.32,"motionStateKey":"airi-weapon-motion","motionMs":400,"motion":{"rotation":0.8,"travelX":0.49},"conditions":[{"type":"state.mode-is","stateKey":"airi-equipped-image","initial":"service-pistol","value":"airi-electronic-cuffs","expiresAfterMs":650,"expiredValue":"service-pistol","ageStateKey":"airi-weapon-motion"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"airi-stun-device","color":"#39758f","scale":1.4,"angle":-0.35,"motionStateKey":"airi-weapon-motion","motionMs":400,"motion":{"rotation":-0.28,"travelX":-0.55},"conditions":[{"type":"state.mode-is","stateKey":"airi-equipped-image","initial":"service-pistol","value":"airi-stun-device","expiresAfterMs":650,"expiredValue":"service-pistol","ageStateKey":"airi-weapon-motion"}]}
   ]
 }

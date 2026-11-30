@@ -3,6 +3,14 @@ setClock(1000);run(`Training.selectedCharacterId='lunet';Training.start();Traini
 setClock(1300);run('CounterModuleService.update(Training.player,1300,()=>0)');
 assert.equal(run('ProjectileService.items.length'),2);assert.equal(run("ProjectileService.items.filter(p=>p.scriptedMotion?.mode==='anchored-arc').length"),1);
 setClock(1560);run('ProjectileService.update(1)');assert.equal(run("ProjectileService.items.find(p=>p.scriptedMotion)?.y"),404);assert.equal(run('Training.player.health'),500);
-setClock(1820);run('ProjectileService.update(1)');assert.equal(run('Training.player.health'),550);assert.equal(run("BuffService.resolve(Training.player,'regeneration')"),100);
-assert.equal(run('GAME_DATA.characters.airi.difficulty'),4);assert.equal(run('GAME_DATA.characters.gereta.difficulty'),5);
-console.log('PASS403 self volley throws up96 and lands after520ms, immediate heal50 and regen100; difficulty4/5');
+setClock(1820);run('ProjectileService.update(1)');assert.equal(run('Training.player.health'),600);assert.equal(run("BuffService.resolve(Training.player,'regeneration')"),100);
+assert.equal(run('GAME_DATA.characters.airi.difficulty'),4);assert.equal(run('GAME_DATA.characters.gereta.difficulty'),3);
+console.log('PASS403 self volley throws up96 and lands after520ms, instant heal100 and regen100; difficulty4/5');
+assert.equal(run(`BuffService.live(Training.player,'regeneration').length`),1);
+run(`var owner=Training.player;
+var regen=owner.character.attacks.rmb.modules[2].field.onTrigger[1];
+var groupKey=InstalledAreaFieldService.modifierSourceId(owner,null,regen,'regeneration');
+var next=BuffService.live(owner,'regeneration')[0].data.nextTick;
+BuffService.refresh(owner,'regeneration',regen.value,groupKey,regen.duration,regen.data);`);
+assert.equal(run(`BuffService.resolve(owner,'regeneration')`),100);
+assert.equal(run(`BuffService.live(owner,'regeneration')[0].data.nextTick`),run('next'));

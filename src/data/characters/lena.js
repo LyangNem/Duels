@@ -22,7 +22,7 @@
       "key": "ALWAYS",
       "name": "짜릿할거야!",
       "showCost": false,
-      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "강한 넉백"}, {"type": "zap", "text": "감전 5초"}]}]
+      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(강)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(강)"}, {"type": "zap", "text": "감전 5초"}]}]
     },
     {
       "key": "LMB",

@@ -317,7 +317,9 @@
             "ally"
           ],
           "oncePerExecution": true
-        }
+        },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"bell-rescue-image","values":["a","b"]},
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"bell-rescue-spin","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -380,7 +382,8 @@
           "color": "232,230,217",
           "fillAlpha": 0.1,
           "strokeAlpha": 0.8
-        }
+        },
+        {"type":"mode.toggle","when":"after-attack","stateKey":"bell-rescue-image","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -473,7 +476,8 @@
             "a",
             "b"
           ]
-        }
+        },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"bell-counter-image","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -693,20 +697,11 @@
     }
   },
   "worldEffectModules": [
-    {
-      "type": "effect.spawn",
-      "renderType": "weaponImage",
-      "style": "rescue-whistle",
-      "scale": 1.65,
-      "alpha": 0.4,
-      "angle": -0.45,
-      "motionStateKey": "bell-whistle",
-      "motionMs": 350,
-      "motion": {
-        "rotation": -0.15,
-        "travelX": -0.2,
-        "travelY": 0.05
-      }
-    }
+    {"type":"effect.spawn","renderType":"weaponImage","style":"rescue-whistle","scale":1.65,"alpha":0.4,"angle":-0.45,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"source.property.falsy","property":"counterWindup"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-healing-cross","scale":1.65,"alpha":0.78,"angle":0,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-rescue-spin","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-healing-cross","scale":1.65,"alpha":0.78,"angle":0,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-rescue-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-rescue-spin","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-analgesic-syringe","scale":1.65,"alpha":0.78,"angle":-0.7853981633974483,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-counter-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-counter-image","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-analgesic-syringe","scale":1.65,"alpha":0.78,"angle":-0.7853981633974483,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"state.mode-is","stateKey":"bell-counter-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"},{"type":"source.property.falsy","property":"counterWindup"}],"rotationStateKey":"bell-counter-image","rotationMs":460},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"bell-analgesic-syringe","scale":1.65,"alpha":0.78,"angle":-0.7853981633974483,"motionStateKey":"bell-whistle","motionMs":350,"motion":{"rotation":-0.15,"travelX":-0.2,"travelY":0.05},"conditions":[{"type":"source.property.truthy","property":"counterWindup"}]}
   ]
 }

@@ -180,7 +180,7 @@
       "key": "RMB",
       "name": "변신!",
       "attack": "rmb",
-      "text": "무적 상태를 거쳐 다음 단계로 변신. 변신할 때 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
+      "text": "무적 상태로 선딜레이를 보낸 뒤 다음 단계로 변신하며 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
       "linkedAttack": "emerge"
     },
     {

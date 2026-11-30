@@ -28,19 +28,19 @@
       "key": "LMB",
       "name": "블루 큐라소",
       "attack": "lmb",
-      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초, 피해 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초, 회복 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초"}]}]
+      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "스피릭터스 렉티피코와니",
       "attack": "rmb",
-      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초, 피해 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초, 회복 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초"}]}]
+      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "XYZ",
       "attack": "counter",
-      "text": "전장의 모든 대상에게 칵테일 투척", "effects": [{"label":"적","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"neutralize","text":"무력화 넉백(중)"},{"type":"poison","text":"독 {v:attacks.cocktailBurst.modules.4.duration|seconds}초, 피해 {v:attacks.cocktailBurst.modules.4.data.value}/초"}]},{"label":"아군","values":[{"type":"heal","text":"회복 {v:attacks.cocktailBurst.modules.5.amount}"},{"type":"regen","text":"재생 {v:attacks.cocktailBurst.modules.2.duration|seconds}초, 회복 {v:attacks.cocktailBurst.modules.2.value}/초"}]}],
+      "text": "전장의 모든 대상에게 칵테일 투척", "effects": [{"label":"적","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"neutralize","text":"무력화 넉백(중)"},{"type":"poison","text":"독 {v:attacks.cocktailBurst.modules.4.data.value}/초 {v:attacks.cocktailBurst.modules.4.duration|seconds}초"}]},{"label":"아군","values":[{"type":"heal","text":"회복 {v:attacks.cocktailBurst.modules.5.amount}"},{"type":"regen","text":"재생 {v:attacks.cocktailBurst.modules.2.value}/초 {v:attacks.cocktailBurst.modules.2.duration|seconds}초"}]}],
       "linkedAttack": "cocktailBurst"
     }
   ],
@@ -387,7 +387,8 @@
             "enemy",
             "self"
           ]
-        }
+        },
+        {"type":"mode.toggle","when":"after-attack","stateKey":"lunet-cocktail-image","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -444,7 +445,7 @@
             "ally",
             "self"
           ],
-          "sourceId": "lunet:cocktail-regen",
+          "stackGroup": "lunet-healing",
           "oncePerExecution": true,
           "data": {
             "tickInterval": 1000,
@@ -491,7 +492,7 @@
             "ally",
             "self"
           ],
-          "amount": 50,
+          "amount": {"$ref": "attacks.cocktailBurst.modules.2.value"},
           "oncePerExecution": true,
           "presentation": "ability"
         }
@@ -610,16 +611,8 @@
     }
   },
   "worldEffectModules": [
-    {
-      "type": "effect.spawn",
-      "renderType": "weaponImage",
-      "style": "spirit-bottle",
-      "scale": 1.6,
-      "alpha": 0.4,
-      "angle": -0.4,
-      "rotationStateKey": "lunet-bottle",
-      "rotationMs": 420,
-      "rotationRadians": -6.283185307179586
-    }
+    {"type":"effect.spawn","renderType":"weaponImage","style":"spirit-bottle","scale":1.6,"alpha":0.4,"angle":-0.4,"rotationStateKey":"lunet-bottle","rotationMs":420,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true},{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle","invert":true}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"lunet-cocktail-glass","scale":1.6,"alpha":0.78,"angle":-0.24,"rotationStateKey":"lunet-bottle","rotationMs":420,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"a","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"lunet-cocktail-glass","scale":1.6,"alpha":0.78,"angle":-0.24,"rotationStateKey":"lunet-bottle","rotationMs":420,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"lunet-cocktail-image","value":"b","initial":"idle","expiresAfterMs":800,"expiredValue":"idle"}]}
   ]
 }

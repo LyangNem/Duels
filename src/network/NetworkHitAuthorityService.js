@@ -650,7 +650,7 @@ const NetworkHitAuthorityService={
             module.when==='on-hit'
           );
           const sourceStackMark=(
-            type==='stack.mark'&&
+            type==='stack.mark'&&module.scope!=='team'&&
             module.when==='on-hit'
           );
           const sourceCookingAcquire=(

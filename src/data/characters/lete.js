@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"postmasters-mailbag","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"lete-weapon-action","motionMs":180,"rotationStateKey":"lete-weapon-action","rotationMs":350}
+  ],
   "id": "lete",
   "name": "레테",
   "englishName": "Lete",
@@ -77,6 +80,7 @@
   ],
   "summons": {
     "mailbox": {
+      "worldEffectModules": [{"type":"effect.spawn","renderType":"weaponImage","style":"mailbox-housing","scale":1.18,"rotationOwner":true,"rotationStateKey":"lete-mailbox-spin","rotationMs":480,"motionStateKey":"lete-mailbox-recoil","motionMs":200,"motion":{"travelX":-0.2,"rotation":-0.12},"alpha":0.44}],
       "id": "summon.lete.mailbox",
       "name": "우편함",
       "maxHealth": 900,
@@ -197,7 +201,8 @@
             "fillAlpha": 0.3,
             "strokeWidth": 2
           }
-        }
+        },
+        {"type":"mode.toggle","when":"on-projectile-shot","stateKey":"lete-weapon-action","values":["a","b"]}
       ],
       "tags": [
         "평타",
@@ -221,7 +226,8 @@
         "gauge": true,
         "staminaRegenDuringCharge": true
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -233,7 +239,8 @@
       "cd": 0,
       "range": 0,
       "effectsOnly": true,
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -253,7 +260,8 @@
         "gauge": true,
         "staminaRegenDuringCharge": true
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -326,7 +334,8 @@
           ],
           "maxResourceRatio": 0.1,
           "oncePerExecution": false
-        }
+        },
+        {"type":"mode.toggle","stateKey":"lete-mailbox-recoil","when":"on-projectile-shot","values":["a","b"]}
       ],
       "tags": [
         "스킬",
@@ -377,7 +386,8 @@
           "replaceActive": true,
           "preserveHealthOnReplace": true,
           "placeDistance": 0
-        }
+        },
+        {"type":"mode.toggle","stateKey":"lete-mailbox-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"

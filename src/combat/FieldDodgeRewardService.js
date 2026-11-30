@@ -140,6 +140,7 @@ const FieldDodgeRewardService=Object.freeze({
           module:{type:'resource.restore',resource:'stamina',recipient:'source',maxResourceRatio:staminaRatio}
         });
       }
+      if(reward.weaponEcho)EffectSpawnService.spawnWeaponEcho(source,reward.weaponEcho);
     };
     if(travelDuration>0)SimulationScheduleService.scheduleContinuation({source,at:performance.now()+travelDuration,continue:restore});
     else restore();

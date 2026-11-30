@@ -125,7 +125,7 @@
       "name": "급속 냉각",
       "attack": "counter",
       "showCost": false,
-      "text": "주변 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자신 무적 2초"}, {"type": "stun", "text": "자신 기절 2초"}]}]
+      "text": "주변 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 무적 2초"}, {"type": "stun", "text": "자체 기절 2초"}]}]
     },
     {
       "key": "/",
@@ -145,7 +145,7 @@
     {
       "key": "/",
       "name": "/fix",
-      "text": "재생 부여. 사용할 때마다 즉시 회복하고 지속시간을 갱신하며 중첩되지 않음", "effects": [{"values": [{"type": "neutral", "text": "재생 {v:commandFeatures.fixRegeneration.duration|seconds}초"}, {"type": "heal", "text": "회복 {v:commandFeatures.fixRegeneration.value}/초"}]}]
+      "text": "체력을 회복하며 재생 부여", "effects": [{"values": [{"type": "heal", "text": "회복 {v:commandFeatures.fixRegeneration.value}"}, {"type":"regen","text":"재생 {v:commandFeatures.fixRegeneration.value}/초 {v:commandFeatures.fixRegeneration.duration|seconds}초"}]}]
     },
     {
       "key": "/",

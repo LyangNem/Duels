@@ -16,23 +16,28 @@ const StackMarkService=Object.freeze({
     if(!source?.alive||!target?.alive)return false;
     if(RelationService.relation(source,target)!=='enemy')return false;
     const stateKey=String(module.stateKey||'stack-mark');
-    const key=this.key(stateKey,target.id);
-    const map=this.map(source,true);
+    const shared=module.scope==='team';
+    if(shared&&!NetworkHitAuthorityService.targetAuthoritative(target))return false;
+    const holder=shared?target:source;
+    const team=source.teamId??source.id;
+    const key=shared?JSON.stringify([stateKey,target.id,team]):this.key(stateKey,target.id);
+    const map=this.map(holder,true);
     let state=map.get(key)||null;
     const max=Math.max(1,Math.floor(Number(module.max)||1));
     const operation=String(module.operation||'add');
     const amount=Math.max(0,Number(module.amount)||1);
     if(operation==='burst'){
       if(!state)return false;
-      return this.burst(source,key,state,target,now,module);
+      return this.burst(source,key,state,target,now,module,holder);
     }
     if(operation==='add-or-burst-at-max'&&state&&Number(state.stacks)>=max){
-      return this.burst(source,key,state,target,now,module);
+      return this.burst(source,key,state,target,now,module,holder);
     }
     if(!state){
       state={
         kind:this.KIND,
         stateKey,
+        ...(shared?{scope:'team',team,lastSourceId:String(source.id)}:{}),
         targetId:String(target.id||''),
         stacks:0,
         max,
@@ -49,6 +54,7 @@ const StackMarkService=Object.freeze({
       };
       map.set(key,state);
     }
+    if(shared)state.lastSourceId=String(source.id);
     state.max=max;
     state.breakDistance=Math.max(0,Number(module.breakDistance)||state.breakDistance||0);
     if(Object.prototype.hasOwnProperty.call(module,'burstOnExpire')){
@@ -66,7 +72,7 @@ const StackMarkService=Object.freeze({
     state.expiresAt=duration>0
       ?now+duration
       :0;
-    source.combatSnapshotDirty=true;
+    holder.combatSnapshotDirty=true;
     return true;
   },
   remove(source,key){
@@ -76,16 +82,34 @@ const StackMarkService=Object.freeze({
     source.combatSnapshotDirty=true;
     return true;
   },
-  burst(source,key,state,target,now=performance.now(),module=null){
-    if(!source?.alive||!state||!target?.alive){
-      this.remove(source,key);
-      return false;
+  burst(source,key,state,target,now=performance.now(),module=null,holder=source){
+    if(!this.remove(holder,key)||!source?.alive||!target?.alive)return false;
+    const point={x:Number(target.x)||0,y:Number(target.y)||0};
+    if(state.scope==='team'&&Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(source)){
+      const targetPid=OnlineParticipantEntityService.pid(EntityService.owner(source));
+      if(!targetPid)return false;
+      return GameplayEffectEventSyncService.send('stack-mark-burst',{
+        sourceId:source.id,targetId:target.id,stateKey:state.stateKey,stacks:state.stacks,point
+      },{targetPid});
     }
+    return this.executeBurst(source,target,state,now,module,point);
+  },
+  receiveSharedBurst(payload,packet,pid){
+    const source=EntityService.items.get(String(payload?.sourceId||''));
+    const target=EntityService.items.get(String(payload?.targetId||''));
+    if(!source?.alive||!target?.alive||!EntitySimulationAuthorityService.isLocal(source)||
+      !pid||pid!==OnlineParticipantEntityService.pid(EntityService.owner(target))||
+      RelationService.relation(source,target)!=='enemy')return false;
+    const mod=Object.values(source.character?.attacks||{}).flatMap(a=>a.modules||[]).find(m=>
+      m.type==='stack.mark'&&m.scope==='team'&&m.operation!=='burst'&&m.stateKey===payload.stateKey);
+    const point=payload.point;
+    if(!mod||!Number.isFinite(point?.x)||!Number.isFinite(point?.y)||
+      !Number.isInteger(payload.stacks)||payload.stacks<1||payload.stacks>mod.max)return false;
+    return this.executeBurst(source,target,{...mod,stacks:payload.stacks},performance.now(),null,point);
+  },
+  executeBurst(source,target,state,now,module,point){
     const base=AbilityService.attackById(source.character,state.burstAttackId);
-    if(!base){
-      this.remove(source,key);
-      return false;
-    }
+    if(!base)return false;
     const stacks=Math.max(1,Math.min(Number(state.max)||1,Number(state.stacks)||1));
     const prepared=AugmentService.prepareAttack(
       source,
@@ -116,13 +140,12 @@ const StackMarkService=Object.freeze({
     const dx=(Number(target.x)||0)-(Number(source.x)||0);
     const dy=(Number(target.y)||0)-(Number(source.y)||0);
     const angle=Math.atan2(dy,dx);
-    this.remove(source,key);
     return TriggeredAttackService.execute(
       source,
       spec,
       angle,
       {
-        targetPoint:{x:Number(target.x)||0,y:Number(target.y)||0},
+        targetPoint:point,
         targetEntityId:String(target.id||'')
       }
     );
@@ -130,22 +153,23 @@ const StackMarkService=Object.freeze({
   update(source,now=performance.now()){
     const map=this.map(source,false);
     if(!map?.size)return false;
+    if(!EntitySimulationAuthorityService.isLocal(source))return false;
     if(!source.alive){
       map.clear();
       source.combatSnapshotDirty=true;
       return true;
     }
-    if(!EntitySimulationAuthorityService.isLocal(source))return false;
     let changed=false;
     for(const [key,state] of [...map]){
       const target=EntityService.items.get(String(state.targetId||''));
-      if(!target?.alive){
+      const attacker=state.scope==='team'?EntityService.items.get(state.lastSourceId):source;
+      if(!target?.alive||!attacker?.alive){
         this.remove(source,key);
         changed=true;
         continue;
       }
-      const dx=(Number(source.x)||0)-(Number(target.x)||0);
-      const dy=(Number(source.y)||0)-(Number(target.y)||0);
+      const dx=(Number(attacker.x)||0)-(Number(target.x)||0);
+      const dy=(Number(attacker.y)||0)-(Number(target.y)||0);
       const distance=Math.hypot(dx,dy);
       const expired=Number(state.expiresAt)>0&&now>=Number(state.expiresAt);
       const escaped=Number(state.breakDistance)>0&&distance>Number(state.breakDistance);
@@ -153,13 +177,13 @@ const StackMarkService=Object.freeze({
         if(state.burstOnExpire===false){
           this.remove(source,key);
         }else{
-          this.burst(source,key,state,target,now);
+          this.burst(attacker,key,state,target,now,null,source);
         }
         changed=true;
         continue;
       }
       if(escaped){
-        this.burst(source,key,state,target,now);
+        this.burst(attacker,key,state,target,now,null,source);
         changed=true;
       }
     }
@@ -174,7 +198,8 @@ const StackMarkService=Object.freeze({
       for(const state of map.values()){
         if(String(state.targetId||'')!==String(target.id||''))continue;
         if(Number(state.expiresAt)>0&&Number(state.expiresAt)<=now)continue;
-        result.push({source,state});
+        const attacker=state.scope==='team'?EntityService.items.get(state.lastSourceId):source;
+        if(attacker?.alive)result.push({source:attacker,state});
       }
     }
     return result;
@@ -191,6 +216,7 @@ const StackMarkService=Object.freeze({
       if(expiresAt>0&&remaining<=0)continue;
       result.push({
         stateKey:state.stateKey,
+        ...(state.scope==='team'?{scope:state.scope,team:state.team,lastSourceId:state.lastSourceId}:{}),
         targetId:state.targetId,
         stacks:state.stacks,
         max:state.max,
@@ -212,7 +238,9 @@ const StackMarkService=Object.freeze({
       const targetId=String(raw?.targetId||'');
       const stateKey=String(raw?.stateKey||'stack-mark');
       if(!targetId)continue;
-      map.set(this.key(stateKey,targetId),{
+      const shared=raw.scope==='team';
+      map.set(shared?JSON.stringify([stateKey,targetId,raw.team]):this.key(stateKey,targetId),{
+        ...(shared?{scope:'team',team:raw.team,lastSourceId:String(raw.lastSourceId||'')}:{}),
         kind:this.KIND,
         stateKey,
         targetId,

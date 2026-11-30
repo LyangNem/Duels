@@ -1,6 +1,10 @@
 /* Generic permanent module invention from nearby enemies and combat observations. */
 const IdeaModuleService=Object.freeze({
  allows(config,entity){return !!entity&&!config.excludedEntityKinds?.includes(String(entity.kind||''));},
+ gaugeComplete(e,stateKey){
+  const config=this.config(e);
+  return !!config&&stateKey===config.stateKey&&config.items.every(item=>ModeStateService.current(e,item.stateKey,'inactive')==='active');
+ },
  config(e){return e?.kind==='player'?e.character?.ideaModules:null;},
  state(e,now=performance.now()){
   const config=this.config(e);if(!config||!e.actionState)return null;

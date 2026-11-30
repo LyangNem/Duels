@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"borer-gauntlet","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"mainmad-weapon-action","motionMs":380,"motion":{"rotation":0.22,"travelX":0.72},"rotationStateKey":"mainmad-weapon-spin","rotationMs":450}
+  ],
   "id": "mainmad",
   "name": "메인마드",
   "title": "광산의 엘리트",
@@ -101,7 +104,8 @@
           },
           "halfWidth": 56,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -171,7 +175,9 @@
             }
           ],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mainmad-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"after-attack","stateKey":"mainmad-weapon-spin","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -191,7 +197,9 @@
             "$ref": "attacks.counter.range"
           },
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"

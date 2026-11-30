@@ -1,4 +1,8 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"drum-grenade-launcher","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"jerry-weapon-action","motionMs":180,"motion":{"rotation":-0.36,"travelX":-0.54},"rotationStateKey":"jerry-weapon-spin","rotationMs":450,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"jerry-weapon-style","initial":"drum-grenade-launcher","value":"drum-grenade-launcher","expiresAfterMs":650,"expiredValue":"drum-grenade-launcher","ageStateKey":"jerry-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"jerry-c4-pack","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"jerry-weapon-action","motionMs":180,"motion":{"rotation":-0.36,"travelX":-0.54},"rotationStateKey":"jerry-weapon-spin","rotationMs":450,"rotationRadians":-6.283185307179586,"conditions":[{"type":"state.mode-is","stateKey":"jerry-weapon-style","initial":"drum-grenade-launcher","value":"jerry-c4-pack","expiresAfterMs":650,"expiredValue":"drum-grenade-launcher","ageStateKey":"jerry-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "jerry",
     name: "제리",
     englishName: "Jerry",
@@ -71,7 +75,8 @@
             type: "projectile.impact",
             reasons: ["range", "boundary", "target-point"],
             attackIds: ["attack.jerry.grenade-explosion"]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"drum-grenade-launcher"}
         ],
         tags: ["평타"]
       },
@@ -120,7 +125,8 @@
               showLink: false
             }
           },
-          {type: "projectile.impact", attackIds: ["attack.jerry.c4-explosion"]}
+          {type: "projectile.impact", attackIds: ["attack.jerry.c4-explosion"]},
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"on-delivery","stateKey":"jerry-weapon-spin","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"jerry-c4-pack"}
         ],
         tags: ["스킬"]
       },
@@ -174,7 +180,9 @@
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "evasionInvulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"drum-grenade-launcher"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

@@ -8,17 +8,8 @@
     stats: {maxHealth: 1100, speed: 4, radius: 20, baseDamage: 500, difficulty: 4},
     desc: "정확한 거리를 가늠하며 전투하는 캐릭터",
     tagPersistentActionStateKeys: ["ruli-range-stage"],
-    ringPresentation: {
-      holdGauge: {
-        input: "rmb",
-        stateKey: "ruli-range-stage",
-        min: 1,
-        interval: 200,
-        color: "rgba(230,221,133,0.90)",
-        completeColor: "rgba(230,221,133,0.90)",
-        completePulseColor: "230,221,133"
-      }
-    },
+    adjustClickRadius: 220,
+    worldGaugeModules: [{type:"range.circle",range:characterValue("adjustClickRadius"),visibility:"owner",color:characterValue("color"),alpha:0.48,lineWidth:1.5,dash:[5,5]}],
     worldEffectModules: [
   {
     "type": "effect.spawn",
@@ -36,8 +27,8 @@
 ],
     tooltipSkills: [
       {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB", name: "길이 증가", attack: "rangeAdjust", text: "줄자 늘리기"},
-      {key: "RMB HOLD", name: "길이 감소", attack: "rangeAdjust", text: "줄자 줄이기"},
+      {key: "RMB NEAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 감소"},
+      {key: "RMB FAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 증가"},
       {
         key: "L-Shift",
         name: "되감기",
@@ -184,20 +175,7 @@
         id: "ability.ruli.rmb",
         input: "rmb",
         attackId: "attack.ruli.range-adjust",
-        inputPolicy: {
-          deferTapUntilRelease: true,
-          holdRepeatProgress: {
-            onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
-            stateKey: "ruli-range-stage",
-            interval: 200,
-            amount: 1,
-            min: 1,
-            max: characterValue("rulerPresentation.maxStage"),
-            initial: characterValue("rulerPresentation.minStage"),
-            applyCooldownEachStep: true,
-            blocksStaminaRegen: false
-          }
-        },
+        inputPolicy: {repeatWhileHeld: false},
         trigger: {
           type: "trigger",
           event: "input.press",
@@ -212,7 +190,20 @@
               type: "state.progress",
               onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
               stateKey: "ruli-range-stage",
+              operation: "subtract",
+              conditions: [{type: "aim.point-distance-lte", value: characterValue("adjustClickRadius")},
+                {type: "state.progress-gte", stateKey: "ruli-range-stage", value: characterSum(characterValue("rulerPresentation.minStage"), 1)}],
+              amount: 1,
+              initial: characterValue("rulerPresentation.minStage"),
+              max: characterValue("rulerPresentation.maxStage"),
+              blocksStaminaRegen: false
+            },
+            {
+              type: "state.progress",
+              onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
+              stateKey: "ruli-range-stage",
               operation: "add",
+              conditions: [{type: "aim.point-distance-gt", value: characterValue("adjustClickRadius")}],
               amount: 1,
               initial: characterValue("rulerPresentation.minStage"),
               max: characterValue("rulerPresentation.maxStage"),

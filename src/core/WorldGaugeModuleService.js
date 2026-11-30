@@ -55,14 +55,9 @@ const WorldGaugeModuleService=Object.freeze({
     return null;
   },
 
-  draw(ctx,entity,x,y,width=48){
+  drawStackMarks(ctx,entity,x,y,width=48,now=performance.now()){
     let usedHeight=0;
-    const worldArcGaugeCount=
-      (entity?.character?.worldGaugeModules||[])
-        .filter(module=>module?.type==='gauge.arc')
-        .length;
-
-    const markEntries=StackMarkService.statesForTarget(entity,performance.now());
+    const markEntries=StackMarkService.statesForTarget(entity,now);
     for(const entry of markEntries){
       const state=entry.state;
       const presentation=state.presentation||{};
@@ -105,6 +100,18 @@ const WorldGaugeModuleService=Object.freeze({
         }
       }
     }
+
+    return usedHeight;
+  },
+
+  draw(ctx,entity,x,y,width=48){
+    let usedHeight=0;
+    const worldArcGaugeCount=
+      (entity?.character?.worldGaugeModules||[])
+        .filter(module=>module?.type==='gauge.arc')
+        .length;
+
+    usedHeight+=this.drawStackMarks(ctx,entity,x,y,width);
 
     for(const state of entity?.actionState?.values?.()||[]){
       if(

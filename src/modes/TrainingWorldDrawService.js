@@ -667,7 +667,7 @@ const TrainingWorldDrawService=Object.freeze({
         now
       );
     
-      const nameColor='#f4f7fb';
+      const nameColor=e.kind==='player'&&runtime.player&&RelationService.relation(runtime.player,e)==='enemy'&&DisplaySettings.state.worldNameMode!=='character'?'#ffabab':'#f4f7fb';
       ctx.save();
       ctx.font='700 12px Pretendard';
       ctx.textAlign='center';
@@ -681,7 +681,15 @@ const TrainingWorldDrawService=Object.freeze({
 
       ctx.fillStyle=nameColor;
 
-      ctx.fillText(label,e.x,nameY);
+      const split=label.indexOf(' • ');
+      if(nameColor==='#ffabab'&&DisplaySettings.state.worldNameMode==='both'&&split>=0){
+        const nickname=label.slice(0,split),rest=label.slice(split);
+        const left=e.x-ctx.measureText(label).width/2;
+        ctx.textAlign='left';
+        ctx.fillText(nickname,left,nameY);
+        ctx.fillStyle='#f4f7fb';
+        ctx.fillText(rest,left+ctx.measureText(nickname).width,nameY);
+      }else ctx.fillText(label,e.x,nameY);
       ctx.restore();
 
       const sbw=48,sbh=4,sbx=e.x-sbw/2;

@@ -78,7 +78,7 @@
       "key": "LMB CRIT", "showCost": false,
       "name": "",
       "attack": "lmb",
-      "text": "적 빙결", "condition": "빙수 게이지 최대", "effects": [{"values": [{"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
+      "text": "얼린 멜론 {burstCount}개 투척", "condition": "빙수 게이지 최대", "effects": [{"values": [{"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "LMB FREEZE", "showCost": false,

@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"twin-armor-emitter","scale":1.53,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"erapabi-weapon-action","motionMs":180,"rotationStateKey":"erapabi-weapon-spin","rotationMs":450,"activityColors":[{"color":"#79d8ff","conditions":[{"type":"state.progress-ratio-gte","stateKey":"erapabi-charge-armor","value":0.5}]}]}
+  ],
     id: "erapabi",
     name: "에라 파비",
     title: "파비 빔!!!!!!!!!!!!!!!!!!!!",
@@ -10,7 +13,7 @@
   tooltipSkills: [
       {key: "ALWAYS", name: "차지 타입 아머", showCost: false, text: "받은 피해를 아머로 저장"},
       {key: "LMB", name: "레이저 건 아머", attack: "lmb", text: "레이저를 {pellets}발씩 {burstCount}회 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]},
-      {key: "RMB", name: "파비 레이저", attack: "megaLaserTick", ability: "rmb", text: "아머를 소모해 레이저 발사. 아머가 100% 미만이면 저장된 아머 소모 속도 2배", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "neutral", "text": "선딜 {channelChargeSeconds}초"}]}]},
+      {key: "RMB", name: "파비 레이저", attack: "megaLaserTick", ability: "rmb", text: "선딜레이 후 아머를 소모해 레이저 발사. 아머가 100% 미만이면 저장된 아머 소모 속도 2배", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{channelIntervalSeconds}초"}]}]},
       {key: "L-Shift", name: "한바퀴 회전", attack: "counter", text: "땅을 짚고 빠르게 회전해 앞뒤 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     passives: [{type: "state.progress-rate", stateKey: "erapabi-charge-armor", maxHealthRatio: 2, ratePerSecond: 0, initial: 0,
@@ -71,7 +74,8 @@
               coreColor: "125,211,252",
               centerColor: "255,255,255"
             }
-          }
+          },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"erapabi-weapon-spin","values":["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -141,7 +145,8 @@
             followSource: true,
             replaceAutoAreaEffect: true,
             scaleWithAttackRange: true
-          }
+          },
+          {"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","presentationAuthority":"target","duration":270,"expansion":0.47,"imageAlpha":0.76,"when":"on-hit"}
         ],
         tags: ["스킬"]
       },
@@ -167,7 +172,9 @@
             angleOffset: 3.141592653589793,
             delay: 200,
             wallPolicy: "block"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "erapabi-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "erapabi-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

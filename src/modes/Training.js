@@ -3696,6 +3696,7 @@ const Training={
       }
 
       if(f.type==='progressRect'){
+        if(f.hidePresentation===true)continue;
         const angle=Number(f.angle)||0;
         const range=EffectSpawnService.presentationRange(f,now);
         const halfWidth=Math.max(
@@ -3723,7 +3724,8 @@ const Training={
           const revealEnd=Math.max(.001,Math.min(.49,Number(timeline.revealRatio)||.10));
           const fadeStart=Math.max(revealEnd,Math.min(.999,Number(timeline.fadeStart)||.75));
           if(progress<revealEnd){
-            length=range*(progress/revealEnd);
+            length=f.hideDuringReveal===true?0:range*(progress/revealEnd);
+            if(f.hideDuringReveal===true)continue;
             a=1;
           }else if(progress<fadeStart){
             length=range;
@@ -5948,12 +5950,15 @@ const Training={
           now
         );
         StatusPresentation.draw(ctx,e,now);
+        let tagY=e.y+e.radius+4;
         if(this.sessionMode==='training'&&this.settings.showCooldown){
+          tagY+=4+WorldGaugeBarPresentationService.gap;
           const config=GAME_DATA.trainingBots[e.botType];
           const slot=config?.cycle[e.attackIndex%config.cycle.length];
           const cdMax=this.botCadenceMs(e.botType,config?.intervals?.[slot]||1000);
           const ratio=e.phaseTimer>0?Math.min(1,e.phaseTimer/cdMax):0,cy=e.y+e.radius+4;ctx.fillStyle='#222';ctx.fillRect(e.x-e.radius,cy,bw,4);ctx.fillStyle=ratio>.3?'#fa6':'#f44';ctx.fillRect(e.x-e.radius,cy,bw*(1-ratio),4)
         }
+        WorldGaugeModuleService.drawStackMarks(ctx,e,e.x-bw/2,tagY,bw,now);
       }else if(e.kind==='dummy'){
         TrainingWorldDrawService.drawEntity(ctx,this,e,'더미',TrainingWorldDrawService.emptyOptions,now);
       }else if(e.kind==='summon'){

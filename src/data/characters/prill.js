@@ -310,6 +310,7 @@
           "damage": {
             "attackId": "attack.prill.rmb-tick",
             "hitMode": "progressive-rect",
+            "activeRevealedArea": true,
             "oncePerExecution": true,
             "module": {
               "type": "delivery.area",

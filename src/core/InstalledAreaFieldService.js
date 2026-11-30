@@ -496,7 +496,7 @@ const InstalledAreaFieldService=Object.freeze({
         );
       }
 
-      return CombatStatusApplicationService.apply({
+      const applied=CombatStatusApplicationService.apply({
         source,
         target,
         type,
@@ -518,6 +518,10 @@ const InstalledAreaFieldService=Object.freeze({
           preservePresentationOnRefresh:true
         }
       });
+      if(applied&&state.attack&&module.onAppliedEffects?.length){
+        AttackModuleService.statusPresentation(source,target,state.attack,state.execution,0,module.onAppliedEffects);
+      }
+      return applied;
     }
 
     if(module.type==='modifier.set'){
@@ -1085,6 +1089,11 @@ const InstalledAreaFieldService=Object.freeze({
       !NetworkHitAuthorityService
         .targetAuthoritative(target)
     )return false;
+
+    const echo=state.module?.triggerWeaponEcho;
+    if(echo&&state.phase==='point'){
+      EffectSpawnService.spawnWeaponEcho(source,echo,echo.origin==='source'?source:{x:state.pointX,y:state.pointY},target);
+    }
 
     const descriptor=this.descriptor(state);
 

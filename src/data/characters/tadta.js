@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"thorn-vine-spindle","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"tadta-weapon-action","motionMs":180,"motion":{"rotation":1.1,"travelX":-0.32},"rotationStateKey":"tadta-weapon-spin","rotationMs":300,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
   "id": "tadta",
   "name": "타다타",
   "englishName": "Tadta",
@@ -90,13 +93,15 @@
           "type": "status.apply",
           "status": "bind",
           "duration": 500,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
           "conditions": [
             {
               "type": "target.status-active",
               "status": "slow"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "tadta-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -153,7 +158,8 @@
             "attackId": "attack.tadta.vine-tick",
             "damageOnTrigger": true
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "tadta-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -291,6 +297,7 @@
           "type": "status.apply",
           "status": "bind",
           "duration": 1000,
+          "onAppliedEffects": [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
           "conditions": [
             {
               "type": "target.status-active",
@@ -314,7 +321,9 @@
               "status": "slow"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "tadta-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"tadta-weapon-spin","values":["a","b"],"everyDelivery":true,"alternateStep":true}
       ],
       "tags": [
         "반격"

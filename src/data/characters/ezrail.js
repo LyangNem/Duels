@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"turbine-air-bazooka","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"ezrail-weapon-action","motionMs":380,"motion":{"rotation":-0.42,"travelX":-0.53},"rotationStateKey":"ezrail-weapon-spin","rotationMs":450}
+  ],
     id: "ezrail",
     name: "에즈레일",
     englishName: "Ezrail",
@@ -43,7 +46,8 @@
             stateKey: "ezrail-wind-shell"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.ezrail.lmb-explosion"]}
+          {type: "projectile.impact", attackIds: ["attack.ezrail.lmb-explosion"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -204,7 +208,8 @@
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "evasionInvulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"ezrail-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -239,7 +244,9 @@
             edgeAlpha: 0.8,
             edgeLineWidth: 2.5,
             durationFrames: 30
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

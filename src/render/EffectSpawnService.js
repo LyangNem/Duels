@@ -17,6 +17,18 @@ const EffectSpawnService=Object.freeze({
       !EntitySimulationAuthorityService.isLocal(source)
     );
   },
+  spawnWeaponEcho(owner,config,point=owner,authority=owner,now=performance.now()){
+    if(!owner||!config||!EntitySimulationAuthorityService.isLocal(authority))return null;
+    const effect=this.spawn({
+      type:'weaponImageEcho',x:point.x,y:point.y,targetEntityId:owner.id,
+      start:now,dur:config.duration,expansion:config.expansion,imageAlpha:config.imageAlpha,
+      ...(config.style?{imageConfig:{renderType:'weaponImage',style:config.style,scale:config.scale}}:{})
+    },{source:owner});
+    if(effect&&OnlinePresentationSyncService.shouldSend(authority)){
+      OnlinePresentationSyncService.send('effect-spawn',authority,{effect:this.presentationSnapshot(effect,now)});
+    }
+    return effect;
+  },
   keyed:new Map(),
   presets:Object.freeze({
     'under-move':Object.freeze({
@@ -543,6 +555,7 @@ const EffectSpawnService=Object.freeze({
         const relations=Array.isArray(projectileClear.targetRelations)
           ?projectileClear.targetRelations
           :['enemy'];
+        let clearedAny=false;
         for(let index=ProjectileService.items.length-1;index>=0;index--){
           const projectile=ProjectileService.items[index];
           const relation=RelationService.relation(source,projectile?.source);
@@ -566,12 +579,14 @@ const EffectSpawnService=Object.freeze({
           AttackGuardService.broadcastProjectileResolution(projectile,'remove');
           ProjectileService.finish(projectile,projectile.hadHit===true);
           ProjectileService.items.splice(index,1);
-          hitAny=true;
+          hitAny=clearedAny=true;
         }
+        if(clearedAny&&projectileClear.weaponEcho)this.spawnWeaponEcho(source,projectileClear.weaponEcho);
       }
 
       if(damage.projectileClearOnly===true)return hitAny;
 
+      const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
       const visitTarget=target=>{
         if(
           damage.oncePerExecution!==false&&
@@ -586,16 +601,16 @@ const EffectSpawnService=Object.freeze({
         const radius=Math.max(0,Number(target.radius)||0);
 
         if(across>halfWidth+radius)return;
-        if(along+radius<previousLength)return;
+        if(along+radius<hitStart)return;
         if(along-radius>currentLength)return;
         if(along+radius<0||along-radius>range)return;
         // Use exactly the visible clipped rectangle, including rounded body overlap at corners.
-        const nearestAlong=Math.max(previousLength,Math.min(currentLength,along));
+        const nearestAlong=Math.max(hitStart,Math.min(currentLength,along));
         const nearestAcross=Math.max(-halfWidth,Math.min(halfWidth,-dx*sin+dy*cos));
         if(Math.hypot(along-nearestAlong,(-dx*sin+dy*cos)-nearestAcross)>radius)return;
 
         const contactLength=Math.max(
-          previousLength,
+          hitStart,
           Math.min(currentLength,along)
         );
         const impactPoint={

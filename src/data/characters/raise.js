@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"raise-power-mark","scale":1.6,"angle":1.5707963267948966,"x":0,"y":0,"alpha":0.66,"motionStateKey":"raise-weapon-action","motionMs":380,"rotationStateKey":"raise-weapon-action","rotationMs":350}
+  ],
     id: "raise",
     name: "레이즈",
     englishName: "Raise",
@@ -93,7 +96,8 @@
             halfWidth: 35,
             wallPolicy: "block",
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -122,7 +126,8 @@
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "invulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -157,7 +162,8 @@
             lineWidth: 2.5,
             durationFrames: 18,
             animation: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -183,7 +189,8 @@
         },
         modules: [
           {type: "delivery.area", shape: "circle", range: characterValue("attacks.counter.range"), wallPolicy: "block"},
-          {type: "state.progress", when: "after-attack", stateKey: "raise-punch-charge", operation: "reset"}
+          {type: "state.progress", when: "after-attack", stateKey: "raise-punch-charge", operation: "reset"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

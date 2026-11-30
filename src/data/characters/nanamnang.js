@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"moon-seam-pillow","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"nanamnang-weapon-action","motionMs":380,"motion":{},"alphaVariants":[{"alpha":0.48,"conditions":[{"type":"state.exists","stateKey":"nanamnang-sleep-heal","activeOnly":true}]}],"rotationStateKey":"nanamnang-weapon-action","rotationMs":410}
+  ],
     id: "nanamnang",
     name: "나남낭",
     englishName: "Nanamnang",
@@ -21,7 +24,7 @@
         name: "잘 자요",
         attack: "rmb",
         healAttack: "sleepHeal",
-        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자신 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
+        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자체 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
       },
       {key: "L-Shift", name: "깊은 잠", attack: "counter", text: "가까운 적에게 베개 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "sleep", "text": "수면 {sleepSeconds}초"}]}]}
     ],
@@ -64,7 +67,8 @@
                 recipient: "source",
                 missingResourceRatio: 0.2,
                 presentation: "none"
-              }
+              },
+              {type: "mode.toggle", when: "on-delivery", stateKey: "nanamnang-weapon-action", values: ["a", "b"]}
             ]
           }
         },
@@ -84,7 +88,8 @@
             recipient: "source",
             missingResourceRatio: 0.2,
             presentation: "none"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -121,7 +126,8 @@
             lineWidth: 2.5,
             durationFrames: 18,
             animation: true
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -170,7 +176,8 @@
             halfAngle: 0.9,
             wallPolicy: "block",
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -216,7 +223,7 @@
             {type: "ability.pending-ready"},
             {type: "combat.can-act"}
           ],
-          modules: [{type: "action.attack"}, {type: "status.apply", status: "sleep", duration: 800, requireExecuted: true}]
+          modules: [{type: "action.attack"}, {type: "status.apply", status: "sleep", duration: 800, requireExecuted: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}]}]
         }
       },
       counter: {
@@ -240,7 +247,7 @@
               windup: 300,
               consumeState: "counter-ready",
               preview: {type: "preview.create", shape: "attack-shape"},
-              cc: {type: "status.apply", status: "sleep", duration: 1200, oncePerExecution: true}
+              cc: {type: "status.apply", status: "sleep", duration: 1200, oncePerExecution: true, onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}]}
             }
           ]
         }

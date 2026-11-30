@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"static-cell-stack","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"sor-weapon-action","motionMs":180,"motion":{"rotation":0.5,"travelX":-0.37},"rotationStateKey":"sor-weapon-spin","rotationMs":350,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "sor",
     name: "소르",
     englishName: "Sor",
@@ -50,8 +53,10 @@
             type: "status.apply",
             status: "discharge",
             duration: 750,
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             conditions: [{type: "target.status-active-before-hit", status: "zap"}]
-          }
+          },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "sor-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -119,7 +124,8 @@
                 centerLabelOffsetY: 5
               }
             }
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "sor-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"sor-weapon-spin","when":"on-delivery","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -190,6 +196,7 @@
             type: "status.apply",
             status: "discharge",
             duration: 750,
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             conditions: [{type: "target.status-active-before-hit", status: "zap"}]
           },
           {
@@ -199,7 +206,9 @@
             distance: 84,
             speed: 10,
             oncePerExecution: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "sor-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "sor-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

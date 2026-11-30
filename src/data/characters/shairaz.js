@@ -1,4 +1,8 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"sawed-twin-barrel","scale":1.42,"angle":-0.55,"x":0,"y":0,"alpha":0.66,"motionStateKey":"shairaz-weapon-action","motionMs":180,"conditions":[{"type":"state.mode-is","stateKey":"shairaz-weapon-style","initial":"sawed-twin-barrel","value":"sawed-twin-barrel","expiresAfterMs":650,"expiredValue":"sawed-twin-barrel","ageStateKey":"shairaz-weapon-action"}],"rotationStateKey":"shairaz-weapon-action","rotationMs":430,"rotationRadians":-6.28318530718},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"shairaz-jaw-trap","scale":1.42,"angle":-0.55,"x":0,"y":0,"alpha":0.66,"motionStateKey":"shairaz-weapon-action","motionMs":180,"conditions":[{"type":"state.mode-is","stateKey":"shairaz-weapon-style","initial":"sawed-twin-barrel","value":"shairaz-jaw-trap","expiresAfterMs":650,"expiredValue":"sawed-twin-barrel","ageStateKey":"shairaz-weapon-action"}],"rotationStateKey":"shairaz-weapon-action","rotationMs":430,"rotationRadians":6.28318530718}
+  ],
     id: "shairaz",
     name: "샤이라즈",
     title: "고요한 사냥꾼",
@@ -48,7 +52,8 @@
         cost: 250,
         cd: 500,
         range: 220,
-        modules: [{type: "pattern.scatter", count: 7, spread: 0.55}, {type: "delivery.projectile", speed: 18, radius: 8}],
+        modules: [{type: "pattern.scatter", count: 7, spread: 0.55}, {type: "delivery.projectile", speed: 18, radius: 8},
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"shairaz-weapon-action","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shairaz-weapon-style","value":"sawed-twin-barrel"}],
         tags: ["평타"]
       },
       rmb: {
@@ -77,6 +82,7 @@
             interval: 0,
             triggerOnEnter: true,
             removeOnTrigger: true,
+            triggerWeaponEcho: {origin:"source",style:"shairaz-jaw-trap",scale:1.42,duration:560,expansion:0.44,imageAlpha:0.84},
             wallPolicy: "ignore",
             presentation: {
               type: "areaCircle",
@@ -91,7 +97,8 @@
               detonationDuration: 1500,
               detonationFadeOut: true
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "shairaz-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"after-attack","stateKey":"shairaz-weapon-style","value":"shairaz-jaw-trap"}
         ],
         tags: ["스킬"]
       },
@@ -207,6 +214,7 @@
               interval: 0,
               triggerOnEnter: true,
               removeOnTrigger: true,
+              triggerWeaponEcho: {origin:"source",style:"shairaz-jaw-trap",scale:1.42,duration:560,expansion:0.44,imageAlpha:0.84},
               wallPolicy: "ignore",
               presentation: {
                 type: "areaCircle",
@@ -220,7 +228,8 @@
                 detonationFadeOut: true
               }
             }
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shairaz-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shairaz-weapon-style","value":"shairaz-jaw-trap"}
         ],
         tags: ["반격"]
       }

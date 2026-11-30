@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"sealed-calling-card","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"ki-weapon-action","motionMs":380,"motion":{"rotation":-0.68,"travelX":0.26},"rotationStateKey":"ki-weapon-spin","rotationMs":450}
+  ],
     id: "ki",
     name: "키",
     englishName: "Ki",
@@ -7,7 +10,7 @@
     classification: {style: 9, range: 0, role: 1},
     stats: {maxHealth: 1200, speed: 4.25, radius: 20, baseDamage: 50, difficulty: 2},
     desc: "예고장으로 상대의 회피를 이끌어내 이득을 취하는 캐릭터",
-    "tooltipKeywords": ["예고 지역"],
+    "tooltipKeywords": ["예고 지역", "코인"],
   tooltipSkills: [
       {
         key: "LMB",
@@ -20,7 +23,7 @@
         key: "RMB",
         name: "예고장",
         attack: "rmb",
-        text: "예고 지역 생성. 그 안에서 저스트 회피가 아닌 회피를 쓰는 상대가 있으면 키 회복", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
+        text: "예고 지역 생성. 범위 내 상대가 저스트 회피 없이 회피 시 코인 획득", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
       },
       {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {key: "RMB/RMB", name: "기만", attack: "deceive", text: "순간이동 후 예고 취소"},
@@ -28,7 +31,7 @@
         key: "L-Shift",
         name: "특수탈취",
         attack: "counter",
-        text: "근거리 공격 후 뒤로 순간이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stamina", "text": "적중 시 체력과 스테미나 {restoreMaxResourcePercent}% 회복"}]}]
+        text: "근거리 공격 후 뒤로 순간이동. 적중 시 코인을 획득", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stamina", "text": "적중 시 체력과 스테미나 {restoreMaxResourcePercent}% 회복"}]}]
       }
     ],
     attacks: {
@@ -60,7 +63,8 @@
             durationFrames: 12,
             clipToAttackArea: true,
             replaceAutoAreaEffect: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -92,7 +96,8 @@
             durationFrames: 12,
             clipToAttackArea: true,
             replaceAutoAreaEffect: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -124,7 +129,8 @@
             durationFrames: 12,
             clipToAttackArea: true,
             replaceAutoAreaEffect: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -149,7 +155,7 @@
             damageOnTrigger: false,
             blocksStaminaRegen: true,
             targetRelations: ["enemy"],
-            dodgeReward: {result: "non-just", healthMaxRatio: 0.2, staminaMaxRatio: 0.2, color: "255,165,0"},
+            dodgeReward: {result: "non-just", healthMaxRatio: 0.2, staminaMaxRatio: 0.2, weaponEcho: {duration:560, expansion:0.44, imageAlpha:0.84}, color: "255,165,0"},
             presentation: {
               type: "areaCircle",
               color: "195,201,222",
@@ -192,7 +198,8 @@
                 readyLabel: ""
               }
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -245,7 +252,8 @@
             stateKey: "ki-forecast",
             retainRewardDuration: 500
           },
-          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200}
+          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -303,7 +311,8 @@
             stateKey: "ki-forecast",
             retainRewardDuration: 500
           },
-          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200}
+          {type: "state.window", when: "after-attack", stateKey: "ki-rmb-followup-lock", duration: 1200},
+        {"type": "mode.toggle","when": "after-attack","stateKey": "ki-weapon-action","values": ["a","b"]},
         ],
         tags: ["스킬"]
       },
@@ -322,6 +331,7 @@
             halfWidth: 70,
             wallPolicy: "block"
           },
+          {"type":"mode.toggle","when":"on-delivery","stateKey":"ki-weapon-spin","values":["a","b"]},
           {
             type: "resource.restore",
             when: "on-hit",
@@ -351,6 +361,7 @@
             duration: 333,
             oncePerExecution: true
           },
+          {"type":"effect.spawn","when":"on-hit","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.44,"imageAlpha":0.84,"delay":333,"oncePerExecution":true},
           {
             type: "effect.spawn",
             when: "after-attack",
@@ -377,7 +388,8 @@
             resolveOverlapOnEnd: true,
             tags: ["이동기"],
             presentation: {type: "dash-line", color: "195,201,222", width: 6, alpha: 0.4, duration: 134}
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "ki-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }

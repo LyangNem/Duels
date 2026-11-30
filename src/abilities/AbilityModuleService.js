@@ -743,6 +743,7 @@ const AbilityModuleService=Object.freeze({
         {...module,attackId:context.attack?.id},
         now
       )){
+        for(const mode of module.onStartModes||[])ModeStateService.toggle(context.source,mode);
         context.handled=true;
         context.executed=true;
         return;
@@ -1320,7 +1321,7 @@ const AbilityModuleService=Object.freeze({
           Number(context.now)||
           performance.now();
 
-        CombatStatusApplicationService.apply({
+        const applied=CombatStatusApplicationService.apply({
           source:context.source,
           target,
           type:status,
@@ -1343,6 +1344,10 @@ const AbilityModuleService=Object.freeze({
             presentationAppliedAt:appliedAt
           }
         });
+        if(applied&&module.onAppliedEffects?.length&&context.network!==true){
+          const spec=AbilityService.attackById(context.source.character,context.ability?.attackId);
+          if(spec)AttackModuleService.statusPresentation(context.source,target,spec,context.execution,context.angle||0,module.onAppliedEffects);
+        }
       }
 
       next();

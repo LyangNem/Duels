@@ -508,7 +508,7 @@ const EntityRingLayoutService=Object.freeze({
     if(canViewPrivate&&entity?.actionState){
       for(const state of entity.actionState.values()){
         if(
-          state?.kind===ProgressStateService.KIND&&
+          ProgressStateService.gaugeVisible(entity,state)&&
           state.presentation?.maxChargeFlash===true&&
           (Number(state.value)||0)>=Math.max(1,Number(state.max)||1)
         )return true;

@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"razor-parry-shield","scale":1.42,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"shello-weapon-action","motionMs":380,"motion":{"rotation":0.75,"travelX":0.25},"rotationStateKey":"shello-weapon-spin","rotationMs":450,"activityColors":[{"stateKey":"shello-guard-flash","color":"#ffad67","duration":310,"fadeMs":220}],"rotationDurationByMode":{"counter":1000},"rotationTurnsByMode":{"counter":4},"rotationModeStateKey":"shello-spin-style"}
+  ],
   "id": "shello",
   "name": "셸로",
   "englishName": "Shello",
@@ -110,7 +113,8 @@
             "innerAlpha": 0.48,
             "innerStrokeWidth": 2
           }
-        }
+        },
+        {"type":"mode.toggle","when":"on-delivery","stateKey":"shello-weapon-spin","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shello-spin-style","value":"short"}
       ],
       "tags": [
         "평타"
@@ -169,7 +173,7 @@
           "duration": 300,
           "onBlock": {
             "counterWindow": 5000,
-            "counterKind": "parry"
+            "counterKind": "parry", "modes": [{"type":"mode.toggle","stateKey":"shello-guard-flash","when":"on-delivery","values":["a","b"]}]
           },
           "visualState": {
             "effectStateKey": "shello-guard",
@@ -177,7 +181,8 @@
             "syncToGuardDuration": true,
             "color": "255,118,32"
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "shello-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -240,7 +245,9 @@
             "innerAlpha": 0.5,
             "innerStrokeWidth": 2
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-spin","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shello-spin-style","value":"counter"}
       ],
       "tags": [
         "반격"
@@ -311,7 +318,9 @@
               "$ref": "attacks.counterParry.modules.3.duration"
             }
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "shello-weapon-spin","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"shello-spin-style","value":"short"}
       ],
       "tags": [
         "반격"
