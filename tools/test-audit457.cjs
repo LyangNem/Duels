@@ -20,7 +20,7 @@ function client(pid,character='runef'){
 }
 const advance='for(let i=0;i<150;i++)ProjectileService.update(1)';
 const health=h=>h.run('target.health');
-function settle(h){h.setClock(1250);h.run('SimulationScheduleService.update(1250)');}
+function settle(h){h.setClock(1050);h.run('SimulationScheduleService.update(1050)');}
 for(const [char,key,damage] of [['runef','fire',400],['siro','rmb',80],['veleu','rmb',400],['kines','lmb',100],['elin','lmb',100],['ezrail','lmb',150]]){
   for(const block of [true,false]){
     if(char==='elin'&&!block)continue; // Orb ignores body collisions and bursts at its destination.
@@ -33,7 +33,9 @@ for(const [char,key,damage] of [['runef','fire',400],['siro','rmb',80],['veleu',
     const report=defender.packet(kind);assert.ok(report,char+' defender terminal event');
     owner.run('guard.y=760;'+advance);victim.run('guard.y=760;'+advance);
     assert.equal(health(victim),1000,char+' remote range expiry cannot hurt');
-    owner.setClock(1249);
+    owner.setClock(1049);
+    owner.run('SimulationScheduleService.update(1049)');
+    assert.equal(owner.packet('duel-projectile-impact-confirmed'),null,char+' waits for earlier collision reports');
     owner.receive('P2',report);victim.receive('P2',report);
     assert.equal(health(victim),1000);
     settle(owner);
@@ -62,8 +64,8 @@ console.log('PASS delayed guard and target reports, duplicate commits: Runef, Si
  owner.run('CounterModuleService.update(source,1300,()=>0)');
  for(const h of [ally,other])h.receive('P1',owner.packet('duel-counter-resolve'));
  for(const h of [owner,ally,other])h.run(advance);
- assert.equal(owner.run('source.health'),300);
- assert.equal(ally.run('guard.health'),300);
+ assert.equal(owner.run('source.health'),400);
+ assert.equal(ally.run('guard.health'),400);
 }
 console.log('PASS counter replay with no replicated stock, caster and ally heal');
 {

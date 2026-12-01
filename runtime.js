@@ -113971,6 +113971,7 @@ const AttackGuardService=Object.freeze({
 
 
 const ProjectileImpactService=Object.freeze({
+  terminalConfirmationMs:50,
   terminalRecord(source,key){
     const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
     if(!records.has(key)){
@@ -113996,7 +113997,7 @@ const ProjectileImpactService=Object.freeze({
     if(record.scheduled)return true;
     record.scheduled=true;
     const round=OnlineDuelService.roundToken;
-    SimulationScheduleService.scheduleContinuation({source,at:performance.now()+250,continue:()=>{
+    SimulationScheduleService.scheduleContinuation({source,at:performance.now()+this.terminalConfirmationMs,continue:()=>{
       if(record.state!=='open'||!record.candidate||!OnlineDuelService.active||
          OnlineDuelService.roundResolving||OnlineDuelService.roundToken!==round)return;
       const {shot,reason:why}=record.candidate;

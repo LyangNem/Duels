@@ -1,6 +1,6 @@
 # DIVIDE TASKS
 
-버전: 3.0.0-character.488
+버전: 3.0.0-character.489
 
 역할 변경 시 project.json의 role/symbols도 수정하고 `python tools/project.py docs`로 이 문서를 갱신한다. 해시 검사는 역할 의미의 정확성을 대신하지 않는다. runtime.js는 생성 결과이며 직접 편집하지 않는다.
 
@@ -9,8 +9,8 @@
 | `AGENTS.md` | AI 작업자에게 README 정독·문서 갱신 의무 안내 |  | 47b7913ed43793a47b7ca00463d484c87f4a0b5476feedee1a9379140283125d |
 | `DIVIDE TASKS.md` | 전체 파일 역할·심볼·해시 목록 |  | 자기 참조 제외 |
 | `Duels.html` | Duels 진입 화면·DOM·리소스 연결·방 모드/금지/도움말 UI·회피 비용 및 체력 구분선 간격 참조 표시 영역; .354 실제 일반전/증강전 준비·전투·라운드·승리 순서 및 준비취소 도움말 |  | 967cb415d22d751e815672ba90bd2a29ce07d0c838c4d6e25a6c360a376d0e00 |
-| `PATCH LOG.md` | 버전별 변경·검증·잔여 작업 기록 |  | a2834053b4eabc07b0a18ac10e5ac3400a94e12ec54a14106fcefa336dd0c758 |
-| `README.md` | 작업 전 필독 규칙·실행 안내·현 상태와 제약 |  | 815580d43a9ea403d0df6891fd93874edd2255df0d4e6acd623cf6587487ab19 |
+| `PATCH LOG.md` | 버전별 변경·검증·잔여 작업 기록 |  | 00d5e3bb858dda60419abe3bb2cb3ef89e5a7a0890d499297bd66b0635e16a1f |
+| `README.md` | 작업 전 필독 규칙·실행 안내·현 상태와 제약 |  | 65ba169d12bd88f8308be618bdea4fc1841bf54cdf4811f98e16770bdedef9a8 |
 | `START.bat` | Windows 로컬 서버 실행 |  | d383b503b5d39e16324de2f7031e5cd69175f3b54bfbf477097ee758f094c849 |
 | `START.sh` | Linux/macOS 로컬 서버 실행 |  | 14be4f1c3b060556e2df88e1811eabe8d8ceeb8011f4c0c498399a9675e94bfa |
 | `docs/AIRI.md` | 아이리 설계·초기 수치 및 검증 기록;396 요청밸런스/설명·기대값 최신화 |  | 900017a6a5ccd9f0997a6db86f5413a0729e2364f545e47850ac1e4efd8ce2d5 |
@@ -39,7 +39,7 @@
 | `docs/VERIFICATION.md` | split.2 검수 발견 오류·수정·통과 검사·실행 한계와 재현 방법 기록 |  | ae9d7cc0de36c42ea51f7ed040a8fc4ef8a53b31cb750f2bf010dc482d7038e9 |
 | `docs/WEAPON IMAGE GUIDE.md` | 무기181 화살비 장판 중심 넉백·공용형상 검수계약 / 25종 신규 무기와 동작의 제작 기록 |  | 16baa45f844d5a08ed9cb2c1d2d3cf0ff4da20f8680c86514efb0cc0e97a2efa |
 | `docs/WEAPON UPDATES.md` | 무기181 화살비 장판 중심 넉백·공용형상 검수계약 |  | 1ffb9e450ba47736f47d6371576decf4ccabdc1893eb272e6434763cc25b2629 |
-| `project.json` | 원본 기준·실행 순서·역할 메타데이터 |  | 35e8c264b2480de49405d9d1740f6d9efa959569e40c0d868d0fae6f67edf231 |
+| `project.json` | 원본 기준·실행 순서·역할 메타데이터 |  | 3b1629c65c4f88d8d575a71475020d4e23761a28bd0f57cc78a73ae5597ba956 |
 | `src/abilities/AbilityAttackExecutionService.js` | Ability컨텍스트→공통공격실행·선딜완료플래그/비용/네트워크/대상·결과전달 .367 선택형 공격비용 선결제/동일 attackId 중복소모 차단.;411 Cooking 수량의0.5단위 소수 보존 | AbilityAttackExecutionService, execute | 1d6ae917cda04fbf63ca9b75a1d37e9e1cf52175f5656e4c4a45a0efbd19a5f4 |
 | `src/abilities/AbilityModuleService.js` | 공용 Ability 모듈 실행·408 cooking.require-cookable/finish와 기존선택·status.apply/timing.delay 조합, 스토브토글 제거;411 Cooking 수량의0.5단위 소수 보존 / 수면 등 능력 상태 적용 성공 연출 / 지속 스킬 시작 시 연출 모드 | AbilityModuleService | 88176b9410a070cdf5df7913429172f146f46ad407d878aaab89b2d5edb71938 |
 | `src/abilities/AbilityService.js` | 공통 Trigger/능력 실행·선택 무기 해석·행동 결과의 모드 snapshot/입력 방향;411 Cooking 수량의0.5단위 소수 보존; .457 성공한 반격 종류를 원격 실행 결과에 제공 | AbilityService, attackById, damageRatio, eventAttack, resolvedInputAttack, trigger, canActivate, activate | b13bd73058d71ad60028ecc9646e463bee8ca307fd70565bcc603c364d7a890c |
@@ -450,7 +450,7 @@
 | `src/projectiles/ProjectileCollisionShapeService.js` | 공통 circle/diamond/orbit swept 접촉·최초 접촉 비율/캐시probe | ProjectileCollisionShapeService, shape, radius, diamondVertices, cross, convexHull, pointInConvex, pointSegmentDistance, pointPolygonDistance, sweptDiamondHitsTarget, normalizeAngleDelta, orbitHitsTarget, hitsTarget | cd936a514d37e4f77190130c88ed7d4dcc54c1ccf790a033c64f194db00b8f2e |
 | `src/projectiles/ProjectileHomingTargetSyncService.js` | 투사체 이동·충돌·수명。 담당 선언/초기화: ProjectileHomingTargetSyncService. | ProjectileHomingTargetSyncService, pendingBySource, sourceKey, pending, descriptor, serialize, findProjectile, applySnapshot, applyRemote, renderSnapshot, updatePending, clearSource, clear | 21ca48e106703ec5ab609f8a14ba8df560347b5cd0bf811aaa6c48c62c568ad6 |
 | `src/projectiles/ProjectileHomingTargetVisibilityService.js` | 투사체 이동·충돌·수명。 담당 선언/초기화: ProjectileHomingTargetVisibilityService.·homing.requiresResource 최대 자원 보유 검사(선택/유지 공용) | ProjectileHomingTargetVisibilityService, canPerceive, withinSourceRange, valid, contactBeforeBoundary | 6ade502719d501491de6b653589432120001ad6a1597986ff03e74203f32e483 |
-| `src/projectiles/ProjectileImpactService.js` | 공용 착탄 사유/적중/후속공격/필드·sourceRelocate 이동 회피무적 전달; .347 비행 도화선 잔여 시간 산출·착탄 공격/호 시간 주입·예약 취소; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정; fuse.arrivalDelay 착탄최소대기 및 잔여도화선 합산 / 착탄 연결 공격이 최초 공격의 분류 보존; .457 온라인 착탄 후보·방어 위치 비교·단일 확정 | ProjectileImpactService, updatePath, resolve, correctGuardPath, cancelPending, allowsReason | 6f7fd33a103232516d335cb1f2a0516a0a5630f385057da8f4b03eca82a83bcb |
+| `src/projectiles/ProjectileImpactService.js` | 공용 착탄 사유/적중/후속공격/필드·sourceRelocate 이동 회피무적 전달; .347 비행 도화선 잔여 시간 산출·착탄 공격/호 시간 주입·예약 취소; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정; fuse.arrivalDelay 착탄최소대기 및 잔여도화선 합산 / 착탄 연결 공격이 최초 공격의 분류 보존; .457 온라인 착탄 후보·방어 위치 비교·단일 확정; .489 착탄 확정 대기 50ms | ProjectileImpactService, terminalConfirmationMs, updatePath, resolve, correctGuardPath, cancelPending, allowsReason | 2bbcd4807b4980f5379cb9af6a304e2132dd3f0387d51f6e1a31562733143562 |
 | `src/projectiles/ProjectileModuleService.js` | 투사체 설정 변환; 적중성공·방어마감·종료사유·미리보기 옵션 및 귀환/충돌/경로 옵션 보존; .347 선언된 impact.fuse 설정의 공용 런타임 보존; .457 단일 권위 착탄 설정 | ProjectileModuleService, type, module, withShotOverride, config | d806d64fcb4067d1b6eb3e520b973246b7eb043949c86549e672c8e0ca6c633e |
 | `src/projectiles/ProjectileOrbitService.js` | 투사체 이동·충돌·수명。 담당 선언/초기화: ProjectileOrbitService. | ProjectileOrbitService, config, nearestEnemyRadius, initialize, radius, angle, update | 33340baa9c4f8d103678a14cfbbce7eb6847ed0b2675424f7dd70e26cced471f |
 | `src/projectiles/ProjectileRedirectService.js` | 공통 투사체 적/벽반사·선택적 첫벽만감속·압력후속탄 감속소비 전달·장착옵션 relay 선언검증·벽너머 공격·온라인 반사상태 적용 .366 압력 끝점 후속탄 반경 접촉 시 실제 벽반사 경로 재사용. | ProjectileRedirectService, extendRange, nearest, hit, contact, clearContact, wall, fireRelay, relay, pressureContact, resolvePressureContact, retargetOwned | 03d3348a8ccd58179a5da54b9a1d34f0c4a4a14fdb89750d18959475d2b91b79 |
@@ -569,7 +569,7 @@
 | `tools/support/runtime-harness.cjs` | 테스트용 DOM/시간 fixture에서 조립 runtime 전체를 로드하는 공통 검증 도구. 보스·캐릭터 로직 없음 | runtime-harness | de4c3a988c4fa897312df639025d976a6dd897ea045e1ee000c30200292178f3 |
 | `tools/test-airi387.cjs` | 아이리 실제2연사/벽관통 수갑·침묵/테이저 적중·반격 공용판정 회귀;388 공식69명 등록 기대값 갱신;396 요청밸런스/설명·기대값 최신화 |  | dd77bd4698be4d274829d813c29a919b2bbcc8d8e2657b8d084fa943f805c170 |
 | `tools/test-airi405.cjs` | 실제 아이리 수갑/반격 저회·무적·정상 접촉의 침묵/넉백 회귀; .448 침묵 성공에만 잔향 검증 |  | 57c43db973247af061fdf93d319b3d76c69c7f2189f79bed5e67e9dc305200d3 |
-| `tools/test-audit457.cjs` | 실제 분리 런타임의 착탄/방어 순서·중복 확정·은신·반격 재생 회귀; .458 키네스·엘린·에즈레일 및 아군 착탄 회귀 |  | e14e2c82bc7baed42dbac9bd29db8af2c6bd103c8bc878f1b4c4b546686b7473 |
+| `tools/test-audit457.cjs` | 실제 분리 런타임의 착탄/방어 순서·중복 확정·은신·반격 재생 회귀; .458 키네스·엘린·에즈레일 및 아군 착탄 회귀; .489 49ms 미확정과 50ms 확정 경계 검증 |  | c2b34c34e8ce585ba0e18d699fc426d44daa5e86f4fbb4e84c6ebb67ec386ed4 |
 | `tools/test-augment413.cjs` | 증강 피해·비용·부활·스턴샷 연결타·버터와 빙수지대 회귀 |  | c8c4fda926fb97c3b124ca049e1bddd4656e757e0ffab16f82654cf0eb1061aa |
 | `tools/test-balance335.cjs` | 335 전투 수치·인투 공유쿨·잔향 양옆 방향 회귀; .347 347 요청 밸런스·설명 또는 변경 계약의 회귀 기대값 갱신 |  | 52c0fd37e5839c3c8d16ab8a6916b21102e2b0413772d814db258fd18c63d0bf |
 | `tools/test-balance347.cjs` | 347 신규 실제runtime 회귀: 미적중 강화/비용·피해/큐리 단계별 범위/격/거리별 도화선/제거 취소/관통 외곽 정리;396 요청밸런스/설명·기대값 최신화 |  | 4c68184741f74bc3206f3e6a8fdb207cd633a9bae6726f0f14c398249368b3f1 |

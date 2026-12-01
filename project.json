@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0-character.488",
+  "version": "3.0.0-character.489",
   "source": "3.1717 (65).html",
   "original_script_sha256": "6fd12004e89d39fffe6a916d711147f63a7039b1a1cc995f7cc8532751f0ed8e",
   "load_order": [
@@ -459,7 +459,7 @@
     },
     {
       "path": "tools/test-audit457.cjs",
-      "role": "실제 분리 런타임의 착탄/방어 순서·중복 확정·은신·반격 재생 회귀; .458 키네스·엘린·에즈레일 및 아군 착탄 회귀",
+      "role": "실제 분리 런타임의 착탄/방어 순서·중복 확정·은신·반격 재생 회귀; .458 키네스·엘린·에즈레일 및 아군 착탄 회귀; .489 49ms 미확정과 50ms 확정 경계 검증",
       "symbols": []
     },
     {
@@ -4895,9 +4895,10 @@
     },
     {
       "path": "src/projectiles/ProjectileImpactService.js",
-      "role": "공용 착탄 사유/적중/후속공격/필드·sourceRelocate 이동 회피무적 전달; .347 비행 도화선 잔여 시간 산출·착탄 공격/호 시간 주입·예약 취소; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정; fuse.arrivalDelay 착탄최소대기 및 잔여도화선 합산 / 착탄 연결 공격이 최초 공격의 분류 보존; .457 온라인 착탄 후보·방어 위치 비교·단일 확정",
+      "role": "공용 착탄 사유/적중/후속공격/필드·sourceRelocate 이동 회피무적 전달; .347 비행 도화선 잔여 시간 산출·착탄 공격/호 시간 주입·예약 취소; .349 설치용 point 장판 외곽 종료/기존 설치사유 유지·공터 좌표 보정; fuse.arrivalDelay 착탄최소대기 및 잔여도화선 합산 / 착탄 연결 공격이 최초 공격의 분류 보존; .457 온라인 착탄 후보·방어 위치 비교·단일 확정; .489 착탄 확정 대기 50ms",
       "symbols": [
         "ProjectileImpactService",
+        "terminalConfirmationMs",
         "updatePath",
         "resolve",
         "correctGuardPath",
