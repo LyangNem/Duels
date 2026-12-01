@@ -5,7 +5,7 @@
   "title": "정의의 집행자",
   "color": "#39758f",
   "classification": {
-    "style": 1,
+    "style": 9,
     "range": 0,
     "role": 1
   },
@@ -14,7 +14,7 @@
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 4
+    "difficulty": 3
   },
   "desc": "권총 연사와 침묵으로 적을 제압하는 캐릭터",
   "tooltipSkills": [
@@ -42,7 +42,7 @@
       "id": "attack.airi.lmb",
       "damageRatio": 1.5,
       "cost": 150,
-      "cd": 240,
+      "cd": 360,
       "range": 850,
       "modules": [
         {

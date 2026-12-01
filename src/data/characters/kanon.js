@@ -5,7 +5,7 @@
   "title": "실전파 싸움꾼",
   "color": "#c94141",
   "classification": {
-    "style": 5,
+    "style": 1,
     "range": 0,
     "role": 1
   },
@@ -301,7 +301,7 @@
           "when": "on-hit",
           "target": "hit-target",
           "status": "stun",
-          "duration": 600
+          "duration": 500
         },
         {
           "type": "mode.toggle",
@@ -352,7 +352,7 @@
           "when": "on-hit",
           "target": "hit-target",
           "status": "stun",
-          "duration": 600
+          "duration": 500
         },
         {
           "type": "mode.toggle",

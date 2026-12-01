@@ -1917,7 +1917,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "speed": 4,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 1
+    "difficulty": 2
   },
   "desc": "샷건으로 근거리를 장악하는 캐릭터",
   "tooltipSkills": [
@@ -2227,14 +2227,14 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "망치 돌진",
       "attack": "lmb",
       "costText": "스테미나 0",
-      "text": "날아가는 망치 너머까지 돌진", "condition": "망치 투척 중"
+      "text": "망치 너머까지 돌진", "condition": "망치를 던진 뒤, 회수하기 전"
     },
     {
       "key": "RMB/RMB",
       "name": "망치 회수",
       "attack": "rmb",
       "costText": "스테미나 0",
-      "text": "망치를 즉시 회수하며 반대 방향으로 돌진", "condition": "망치 투척 중", "effects": [{"values": [{"type": "neutral", "text": "자체 넉백(중)"}]}]
+      "text": "망치를 즉시 회수하며 반대 방향으로 돌진", "condition": "망치를 던진 뒤, 회수하기 전", "effects": [{"values": [{"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
@@ -2977,7 +2977,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB HOLD",
       "name": "드릴 건틀렛",
       "attack": "lmb",
-      "text": "홀드 시간에 비례해 직선 공격의 피해, 사거리, 소모량 증가. 떼면 발동", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
+      "text": "홀드할수록 피해, 사거리 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -3355,7 +3355,7 @@ const CHARACTER_DATA=freezeCharacterData({
         key: "RMB/RMB",
         name: "로프 덫",
         attack: "rmb",
-        "text": "두 벽을 연결해 로프 덫 생성", "condition": "벽에 고정한 로프 보유", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
+        "text": "두 벽을 연결해 로프 덫 생성", "condition": "로프가 벽에 고정됐을 때", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
       },
       {key: "L-Shift", name: "로프 난무", attack: "counter", "text": "부채꼴로 로프 {repeatCount}회 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "bind", "text": "속박 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]}
     ],
@@ -3667,7 +3667,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "방패 스윙",
       "attack": "lmb",
-      "text": "방패 휘두르기. 방패에 닿는 투사체 방어", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "방패를 휘둘러 공격하며 전방 공격 방어", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
@@ -4752,7 +4752,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "초콜릿 로켓포",
       "attack": "rmbImpact",
       "costAttack": "rmb",
-      "text": "초콜릿 로켓 발사. 폭발 지점에 감속 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "초콜릿 로켓 발사. 폭발 지점에 감속 지대 생성", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmb.modules.1.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB/RMB",
@@ -4760,7 +4760,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "attack": "rmbBoostedImpact",
       "costAttack": "rmbBoost",
       "baseAttack": "rmbImpact",
-      "text": "로켓 가속", "condition": "로켓이 일정 거리 이상 비행", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "damage", "text": "폭발 피해 {damageIncreasePercent}% 증가"}, {"type": "stun", "text": "기절 {stunSeconds}초(폭발 중앙)"}]}]
+      "text": "로켓 가속", "condition": "로켓이 일정 거리를 날아간 뒤", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmbBoostedFlight.modules.1.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "damage", "text": "폭발 피해 {damageIncreasePercent}% 증가"}, {"type": "stun", "text": "기절 {stunSeconds}초(폭발 중앙)"}]}]
     },
     {
       "key": "L-Shift",
@@ -4849,6 +4849,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.veleu.rmb-impact"
           ],
@@ -5013,6 +5014,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.veleu.rmb-boosted-impact"
           ],
@@ -5816,6 +5818,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.elin.lmb-explosion",
             "attack.elin.lmb-heal"
@@ -6705,7 +6708,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "speed": 4.25,
     "radius": 20,
     "baseDamage": 150,
-    "difficulty": 1
+    "difficulty": 3
   },
   "desc": "가위로 정확한 중앙 타격을 노리며 전투하는 캐릭터",
   "tooltipSkills": [
@@ -6727,7 +6730,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "가위 찌르기",
       "attack": "rmb",
-      "text": "가위로 찌르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "약하게 끌어당김"}]}]
+      "text": "가위로 찌르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     },
     {
       "key": "L-Shift",
@@ -8779,7 +8782,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "체력이 낮을수록 공격 속도 증가, 스테미나 소모 감소"
+      "text": "잃은 체력에 비례해 공격 간격 최대 75% 감소, 스테미나 소모량 최대 40% 감소"
     },
     {
       "key": "LMB",
@@ -8797,7 +8800,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "그래핑",
       "attack": "counter",
-      "text": "적중한 적 끌어당김", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     }
   ],
   "attacks": {
@@ -9287,13 +9290,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "연막 스프레이",
       "attack": "rmb",
-      "text": "연막 스프레이를 뿌리며 후퇴. 착탄 지점에 연막 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "neutral", "text": "연막 {fieldSeconds}초"}]}]
+      "text": "연막 스프레이를 뿌리며 후퇴. 착탄 지점에 연막 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "unique", "text": "연막 {fieldSeconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "연막",
       "attack": "counter",
-      "text": "연막 생성 후 은신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "연막 {fieldSeconds}초"}, {"type": "neutral", "text": "은신 {selfStealthSeconds}초"}, {"type": "neutral", "text": "이동속도 +{selfSpeedPercent}%"}]}]
+      "text": "연막 생성 후 은신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "연막 {fieldSeconds}초"}, {"type": "neutral", "text": "은신 {selfStealthSeconds}초"}, {"type": "neutral", "text": "이동속도 +{selfSpeedPercent}%"}]}]
     }
   ],
   "attacks": {
@@ -9341,7 +9344,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 52,
+          "speed": 62.4,
           "radius": 10
         },
         {
@@ -9367,7 +9370,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.cherity.rmb",
       "damageRatio": 1,
-      "cost": 400,
+      "cost": 600,
       "cd": 400,
       "range": 340,
       "modules": [
@@ -9732,7 +9735,7 @@ const CHARACTER_DATA=freezeCharacterData({
               {
                 "stat": "stealth",
                 "value": 1,
-                "duration": 3000,
+                "duration": 4000,
                 "sourceId": "ability.cherity.counter:stealth"
               }
             ]
@@ -9824,7 +9827,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "뜨거운 마시멜로",
       "attack": "rmbZone",
       "costAttack": "rmb",
-      "text": "선딜 후 사거리 끝에 감속 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
+      "text": "선딜 후 사거리 끝에 감속 지대 생성", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmbImpact.modules.2.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "L-Shift",
@@ -10392,13 +10395,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "대포 운반",
       "attack": "rmb",
       "showCost": false,
-      "text": "대포에 접근하면 들어 올림. 평타나 스킬로 내려놓기"
+      "text": "대포에 접근하면 들어 올림. 스킬로 내려놓기"
     },
     {
       "key": "LMB",
       "name": "미니 대포",
       "attack": "lmb",
-      "text": "대포 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백"}]}]
+      "text": "대포 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "RMB",
@@ -10422,7 +10425,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "과반동",
       "attack": "counter",
-      "text": "적을 관통하는 포탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "강한 자체 넉백"}]}]
+      "text": "적을 관통하는 포탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백(강)"}]}]
     }
   ],
   "summonSpecs": [
@@ -10519,7 +10522,7 @@ const CHARACTER_DATA=freezeCharacterData({
   "attacks": {
     "lmb": {
       "id": "attack.herjang.lmb",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 150,
       "cd": 480,
       "range": 900,
@@ -10527,7 +10530,7 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "delivery.projectile",
           "speed": 24.0,
-          "radius": 10
+          "radius": 15
         },
         {
           "type": "movement.move",
@@ -10563,7 +10566,7 @@ const CHARACTER_DATA=freezeCharacterData({
     },
     "cannonAuto": {
       "id": "attack.herjang.cannon-auto",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 0,
       "cd": 0,
       "range": 900,
@@ -10586,7 +10589,7 @@ const CHARACTER_DATA=freezeCharacterData({
     },
     "cannonBurst": {
       "id": "attack.herjang.cannon-burst",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 0,
       "cd": 0,
       "range": 1100,
@@ -10594,7 +10597,7 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "delivery.projectile",
           "speed": 25.92,
-          "radius": 11
+          "radius": 15
         },
         {
           "type": "delivery.delayed-projectile-volley",
@@ -10679,14 +10682,6 @@ const CHARACTER_DATA=freezeCharacterData({
         ],
         "modules": [
           {
-            "type": "summon.carry-drop",
-            "stateKey": "cannon",
-            "cooldown": 500,
-            "tags": [
-              "소환"
-            ]
-          },
-          {
             "type": "action.attack"
           }
         ]
@@ -10728,7 +10723,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "activeCommand": {
               "target": "aim",
               "attackId": "attack.herjang.cannon-burst",
-              "cost": 400,
+              "cost": 300,
               "cooldown": 800,
               "maxDistance": 1100,
               "fixedDistance": false,
@@ -11355,20 +11350,21 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "청소 구역",
       "attack": "rmb",
       "linkedAttack": "rmbTick",
-      "text": "제자리에 멈춰 청소 구역 표시", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/{channelIntervalSeconds}초, 총 {channelMaxTicks}회"}]}]
+      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "청소 완료",
       "attack": "rmb",
       "costText": "스테미나 0",
-      "text": "청소 완료. 청소 시간에 비례해 구역 내 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 증가 {modifierPercent}%"}]}]
+      "condition": "청소 중",
+      "text": "청소를 끝내고 강화 구역을 남김. 오래 청소할수록 구역이 오래 유지됨", "effects": [{"values": [{"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
     },
     {
       "key": "L-Shift",
       "name": "메이드의 관리",
       "attack": "counter",
-      "text": "주변 공격. 적중하면 범위 내 아군 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}% ({modifierSeconds}초)"}]}]
+      "text": "주변 공격. 적중하면 범위 내 아군 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}% {modifierSeconds}초"}]}]
     }
   ],
   "attacks": {
@@ -11932,6 +11928,7 @@ const CHARACTER_DATA=freezeCharacterData({
                 5
               ]
             },
+            "buffDuringChannel": true,
             "stopField": {
               "stateKey": "prill-cleaned-zone",
               "shape": "rect",
@@ -12098,7 +12095,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "강한 파도",
       "attack": "counter",
-      "text": "벽과 적을 관통하는 거대한 파도. 경로의 투사체 제거", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "벽과 적을 관통하는 거대한 파도. 경로의 적 투사체 제거", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -13684,7 +13681,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "차징형"
   ],
   "desc": "소리의 잔향을 이용해 공간을 장악하는 캐릭터",
-  "tooltipKeywords": ["에코", "잔향"],
+  "tooltipKeywords": ["에코 지대", "잔향"],
   "tooltipSkills": [
     {
       "key": "LMB HOLD",
@@ -13697,19 +13694,19 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "잔향",
       "attack": "echoTick",
       "fieldAttack": "lmb",
-      "text": "소리가 지나간 경로에 에코 생성", "effects": [{"values": [{"type": "neutral", "text": "지대 {fieldSeconds}초"}, {"type": "damage", "text": "피해 {damage}/{fieldIntervalSeconds}초"}]}]
+      "text": "소리가 지나간 경로에 에코 지대 생성", "effects": [{"values": [{"type": "unique", "text": "에코 지대 {fieldSeconds}초"}, {"type": "damage", "text": "피해 {damage}/타"}]}]
     },
     {
       "key": "RMB",
       "name": "더블링",
       "attack": "rmb",
-      "text": "최근 에코 {recentPathLimit}개의 범위 확장"
+      "text": "최근 에코 지대 {recentPathLimit}개의 범위 확장"
     },
     {
       "key": "L-Shift",
       "name": "멀티샷",
       "attack": "counter",
-      "text": "세 방향으로 소리 발사. 각 경로에 에코 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "세 방향으로 소리 발사. 각 경로에 에코 지대 생성", "effects": [{"values": [{"type": "unique", "text": "에코 지대 {v:attacks.counter.modules.1.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -14621,19 +14618,22 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "화염 마법",
       "attack": "fireExplosion",
       "costAttack": "rmbSelect", "windupAttack": "fire",
+      "condition": "선딜레이 중 추가 입력이 없을 때",
       "text": "선딜레이 후 화염구 발사. 착탄 시 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
     },
     {
       "key": "RMB/LMB",
       "name": "얼음 마법",
-      "attack": "ice", "ability": "rmb",
+      "attack": "ice", "ability": "rmb", "showWindup": false,
+      "condition": "화염 마법 선딜레이 중 좌클릭",
       "text": "부채꼴 범위에 냉기 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "번개 마법",
-      "attack": "lightning", "ability": "rmb",
-      "text": "지정 위치에 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
+      "attack": "lightning", "ability": "rmb", "showWindup": false,
+      "condition": "화염 마법 선딜레이 중 우클릭",
+      "text": "지정 위치에 {v:attacks.lightning.modules.0.repeatInterval|seconds}초 간격으로 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -14762,7 +14762,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 18,
+          "speed": 21.6,
           "radius": 14,
           "damageOnTravel": false,
           "collisionTargets": true
@@ -14774,6 +14774,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.runef.fire-explosion"
           ]
@@ -16107,8 +16108,10 @@ const CHARACTER_DATA=freezeCharacterData({
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -16166,7 +16169,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "cd": 350,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -16244,8 +16247,10 @@ const CHARACTER_DATA=freezeCharacterData({
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -16304,7 +16309,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "cd": 300,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -16383,8 +16388,10 @@ const CHARACTER_DATA=freezeCharacterData({
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -16443,7 +16450,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "cd": 300,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -17170,7 +17177,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "변신!",
       "attack": "rmb",
-      "text": "무적 상태로 선딜레이를 보낸 뒤 다음 단계로 변신하며 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
+      "text": "선딜레이 후 다음 단계로 변신하며 주변을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
       "linkedAttack": "emerge"
     },
     {
@@ -17201,7 +17208,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "지지않아!",
       "attack": "counter",
-      "text": "정의의 에너지 방출. 적중 여부와 관계없이 임시 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "{progressDecaySeconds}초간 1단계 상승"}]}]
+      "text": "정의의 에너지를 방출하며 {progressDecaySeconds}초간 1단계 상승", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -17953,14 +17960,14 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "",
       "attack": "lmb",
       "showCost": false,
-      "text": "덩굴 지대의 적을 묶음", "condition": "지대 위의 적 적중", "effects": [{"values": [{"type": "bind", "text": "속박 {bindSeconds}초"}]}]
+      "text": "감속된 적을 묶음", "condition": "감속된 적 적중", "effects": [{"values": [{"type": "bind", "text": "속박 {bindSeconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "덩굴 지대",
       "attack": "rmb",
       "detailAttack": "vineTick",
-      "text": "지정 위치에 덩굴 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "지대에 머무는 동안 감속"}]}]
+      "text": "지정 위치에 덩굴 지대 생성", "effects": [{"values": [{"type": "unique", "text": "덩굴 지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "지대에 머무는 동안 감속"}]}]
     },
     {
       "key": "L-Shift",
@@ -18404,7 +18411,7 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "잘 자요",
         attack: "rmb",
         healAttack: "sleepHeal",
-        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자체 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
+        text: "수면을 끝까지 유지하면 회복. 피격 시 회복 취소", "effects": [{"values": [{"type": "sleep", "text": "자체 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
       },
       {key: "L-Shift", name: "깊은 잠", attack: "counter", text: "가까운 적에게 베개 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "sleep", "text": "수면 {sleepSeconds}초"}]}]}
     ],
@@ -19592,10 +19599,10 @@ const CHARACTER_DATA=freezeCharacterData({
         key: "RMB",
         name: "예고장",
         attack: "rmb",
-        text: "예고 지역 생성. 범위 내 상대가 저스트 회피 없이 회피 시 코인 획득", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
+        text: "예고 지역 생성. 범위 내 상대가 저스트 회피 없이 회피 시 코인 획득", "effects": [{"values": [{"type": "unique", "text": "예고 지역 {v:attacks.rmb.modules.0.duration|seconds}초"}, {"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
       },
-      {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB/RMB", name: "기만", attack: "deceive", text: "순간이동 후 예고 취소"},
+      {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", condition: "예고 지역이 있을 때", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "RMB/RMB", name: "기만", attack: "deceive", condition: "예고 지역이 있을 때", text: "순간이동 후 예고 취소"},
       {
         key: "L-Shift",
         name: "특수탈취",
@@ -20095,7 +20102,7 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "정전기장",
         attack: "rmb",
         detailAttack: "fieldTick",
-        text: "배터리를 던져 정전기장 생성", "effects": [{"values": [{"type": "damage", "text": "지속 피해 {detailDamage}/타"}, {"type": "zap", "text": "감전 {detailZapSeconds}초"}]}]
+        text: "배터리를 던져 정전기장 생성", "effects": [{"values": [{"type": "unique", "text": "정전기장 {v:attacks.rmb.modules.2.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "zap", "text": "감전 {detailZapSeconds}초"}]}]
       },
       {key: "L-Shift", name: "정전기 방출", attack: "counter", text: "전방 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]},
       {key: "L-Shift DISCHARGE", name: "", attack: "counter", showCost: false, text: "방전 부여", "condition": "감전된 적 적중", "effects":[{"values":[{"type":"discharge","text":"방전 {v:attacks.counter.modules.2.duration|seconds}초"}]}]}
@@ -21563,13 +21570,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "정밀 공격",
       "attack": "lmb",
       "showCost": false,
-      "text": "평타는 클릭마다 한 번 발사"
+      "text": "평타 홀드로 연사 불가"
     },
     {
       "key": "LMB",
       "name": "달 전륜",
       "attack": "lmb",
-      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자와 스테미나 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
+      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자 게이지 충전 및 스테미나 회복", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -21588,7 +21595,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "슬라이딩",
       "attack": "counter",
-      "text": "빠르게 슬라이딩하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "달 그림자 {progressPercent}% 충전"}]}]
+      "text": "빠르게 슬라이딩하며 경로 공격. 달 그림자 활성 중 적 플레이어 적중 시 지속시간 갱신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "사용 시 달 그림자 게이지 {progressPercent}% 충전"}]}]
     }
   ],
   "attacks": {
@@ -22413,7 +22420,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "방어자세",
       "attack": "rmb",
-      "text": "방패로 찰나간 모든 공격을 방어. 성공하면 패리 반격 활성화"
+      "text": "방패로 전방 공격 방어. 방어 성공 시 패리 반격 활성화"
     },
     {
       "key": "RMB/L-Shift",
@@ -22557,7 +22564,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "koDirectionMode": "attack-direction",
       "suppressProjectileFireSound": true,
       "impactOrigin": "source",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 1,
       "cost": 0,
       "cd": 550,
       "range": 205.5,
@@ -22621,7 +22628,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "id": "attack.shello.counter-parry",
       "koDirectionMode": "attack-direction",
       "impactOrigin": "source",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 1,
       "cost": 0,
       "cd": 550,
       "range": 552.75,
@@ -23134,7 +23141,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "끈끈이",
       "attack": "counter",
       "detailAttack": "stickyTick",
-      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.2.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/{v:attacks.stickyField.modules.2.interval|seconds}초"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.2.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
+      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.2.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.2.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
     }
   ],
   "summonSpecs": [
@@ -24315,7 +24322,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "솔빙",
       "attack": "lmb",
       "showCost": false,
-      "text": "스킬 사용 중에도 자연 회복 유지"
+      "text": "솔빙 도중에도 자연 회복 유지"
     },
     {
       "key": "LMB FAR",
@@ -24665,7 +24672,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "네가 술래!",
       "attack": "lmb",
-      "text": "적을 밀치며 아군과 공유하는 술래 표식 부여. 마지막으로 표식을 쌓은 하푸푸가 대상과 멀어지면 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
+      "text": "적을 밀치며 아군과 공유하는 술래 표식 부여. 대상과 멀어지면 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -24678,7 +24685,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "잡은 줄 알았지?!",
       "attack": "counter",
-      "text": "적을 강하게 밀치며 술래 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "적을 공격하며 술래 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -25073,7 +25080,7 @@ const CHARACTER_DATA=freezeCharacterData({
     englishName: "Atsuteo",
     title: "광석 전문가",
     color: "#735800",
-    classification: {style: 5, range: 0, role: 1},
+    classification: {style: 2, range: 0, role: 1},
     stats: {maxHealth: 1300, speed: 4, radius: 20, baseDamage: 150, difficulty: 3},
     desc: "찾아낸 광석으로 적을 공격하는 탐사자 캐릭터",
     orbitInventory: {
@@ -25351,7 +25358,7 @@ const CHARACTER_DATA=freezeCharacterData({
     englishName: "Nare",
     title: "추억을 날리는 소녀",
     color: "#b8dcff",
-    classification: {style: 2, range: 0, role: 2},
+    classification: {style: 6, range: 0, role: 2},
     stats: {maxHealth: 1200, speed: 4.25, radius: 20, baseDamage: 150, difficulty: 3},
     desc: "종이 비행기를 타고 압도적인 기동성으로 적을 공격하는 캐릭터",
     worldEffectModules: [{"type": "effect.spawn", "renderType": "weaponImage", "style": "paper-airplane", "scale": 1.7, "rotationStateKey": "nare-plane-image", "rotationMs": 400, "rotationRadians": -6.283185307179586}],
@@ -25659,7 +25666,7 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
-        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}, {"type": "neutral", "text": "강한 넉백"}]}]
+        text: "보호막을 얻으며 주변에 화염 방출", "effects": [{"values": [{"type": "neutral", "text": "보호막 최대 체력 {restoreMaxResourcePercent}%"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}]
       },
       {key: "L-Shift", name: "작열의 화염", attack: "counter", text: "벽과 적을 관통하는 넓은 화염 방출", "effects": [{"values": [{"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]}
     ],
@@ -25681,7 +25688,7 @@ const CHARACTER_DATA=freezeCharacterData({
             stateKey: "kines-fireball"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.kines.lmb-explosion"]},
+          {type: "projectile.impact", authoritativeTerminal: true, attackIds: ["attack.kines.lmb-explosion"]},
         {"type": "mode.toggle","when": "on-delivery","stateKey": "kines-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
@@ -26090,13 +26097,13 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "바람포",
         attack: "lmbExplosion",
         costAttack: "lmb",
-        text: "바람탄 발사. 착탄 지점에 바람 지대 생성. 아군도 적중 가능", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "바람 지대 {fieldSeconds}초"}]}]
+        text: "바람탄 발사. 착탄 지점에 바람 지대 생성. 아군도 적중 가능", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "바람 지대 {fieldSeconds}초"}]}]
       },
       {
         key: "RMB",
         name: "반동 도약",
         attack: "rmb",
-        text: "바람탄을 지면에 발사해 반동으로 짧게 도약. 주변에 바람 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
+        text: "바람탄을 지면에 발사해 반동으로 짧게 도약. 주변에 바람 지대 생성", "effects": [{"values": [{"type": "unique", "text": "바람 지대 {v:attacks.rmb.modules.2.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
       },
       {key: "L-Shift", name: "바주카 휘두르기", attack: "counter", text: "바주카를 한 바퀴 휘둘러 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
@@ -26119,7 +26126,7 @@ const CHARACTER_DATA=freezeCharacterData({
             stateKey: "ezrail-wind-shell"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.ezrail.lmb-explosion"]},
+          {type: "projectile.impact", authoritativeTerminal: true, attackIds: ["attack.ezrail.lmb-explosion"]},
         {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
@@ -26445,7 +26452,8 @@ const CHARACTER_DATA=freezeCharacterData({
         name: "돌아와!",
         attack: "rmb",
         costRef: {ability: "rmb", trigger: "trigger", module: "resource.spend"},
-        text: "착탄한 마검 회수"
+        condition: "마검 착탄 후",
+        text: "마검 회수"
       },
       {key: "L-Shift", name: "힘을 통제할 수... 없어...!", attack: "counter", text: "뉴와 마검 위치에 어둠의 기운 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
@@ -26935,7 +26943,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "방전",
       "attack": "rmb",
-      "text": "선딜 후 주변에 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "강한 넉백"}, {"type": "discharge", "text": "방전 1초"}]}]
+      "text": "선딜 후 주변에 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "discharge", "text": "방전 1초"}]}]
     },
     {
       "key": "L-Shift",
@@ -26952,7 +26960,7 @@ const CHARACTER_DATA=freezeCharacterData({
     {
       "key": "/",
       "name": "/knockback",
-      "text": "평타에 강한 넉백 추가"
+      "text": "평타에 넉백(강) 추가"
     },
     {
       "key": "/",
@@ -27653,9 +27661,9 @@ const CHARACTER_DATA=freezeCharacterData({
         attack: "lmb",
         linkedAttack: "lmbSecond",
         secondaryAttack: "lmbBack",
-        text: "앞을 크게 한 번, 작게 한 번 벤 뒤 칼을 집어넣으며 후방 타격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}, {"type": "neutral", "text": "격 {progressAmount}/{linkedProgressAmount}/{secondaryProgressAmount} 충전"}]}]
+        text: "앞을 크게 한 번, 작게 한 번 벤 뒤 칼을 집어넣으며 후방 타격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}, {"type": "neutral", "text": "적중 시 격 {progressAmount}/{linkedProgressAmount}/{secondaryProgressAmount} 충전"}]}]
       },
-      {key: "RMB", name: "패리", attack: "rmb", text: "전방 공격을 패리", "effects": [{"values": [{"type": "neutral", "text": "격 {guardProgressAmount} 충전"}]}]},
+      {key: "RMB", name: "패리", attack: "rmb", text: "전방 공격 패리", "effects": [{"values": [{"type": "neutral", "text": "패리 성공 시 격 {guardProgressAmount} 충전"}]}]},
       {
         key: "RMB CHARGED",
         name: "절격",
@@ -28104,7 +28112,7 @@ const CHARACTER_DATA=freezeCharacterData({
   "title": "실전파 싸움꾼",
   "color": "#c94141",
   "classification": {
-    "style": 5,
+    "style": 1,
     "range": 0,
     "role": 1
   },
@@ -28400,7 +28408,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "when": "on-hit",
           "target": "hit-target",
           "status": "stun",
-          "duration": 600
+          "duration": 500
         },
         {
           "type": "mode.toggle",
@@ -28451,7 +28459,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "when": "on-hit",
           "target": "hit-target",
           "status": "stun",
-          "duration": 600
+          "duration": 500
         },
         {
           "type": "mode.toggle",
@@ -29636,14 +29644,14 @@ const CHARACTER_DATA=freezeCharacterData({
       ]
     }
   ],
-  "tooltipKeywords": ["스패너"],
+  "tooltipKeywords": ["거대한 스패너"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "거대한 스패너",
       "attack": "lmb",
       "showCost": false,
-      "text": "거대한 스패너의 내구도로 피해를 받아냄. 적중 효과는 그대로 적용. 내구도가 다 닳으면 파괴", "effects": [{"values": [{"type": "neutral", "text": "내구도 {v:wrenchDurability.max}"}, {"type": "heal", "text": "내구도 회복 {v:wrenchDurability.intactRegenPerSecond}/초"}, {"type": "neutral", "text": "파괴 후 {v:wrenchDurability.repairHits}회 타격 시 복구"}]}]
+      "text": "거대한 스패너의 내구도로 피해를 받아냄. 내구도가 다 닳으면 파괴", "effects": [{"values": [{"type": "neutral", "text": "내구도 {v:wrenchDurability.max}"}, {"type": "heal", "text": "내구도 회복 {v:wrenchDurability.intactRegenPerSecond}/초"}, {"type": "neutral", "text": "파괴 후 {v:wrenchDurability.repairHits}회 타격 시 복구"}]}]
     },
     {
       "key": "LMB",
@@ -29778,7 +29786,7 @@ const CHARACTER_DATA=freezeCharacterData({
     },
     "rmb": {
       "id": "attack.van.rmb",
-      "damageRatio": 2,
+      "damageRatio": 1.5,
       "cost": 200,
       "cd": 1100,
       "range": 650,
@@ -30856,9 +30864,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "ingredientCapacity": 10.0,
     "fryingPanIngredientGain": 1.0,
     "counterIngredientGain": 1.0,
-    "ingredientHealRatio": 0.2,
-    "mealHealthRatioPerIngredient": 0.2,
-    "mealStaminaRatioPerIngredient": 0.4,
+    "ingredientHealAmount": 300,
+    "mealHealthAmountPerIngredient": 300,
+    "mealStaminaAmountPerIngredient": 800,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
@@ -30998,7 +31006,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "이거나 먹어!",
       "attack": "fryingPan",
-      "text": "프라이팬 투척. 식재료 보유 시 벽을 관통하는 식재료 추가 발사", "effects": [{"label": "프라이팬", "values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "식재료 {v:cooking.fryingPanIngredientGain}개 획득 (최대 {v:cooking.ingredientCapacity}개)"}]}, {"label": "식재료 적중", "values": [{"type": "unique", "text": "{v:cooking.ingredientConsumeCount}개 소모"}]}, {"label": "식재료 아군", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.ingredientHealRatio|percent}% 회복"}]}]
+      "text": "프라이팬 투척. 식재료 보유 시 벽을 관통하는 식재료 추가 발사", "effects": [{"label": "프라이팬", "values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "식재료 {v:cooking.fryingPanIngredientGain}개 획득 (최대 {v:cooking.ingredientCapacity}개)"}]}, {"label": "식재료 적중", "values": [{"type": "unique", "text": "{v:cooking.ingredientConsumeCount}개 소모"}]}, {"label": "식재료 아군", "values": [{"type": "heal", "text": "회복 {v:cooking.ingredientHealAmount}"}]}]
     },
     {
       "key": "RMB",
@@ -31010,7 +31018,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB FOOD",
       "name": "최상급 요리",
       "attack": "meal",
-      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}% 회복"}, {"type": "stamina", "text": "최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복"}]}]
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
     },
     {
       "key": "L-Shift",
@@ -31117,8 +31125,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "when": "on-hit",
           "resource": "health",
           "recipient": "target",
-          "maxResourceRatio": {
-            "$ref": "cooking.ingredientHealRatio"
+          "amount": {
+            "$ref": "cooking.ingredientHealAmount"
           },
           "applyHealingModifier": false,
           "targetRelations": [
@@ -31549,21 +31557,21 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "폭약 카트리지",
       "attack": "lmb",
       "linkedAttack": "lmbExplosion",
-      "text": "폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~중)"}]}]
+      "text": "폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~중)"}]}]
     },
     {
       "key": "RMB",
       "name": "발파 폭약",
       "attack": "rmb",
       "linkedAttack": "rmbExplosion",
-      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 닿은 벽 파괴", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~강)"}]}]
+      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 닿은 벽 파괴", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~강)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "폭약밭",
       "attack": "counter",
       "linkedAttack": "counterExplosion",
-      "text": "{v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutralize", "text": "무력화 넉백(약~중)"}]}]
+      "text": "{v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutralize", "text": "무력화 넉백(약~중)"}]}]
     }
   ],
   "attacks": {
@@ -33069,7 +33077,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "토끼뜀",
       "attack": "counter",
       "linkedAttack": "rainTick",
-      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/{v:attacks.counterArrow.modules.2.field.interval|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "지대"}]
+      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "지대"}]
     }
   ],
   "attacks": {
@@ -33303,6 +33311,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.siro.rmbExplosion"
           ],
@@ -33852,13 +33861,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "작살",
       "attack": "lmb",
-      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 최대 체력 {bleedRate}%/초 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
+      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "녀석을 노려!",
       "attack": "rmb",
-      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 최대 체력 {bleedRate}%/초 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
+      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -34275,7 +34284,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "단독 사냥",
       "attack": "counter",
-      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "마지막 타격 무력화 넉백(강)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자체 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
+      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자체 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
       "linkedAttack": "huntSector"
     }
   ],
@@ -34811,8 +34820,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "movement.neutralize-knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
-          "speed": 20,
+          "distance": 84,
+          "speed": 10,
           "oncePerExecution": true
         },
         {
@@ -35267,12 +35276,12 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 0.6666666666666666,
       "cost": 100,
       "cd": 350,
-      "range": 240,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 240,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.1
@@ -35638,12 +35647,12 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 0.6666666666666666,
       "cost": 100,
       "cd": 350,
-      "range": 240,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 240,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.1
@@ -35958,7 +35967,7 @@ const CHARACTER_DATA=freezeCharacterData({
   "classification": {
     "style": 3,
     "range": 0,
-    "role": 1
+    "role": 5
   },
   "stats": {
     "maxHealth": 1200,
@@ -35985,7 +35994,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB/RMB",
       "name": "월척",
       "attack": "rmbRecast",
-      "text": "찌에 맞은 적을 약하게 끌어당김", "condition": "미끼 적중 후 {v:attacks.rmb.modules.2.duration|seconds}초 이내 재입력", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "찌에 맞은 적을 끌어당김", "condition": "미끼 적중 후 {v:attacks.rmb.modules.2.duration|seconds}초 이내", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     },
     {
       "key": "L-Shift",
@@ -36376,20 +36385,20 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB HOLD",
       "name": "정신 차려요!",
       "attack": "lmb",
-      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 최대 체력 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.maxResourceRatio|percent}% 회복"}, {"type": "neutral", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
+      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.amount}"}, {"type": "neutral", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.charge.costMax}"
     },
     {
       "key": "RMB",
       "name": "긴급 구조",
       "attack": "rmb",
-      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 최대 체력 {v:attacks.rescueAid.modules.1.maxResourceRatio|percent}% 회복"}, {"type": "neutral", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
+      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 회복 {v:attacks.rescueAid.modules.1.amount}"}, {"type": "neutral", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "마약성 진통제",
       "attack": "counter",
-      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "최대 체력 {v:attacks.counter.modules.1.maxResourceRatio|percent}% 회복"}, {"type": "neutral", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
+      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {v:attacks.counter.modules.1.amount}"}, {"type": "neutral", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
     }
   ],
   "attacks": {
@@ -36558,7 +36567,7 @@ const CHARACTER_DATA=freezeCharacterData({
                         "when": "on-hit",
                         "resource": "health",
                         "recipient": "target",
-                        "maxResourceRatio": 0.1,
+                        "amount": 150,
                         "targetRelations": [
                           "ally"
                         ],
@@ -36702,7 +36711,7 @@ const CHARACTER_DATA=freezeCharacterData({
           ],
           "oncePerExecution": true,
           "presentation": "ability",
-          "maxResourceRatio": 0.4
+          "amount": 600
         },
         {
           "type": "modifier.set",
@@ -36774,7 +36783,7 @@ const CHARACTER_DATA=freezeCharacterData({
           ],
           "oncePerExecution": true,
           "presentation": "ability",
-          "maxResourceRatio": 0.2
+          "amount": 300
         },
         {
           "type": "resource.restore",
@@ -36786,7 +36795,7 @@ const CHARACTER_DATA=freezeCharacterData({
           ],
           "oncePerExecution": true,
           "presentation": "ability",
-          "maxResourceRatio": 0.2
+          "amount": 300
         },
         {
           "type": "modifier.set",
@@ -37082,13 +37091,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "블루 큐라소",
       "attack": "lmb",
-      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
+      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type": "unique","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "스피릭터스 렉티피코와니",
       "attack": "rmb",
-      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
+      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type": "unique","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -37677,7 +37686,7 @@ const CHARACTER_DATA=freezeCharacterData({
   "title": "정의의 집행자",
   "color": "#39758f",
   "classification": {
-    "style": 1,
+    "style": 9,
     "range": 0,
     "role": 1
   },
@@ -37686,7 +37695,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 4
+    "difficulty": 3
   },
   "desc": "권총 연사와 침묵으로 적을 제압하는 캐릭터",
   "tooltipSkills": [
@@ -37714,7 +37723,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "id": "attack.airi.lmb",
       "damageRatio": 1.5,
       "cost": 150,
-      "cd": 240,
+      "cd": 360,
       "range": 850,
       "modules": [
         {
@@ -40907,6 +40916,8 @@ const CharacterRecordService=Object.freeze({
 const MatchResultSubmissionService=Object.freeze({
   queues:new Map(),
   settlements:new Map(),
+  serviceCooldowns:new Map(),
+  maxAttempts:9,
   sleep(ms){
     return new Promise(resolve=>setTimeout(resolve,ms));
   },
@@ -40993,6 +41004,11 @@ const MatchResultSubmissionService=Object.freeze({
       const error=new Error(data?.message||data?.error||`경기 결과 서버 요청 실패 (${response.status})`);
       error.code=data?.error||'';
       error.status=response.status;
+      const retryAfter=response.headers?.get?.('Retry-After');
+      if(retryAfter){
+        const seconds=Number(retryAfter);
+        error.retryAfterMs=Math.max(0,Number.isFinite(seconds)?seconds*1000:Date.parse(retryAfter)-Date.now())||0;
+      }
       throw error;
     }
     return data;
@@ -41008,7 +41024,8 @@ const MatchResultSubmissionService=Object.freeze({
     if(existing)return existing;
     const job=(async()=>{
       let refreshToken=false;
-      for(let attempt=0;;attempt+=1){
+      let finalError;
+      for(let attempt=0;attempt<this.maxAttempts;attempt+=1){
         if(String(AccountState.current?.accountId||'')!==accountId||
            String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')!==uid){
           const error=new Error('정산 중 로그인 계정이 변경되었습니다.');
@@ -41016,13 +41033,37 @@ const MatchResultSubmissionService=Object.freeze({
           throw error;
         }
         try{
-          // Serialize HTTP attempts, not an entire settlement's indefinite retry loop.
+          // Serialize requests and share a backoff across rounds for this account.
           // An unconfirmed earlier round must not prevent later participants/results
           // from ever reaching the server.
           const previous=this.queues.get(accountId)||Promise.resolve();
-          const attemptJob=previous.catch(()=>{}).then(()=>
-            this.request('/match/submit',{submission:snapshot},{forceRefresh:refreshToken})
-          );
+          const attemptJob=previous.catch(()=>{}).then(async()=>{
+            let cooldown=this.serviceCooldowns.get(accountId);
+            while(cooldown&&cooldown.until>Date.now()){
+              await this.sleep(cooldown.until-Date.now());
+              cooldown=this.serviceCooldowns.get(accountId);
+            }
+            if(String(AccountState.current?.accountId||'')!==accountId||
+               String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')!==uid){
+              const error=new Error('정산 중 로그인 계정이 변경되었습니다.');
+              error.code='account-changed';
+              throw error;
+            }
+            try{
+              const result=await this.request('/match/submit',{submission:snapshot},{forceRefresh:refreshToken});
+              this.serviceCooldowns.delete(accountId);
+              return result;
+            }catch(error){
+              const status=Number(error.status)||0;
+              if(!status||status>=500||status===429){
+                const failures=(cooldown?.failures||0)+1;
+                this.serviceCooldowns.set(accountId,{failures,until:Date.now()+Math.max(
+                  Math.min(30000,1000*2**Math.min(5,failures-1)),Number(error.retryAfterMs)||0
+                )});
+              }
+              throw error;
+            }
+          });
           this.queues.set(accountId,attemptJob);
           let latest;
           try{latest=await attemptJob;}finally{
@@ -41045,16 +41086,21 @@ const MatchResultSubmissionService=Object.freeze({
             roundToken:snapshot.roundToken,status,code:String(error?.code||''),
             message:String(error?.message||'')
           });
-          if(error?.code==='result-conflict')throw error;
+          if(['result-conflict','account-changed'].includes(error?.code))throw error;
+          finalError=error;
           if(status===401&&!refreshToken){
             refreshToken=true;
           }else if(status>=400&&status<500&&![408,425,429].includes(status)){
             throw error;
           }
-          // 통신 실패/서버 지연은 정산 거절이 아니다. 같은 ID로 계속 재시도한다.
+          // A retry always uses the original settlement ID.
         }
-        await this.sleep(attempt<8?500:Math.min(30000,1000*Math.pow(2,Math.min(5,attempt-8))));
+        if(attempt+1<this.maxAttempts)await this.sleep(Math.min(30000,500*2**Math.min(6,attempt)));
       }
+      const error=new Error('레코드 서버에서 경기 결과를 확인하지 못했습니다.');
+      error.code='settlement-unconfirmed';
+      error.cause=finalError;
+      throw error;
     })();
     this.settlements.set(settlementKey,job);
     try{return await job;}finally{
@@ -42108,7 +42154,7 @@ const CharacterRecordProgressionService={
           this.showRecordCorrection(
             provisional.after,
             restored,
-            '레코드 정산 오류 · 점수 회수'
+            error?.code==='settlement-unconfirmed'?'레코드 서버 확인 실패 · 임시 점수 취소':'레코드 정산 오류 · 점수 회수'
           );
         }
       });
@@ -45391,6 +45437,11 @@ const CombatModifierService=Object.freeze({
 const EMPTY_RUNTIME_ITEMS=Object.freeze([]);
 
 const BuffService=Object.freeze({
+  stealthData(entity,type,data,now){
+    if(type!=='stealth')return data;
+    const carry=StealthPresentationService.fadeRatio(entity,now);
+    return {...data,fadeCarry:Math.max(Number(data?.fadeCarry)||0,carry)};
+  },
   add(entity,type,value,duration,sourceId,data={}){
     if(!entity||!COMBAT_BUFF_DEFS[type])return false;
 
@@ -45400,6 +45451,7 @@ const BuffService=Object.freeze({
       ?Infinity
       :now+Math.max(0,Number(duration)||0);
 
+    data=this.stealthData(entity,type,data,now);
     list.push({
       value:Number(value)||0,
       sourceId,
@@ -45422,6 +45474,7 @@ const BuffService=Object.freeze({
       :now+Math.max(0,Number(duration)||0);
     const existing=list.find(item=>item.sourceId===sourceId);
 
+    data=this.stealthData(entity,type,data,now);
     if(existing){
       existing.value=Number(value)||0;
       existing.data={...(data||{})};
@@ -45460,6 +45513,7 @@ const BuffService=Object.freeze({
         ...(data||{})
       };
     }else{
+      data=this.stealthData(entity,type,data,now);
       const tickInterval=Math.max(
         1,
         Number(data?.tickInterval)||250
@@ -49659,6 +49713,9 @@ const TriggerConditionService=Object.freeze({
       return !!source&&source?.[condition.property]===condition.value;
     }
     if(condition.type==='counter.ready'){
+      if(context.network===true&&context.confirmedCounterKind){
+        return !condition.kind||condition.kind===context.confirmedCounterKind;
+      }
       return CounterStockService.ready(source,now)&&
         (!condition.kind||CounterStockService.peekKind(source,now)===condition.kind);
     }
@@ -53572,6 +53629,11 @@ const ChannelAttackService=Object.freeze({
         entity,
         String(snapshot?.stateKey||'')
       );
+      const key=String(snapshot?.stateKey||'');
+      for(const field of entity.actionState.values()){
+        if(field.kind!==InstalledAreaFieldService.KIND||field.module?.followChannelKey!==key)continue;
+        InstalledAreaFieldService.updateChannelPoint(field,snapshot);
+      }
       if(!state)continue;
 
       const angle=Number(snapshot.angle);
@@ -53742,6 +53804,21 @@ const ChannelAttackService=Object.freeze({
     }
 
     entity.actionState.set(stateKey,state);
+
+    if(module.buffDuringChannel===true&&state.stopField&&EntitySimulationAuthorityService.isLocal(entity)){
+      const {presentation,...fieldSpec}=state.stopField;
+      const field=InstalledAreaFieldService.activatePoint(entity,{
+        ...fieldSpec,
+        stateKey:`${state.stopField.stateKey}:channel`,
+        followChannelKey:stateKey,
+        duration:Number.isFinite(state.expiresAt)?state.expiresAt-now+250:'infinite',
+        angle:state.angle
+      },{x:state.originX,y:state.originY},{now});
+      if(field){
+        state.activeField=field;
+        InstalledAreaFieldService.updateState(entity,field,now);
+      }
+    }
 
     if(state.presentation){
       const duration=Number.isFinite(state.expiresAt)
@@ -54038,12 +54115,17 @@ const ChannelAttackService=Object.freeze({
           ?{...state.stopField.presentation,angle:state.angle}
           :state.stopField.presentation
       };
-      InstalledAreaFieldService.activatePoint(
+      const field=InstalledAreaFieldService.activatePoint(
         entity,
         fieldModule,
         {x:state.originX,y:state.originY},
         {now}
       );
+      if(field&&state.activeField)InstalledAreaFieldService.updateState(entity,field,now);
+    }
+
+    if(state.activeField&&entity.actionState.get(state.activeField.storageKey)===state.activeField){
+      InstalledAreaFieldService.clearState(entity,state.activeField);
     }
 
     entity.actionState.delete(
@@ -60533,6 +60615,14 @@ const InstalledAreaFieldService=Object.freeze({
     return changed;
   },
 
+  updateChannelPoint(state,channel){
+    if(!state?.module?.followChannelKey||!channel)return;
+    const x=Number(channel.originX),y=Number(channel.originY),angle=Number(channel.angle);
+    if(Number.isFinite(x))state.pointX=x;
+    if(Number.isFinite(y))state.pointY=y;
+    if(Number.isFinite(angle)&&angle!==state.module.angle)state.module={...state.module,angle};
+  },
+
   updateState(
     source,
     state,
@@ -60575,6 +60665,9 @@ const InstalledAreaFieldService=Object.freeze({
       return true;
     }
 
+    if(state.module?.followChannelKey){
+      this.updateChannelPoint(state,ChannelAttackService.state(source,state.module.followChannelKey));
+    }
     this.refreshEndpoints(source,state);
     this.enforceContainment(source,state,now);
 
@@ -64985,7 +65078,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-feature-state',
 ]);// One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:1, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
+  protocol:3, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -72773,13 +72866,17 @@ charRow.appendChild(card);
   },
   sendProjectileImpactConfirmed(
     projectile,
-    reason='target'
+    reason='target',
+    {terminalCommit=false}={}
   ){
     if(
       !this.active||
       this.roundResolving||
       !projectile
     )return false;
+
+    if(projectile.behavior?.impact?.authoritativeTerminal===true&&
+       EntitySimulationAuthorityService.isLocal(projectile.source)&&!terminalCommit)return false;
 
     if(reason==='target'&&projectile.behavior?.impact?.requireSuccessfulHit===true&&
       projectile.hadHit!==true)return false;
@@ -72792,6 +72889,8 @@ charRow.appendChild(card);
 
     RoomService.sendGameplay({
       type:'duel-projectile-impact-confirmed',
+      terminalCommit,
+      terminalTravel:Math.max(0,Number(projectile.travel)||0),
       roundToken:this.roundToken,
       sentAt:Date.now(),
       projectileOwnerPid:String(ownerPid),
@@ -72844,6 +72943,7 @@ charRow.appendChild(card);
 
     RoomService.sendGameplay({
       type:'duel-projectile-guard-resolved',
+      terminalTravel:blockMetadata.terminalTravel,
       attackId:String(blockMetadata.attackId||''),executionSequence:Number(blockMetadata.executionSequence)||0,defenderPid:String(blockMetadata.defenderPid||''),
       roundToken:this.roundToken,
       sentAt:Date.now(),
@@ -72921,6 +73021,7 @@ charRow.appendChild(card);
         result?.skipAttackWindup===true,
       resolvedAttackId:String(result?.attackId||''),
       targetEntityId:String(result?.targetEntityId||''),
+      confirmedCounterKind:String(result?.confirmedCounterKind||''),
       cookingMealCount:Math.max(0,Number(result?.cookingMealCount)||0),
       executionSequence:
         Number.isFinite(Number(result?.executionSequence))
@@ -73321,6 +73422,13 @@ charRow.appendChild(card);
           :null;
 
       if(!ownerPid||!point)return false;
+      const impactOwner=OnlineParticipantEntityService.entity(ownerPid);
+      if(!impactOwner)return false;
+      const terminalAttack=AbilityService.attackById(impactOwner.character,String(payload.attackId||''));
+      const terminal=terminalAttack&&ProjectileModuleService.config(terminalAttack)?.impact?.authoritativeTerminal===true;
+      const terminalCommit=payload.terminalCommit===true;
+      if(terminal&&(!projectileKey||
+         (terminalCommit?pid!==ownerPid:!EntitySimulationAuthorityService.isLocal(impactOwner))))return false;
 
       const dedupeKey=
         `${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
@@ -73328,7 +73436,7 @@ charRow.appendChild(card);
           Math.floor(
             Number(payload.executionSequence)||0
           )
-        )}:${reason}`;
+        )}:${reason}`+(terminal?(terminalCommit?":commit":":report:"+pid):"");
 
       this._confirmedProjectileImpacts=
         this._confirmedProjectileImpacts||
@@ -73406,7 +73514,8 @@ charRow.appendChild(card);
         if(reason==='target')projectile.hadHit=true;
         ProjectileImpactService.resolve(
           projectile,
-          reason
+          reason,
+          {committed:terminalCommit}
         );
 
         const confirmedArrival=
@@ -73493,6 +73602,7 @@ charRow.appendChild(card);
       const carrier={
         impactFuseRemaining:typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining)?Math.max(0,payload.fuseRemaining):undefined,
         hadHit:reason==='target',
+        travel:Number.isFinite(payload.terminalTravel)?payload.terminalTravel:undefined,
         source:owner,
         attack,
         x:point.x,
@@ -73513,7 +73623,8 @@ charRow.appendChild(card);
 
       ProjectileImpactService.resolve(
         carrier,
-        reason
+        reason,
+        {committed:terminalCommit}
       );
       const delivery=AttackModuleService.module(attack,'delivery.projectile');
       if(reason==='target'&&delivery?.arrival?.linger?.atTarget===true){
@@ -73544,6 +73655,7 @@ charRow.appendChild(card);
       if(owner.character?.reactiveEquipment)ReactiveEquipmentService.blocked(owner,String(payload.defenderPid||''),Number(payload.executionSequence)>0?`${owner.id}:${payload.attackId}:execution:${payload.executionSequence}`:`${owner.id}:${payload.attackId}:projectile:${payload.projectileKey}`);
 
       if(payload.outcome==='remove'){
+        ProjectileImpactService.cancelTerminal(owner,payload.projectileKey,payload.terminalTravel);
         ProjectileImpactService.correctGuardPath(owner,payload.projectileKey,payload.impactPoint);
       }
 
@@ -74566,6 +74678,7 @@ charRow.appendChild(card);
               payload.skipAttackWindup===true,
             resolvedAttackId:String(payload.resolvedAttackId||''),
             targetEntityId:String(payload.targetEntityId||''),
+            confirmedCounterKind:payload.slot==='counter'?String(payload.confirmedCounterKind||''):'',
             cookingMealCount:Math.max(0,Number(payload.cookingMealCount)||0),
             executionSequence:
               Number.isFinite(Number(payload.executionSequence))
@@ -89741,10 +89854,7 @@ const CounterModuleService=Object.freeze({
       module.cc;
     const resolvedCc=ProgressScaledAttackService.counterCc(resolvedAttack,baseCc);
     const counterKind=
-      CounterStockService.peekKind(
-        source,
-        now
-      );
+      (context.network===true&&context.confirmedCounterKind)||CounterStockService.peekKind(source,now);
     const alternate=
       module.alternateWhen||null;
     const alternateKindMatched=
@@ -107614,6 +107724,9 @@ const AbilityService=Object.freeze({
           ''
         );
       context.result.targetEntityId=String(runtime.targetEntityId||'');
+      if(runtime.executed&&source.counterWindup?.abilityId===ability.id){
+        context.result.confirmedCounterKind=source.counterWindup.counterKind;
+      }
       context.result.cookingMealCount=Math.max(0,Number(runtime.cookingMealCount)||0);
       context.result.executionSequence=
         Number.isFinite(Number(runtime.executionSequence))
@@ -109254,6 +109367,12 @@ const CharacterDescriptionService=Object.freeze({
     let output='',end=0;
     for(const m of String(text??'').matchAll(pattern)){
       output+=this.escape(text.slice(end,m.index)+m[1]);
+      const isFlameAttackName=m[2]==='화염'&&/^\s+(?:마법|검기)/u.test(text.slice(m.index+m[0].length));
+      if(isFlameAttackName){
+        output+=this.escape(m[2]);
+        end=m.index+m[0].length;
+        continue;
+      }
       const rgb=this.effectColor(statuses[m[2]]);
       output+=rgb
         ?`<span style="color:rgb(${rgb})">${this.escape(m[2])}</span>`
@@ -109263,6 +109382,7 @@ const CharacterDescriptionService=Object.freeze({
     return output+this.escape(String(text??'').slice(end));
   },
   attackWindupMs(character,skill,attack){
+    if(skill.showWindup===false)return 0;
     if(!attack||/^(ALWAYS|MODULE|L-Shift)\b| (BIND|DISCHARGE|FREEZE|REVERB)\b/.test(skill.key))return 0;
     const ability=this.abilityForSkill(character,skill);
     const costAttack=character.attacks?.[skill.costAttack];
@@ -110108,6 +110228,7 @@ const ProjectileModuleService=Object.freeze({
       trajectory:trajectory||null,
       impact:impact
         ?{
+          authoritativeTerminal:impact.authoritativeTerminal===true,
           requireSuccessfulHit:impact.requireSuccessfulHit===true,
           resolveOnGuard:impact.resolveOnGuard===true,
           reasons:Array.isArray(impact.reasons)
@@ -113633,6 +113754,9 @@ const AttackGuardService=Object.freeze({
       );
     }
 
+    if(projectile.behavior?.impact?.authoritativeTerminal===true){
+      ProjectileImpactService.cancelTerminal(projectile.source,projectile.networkKey,projectile.travel);
+    }
     this.broadcastProjectileResolution(
       projectile,
       'remove',guard
@@ -113668,7 +113792,7 @@ const AttackGuardService=Object.freeze({
         x:Number(projectile?.x)||0,
         y:Number(projectile?.y)||0
       },
-      {attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
+      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
     );
   },
   resolveProjectile(projectile,index,guard,now){
@@ -113779,6 +113903,46 @@ const AttackGuardService=Object.freeze({
 
 
 const ProjectileImpactService=Object.freeze({
+  terminalRecord(source,key){
+    const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
+    if(!records.has(key)){
+      records.set(key,{state:'open',candidate:null});
+      if(records.size>4096)records.delete(records.keys().next().value);
+    }
+    return records.get(key);
+  },
+  cancelTerminal(source,key,travel){
+    if(!source||!key)return;
+    const record=this.terminalRecord(source,key);
+    if(record.state==='committed')return;
+    const distance=Number.isFinite(travel)?Math.max(0,travel):0;
+    record.guardDistance=Math.min(record.guardDistance??Infinity,distance);
+  },
+  queueTerminal(projectile,reason){
+    const source=projectile.source,key=projectile.networkKey;
+    const record=this.terminalRecord(source,key);
+    if(record.state!=='open')return false;
+    const distance=Number.isFinite(projectile.travel)?Math.max(0,projectile.travel):
+      Math.hypot(projectile.x-(projectile.origin?.x??source.x),projectile.y-(projectile.origin?.y??source.y));
+    if(!record.candidate||distance<record.candidate.distance)record.candidate={shot:{...projectile},reason,distance};
+    if(record.scheduled)return true;
+    record.scheduled=true;
+    const round=OnlineDuelService.roundToken;
+    SimulationScheduleService.scheduleContinuation({source,at:performance.now()+250,continue:()=>{
+      if(record.state!=='open'||!record.candidate||!OnlineDuelService.active||
+         OnlineDuelService.roundResolving||OnlineDuelService.roundToken!==round)return;
+      const {shot,reason:why}=record.candidate;
+      record.candidate=null;
+      if((record.guardDistance??Infinity)<=
+         (Number.isFinite(shot.travel)?shot.travel:Math.hypot(shot.x-source.x,shot.y-source.y))){
+        record.state='blocked';
+        return;
+      }
+      shot.impactResolved=false;
+      if(this.resolve(shot,why,{committed:true}))OnlineDuelService.sendProjectileImpactConfirmed(shot,why,{terminalCommit:true});
+    }});
+    return true;
+  },
   boundaryFieldReason(projectile){
     const impact=projectile?.behavior?.impact,field=impact?.field;
     if(!field||field.anchorMode==='projectile-path')return '';
@@ -113855,13 +114019,24 @@ const ProjectileImpactService=Object.freeze({
     if(projectile?.behavior?.impact?.field?.liveProjectilePath!==true)return;
     this.resolve(projectile,'path-progress');
   },
-  resolve(projectile,reason='impact'){
+  resolve(projectile,reason='impact',{committed=false}={}){
     const impact=projectile?.behavior?.impact;
     if(!impact)return false;
     if(!this.allowsReason(impact,reason))return false;
     if(reason==='target'&&impact.requireSuccessfulHit===true&&projectile.hadHit!==true)return false;
 
     const source=projectile.source;
+    if(impact.authoritativeTerminal===true&&source&&projectile.networkKey&&
+       Training.sessionMode==='online'&&OnlineDuelService.active){
+      if(!committed){
+        if(!EntitySimulationAuthorityService.isLocal(source))return false;
+        return this.queueTerminal(projectile,reason);
+      }
+      const record=this.terminalRecord(source,projectile.networkKey);
+      if(record.state==='committed'||(record.state==='blocked'&&EntitySimulationAuthorityService.isLocal(source)))return false;
+      record.state='committed';
+      record.candidate=null;
+    }
     const pathProgress=reason==='path-progress'&&impact.field?.liveProjectilePath===true;
     const guardPathCorrection=
       projectile.impactResolved===true&&
@@ -116974,7 +117149,7 @@ const ProjectileService={
           */
           if(
             Training.sessionMode==='online'&&
-            relation==='enemy'&&
+            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
             !NetworkHitAuthorityService
               .targetAuthoritative(target)
           ){
@@ -117002,7 +117177,7 @@ const ProjectileService={
 
           if(
             Training.sessionMode==='online'&&
-            relation==='enemy'&&
+            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
             NetworkHitAuthorityService
               .targetAuthoritative(target)
           ){
@@ -128444,10 +128619,15 @@ const StealthPresentationService=Object.freeze({
     return !!this.entry(entity,now);
   },
   fadeRatio(entity,now=performance.now()){
-    const entry=this.entry(entity,now);
-    if(!entry)return 0;
-    const duration=Math.max(1,Number(entry.item?.data?.fadeDuration)||500);
-    return Math.max(0,Math.min(1,(now-(Number(entry.item?.start)||now))/duration));
+    // A fresh smoke buff must not restart the fade of an already hidden target.
+    let fade=0;
+    const live=BuffService.live?.(entity,'stealth',now)??[this.entry(entity,now)?.item].filter(Boolean);
+    for(const item of live){
+      const duration=Math.max(1,Number(item.data?.fadeDuration)||500);
+      const start=Number.isFinite(item.start)?item.start:now;
+      fade=Math.max(fade,Math.min(1,Math.max(0,Number(item.data?.fadeCarry)||0)+(now-start)/duration));
+    }
+    return fade;
   },
   revealRadius(entity,now=performance.now()){
     const entry=this.entry(entity,now);
@@ -128474,8 +128654,8 @@ const StealthPresentationService=Object.freeze({
   temporarilyRevealed(entity,now=performance.now()){
     return this.active(entity,now)&&this.revealRemaining(entity,now)>0;
   },
-  reveal(entity,duration=600,now=performance.now(),{broadcast=true}={}){
-    if(!entity||!this.active(entity,now))return false;
+  reveal(entity,duration=600,now=performance.now(),{broadcast=true,allowPending=false}={}){
+    if(!entity||(!allowPending&&!this.active(entity,now)))return false;
     const revealDuration=Math.max(0,Number(duration)||0);
     if(revealDuration<=0)return false;
     const nextEnd=now+revealDuration;
@@ -128503,7 +128683,7 @@ const StealthPresentationService=Object.freeze({
     return Math.max(0,Math.sin(Math.PI*progress))*.6;
   },
   exposeState(entity,duration,now=performance.now(),options={}){
-    if(!entity||!this.active(entity,now))return false;
+    if(!entity||(!options.allowPending&&!this.active(entity,now)))return false;
     const revealDuration=Math.max(0,Number(duration)||0);
     if(revealDuration<=0)return false;
     this.revealStartedAt.set(entity,now);
@@ -128516,13 +128696,13 @@ const StealthPresentationService=Object.freeze({
     if(
       typeof Training==='undefined'||
       Training.spectating!==true||
-      !viewer||viewer.alive!==false||
+      !(viewer?.alive===false||(!viewer&&Training.onlineConfig?.spectatorOnly===true))||
       !target?.alive||
       target.kind!=='player'||
       viewer===target||
       !this.active(target,now)
     )return false;
-    return RelationService.relation(viewer,target)!=='ally'&&
+    return (!viewer||RelationService.relation(viewer,target)!=='ally')&&
       this.fadeRatio(target,now)>=1&&!this.exposedByAnyEnemy(target,now);
   },
   state(viewer,target,now=performance.now()){
@@ -128530,8 +128710,8 @@ const StealthPresentationService=Object.freeze({
     if(this.hiddenFromDeadSpectator(viewer,target,now)){
       return {active:true,alpha:0,hostile:true,detected:false,revealed:false,hideWorldUi:true,hiddenFromSpectator:true};
     }
-    if(Training.spectating===true&&viewer?.alive===false&&
-      viewer!==target&&RelationService.relation(viewer,target)!=='ally'){
+    if(Training.spectating===true&&(viewer?.alive===false||(!viewer&&Training.onlineConfig?.spectatorOnly===true))&&
+      viewer!==target&&(!viewer||RelationService.relation(viewer,target)!=='ally')){
       const detected=this.detectedByAnyEnemy(target,now);
       const revealed=this.temporarilyRevealed(target,now);
       return {active:true,alpha:detected?1:Math.max(1-this.fadeRatio(target,now),revealed?this.revealAlpha(target,now):0),
@@ -130488,10 +130668,10 @@ const CookingService=Object.freeze({
     const count=explicitCount>0?explicitCount:Math.max(0,Number(state?.thrownMealCount)||0);
     if(count<=0)return false;
     const config=this.config(entity)||{};
-    const healthRatio=Math.max(0,Number(config.mealHealthRatioPerIngredient)||0)*count;
-    const staminaRatio=Math.max(0,Number(config.mealStaminaRatioPerIngredient)||0)*count;
-    if(healthRatio>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',maxResourceRatio:healthRatio,applyHealingModifier:false}});
-    if(staminaRatio>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'stamina',recipient:'target',maxResourceRatio:staminaRatio}});
+    const healthAmount=Math.max(0,Number(config.mealHealthAmountPerIngredient)||0)*count;
+    const staminaAmount=Math.max(0,Number(config.mealStaminaAmountPerIngredient)||0)*count;
+    if(healthAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',amount:healthAmount,applyHealingModifier:false}});
+    if(staminaAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'stamina',recipient:'target',amount:staminaAmount}});
     // The eater owns this follow-up, so allies also repel their own enemies and
     // the existing triggered-attack replication handles remote victims.
     const pushAttack=AbilityService.attackById(entity.character,String(config.mealPushAttackId||''));
@@ -132366,7 +132546,7 @@ const TrainingWorldDrawService=Object.freeze({
         now
       );
     
-      const nameColor=e.kind==='player'&&runtime.player&&RelationService.relation(runtime.player,e)==='enemy'&&DisplaySettings.state.worldNameMode!=='character'?'#ffabab':'#f4f7fb';
+      const nameColor=e.kind==='player'&&runtime.player&&RelationService.relation(runtime.player,e)==='enemy'?'#ff6262':'#f4f7fb';
       ctx.save();
       ctx.font='700 12px Pretendard';
       ctx.textAlign='center';
@@ -132380,15 +132560,7 @@ const TrainingWorldDrawService=Object.freeze({
 
       ctx.fillStyle=nameColor;
 
-      const split=label.indexOf(' • ');
-      if(nameColor==='#ffabab'&&DisplaySettings.state.worldNameMode==='both'&&split>=0){
-        const nickname=label.slice(0,split),rest=label.slice(split);
-        const left=e.x-ctx.measureText(label).width/2;
-        ctx.textAlign='left';
-        ctx.fillText(nickname,left,nameY);
-        ctx.fillStyle='#f4f7fb';
-        ctx.fillText(rest,left+ctx.measureText(nickname).width,nameY);
-      }else ctx.fillText(label,e.x,nameY);
+      ctx.fillText(label,e.x,nameY);
       ctx.restore();
 
       const sbw=48,sbh=4,sbx=e.x-sbw/2;
@@ -140641,7 +140813,7 @@ const OnlinePresentationSyncService={
         entity,
         Math.max(0,Number(data.duration)||0),
         performance.now(),
-        {broadcast:false}
+        {broadcast:false,allowPending:true}
       );
       return true;
     }

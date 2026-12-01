@@ -18,7 +18,7 @@
         name: "정전기장",
         attack: "rmb",
         detailAttack: "fieldTick",
-        text: "배터리를 던져 정전기장 생성", "effects": [{"values": [{"type": "damage", "text": "지속 피해 {detailDamage}/타"}, {"type": "zap", "text": "감전 {detailZapSeconds}초"}]}]
+        text: "배터리를 던져 정전기장 생성", "effects": [{"values": [{"type": "unique", "text": "정전기장 {v:attacks.rmb.modules.2.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "zap", "text": "감전 {detailZapSeconds}초"}]}]
       },
       {key: "L-Shift", name: "정전기 방출", attack: "counter", text: "전방 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]},
       {key: "L-Shift DISCHARGE", name: "", attack: "counter", showCost: false, text: "방전 부여", "condition": "감전된 적 적중", "effects":[{"values":[{"type":"discharge","text":"방전 {v:attacks.counter.modules.2.duration|seconds}초"}]}]}

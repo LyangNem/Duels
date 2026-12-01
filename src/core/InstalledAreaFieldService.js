@@ -2367,6 +2367,14 @@ const InstalledAreaFieldService=Object.freeze({
     return changed;
   },
 
+  updateChannelPoint(state,channel){
+    if(!state?.module?.followChannelKey||!channel)return;
+    const x=Number(channel.originX),y=Number(channel.originY),angle=Number(channel.angle);
+    if(Number.isFinite(x))state.pointX=x;
+    if(Number.isFinite(y))state.pointY=y;
+    if(Number.isFinite(angle)&&angle!==state.module.angle)state.module={...state.module,angle};
+  },
+
   updateState(
     source,
     state,
@@ -2409,6 +2417,9 @@ const InstalledAreaFieldService=Object.freeze({
       return true;
     }
 
+    if(state.module?.followChannelKey){
+      this.updateChannelPoint(state,ChannelAttackService.state(source,state.module.followChannelKey));
+    }
     this.refreshEndpoints(source,state);
     this.enforceContainment(source,state,now);
 

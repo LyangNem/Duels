@@ -24,7 +24,7 @@
       "key": "LMB HOLD",
       "name": "드릴 건틀렛",
       "attack": "lmb",
-      "text": "홀드 시간에 비례해 직선 공격의 피해, 사거리, 소모량 증가. 떼면 발동", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
+      "text": "홀드할수록 피해, 사거리 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "RMB",

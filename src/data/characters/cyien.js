@@ -53,9 +53,9 @@
         attack: "lmb",
         linkedAttack: "lmbSecond",
         secondaryAttack: "lmbBack",
-        text: "앞을 크게 한 번, 작게 한 번 벤 뒤 칼을 집어넣으며 후방 타격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}, {"type": "neutral", "text": "격 {progressAmount}/{linkedProgressAmount}/{secondaryProgressAmount} 충전"}]}]
+        text: "앞을 크게 한 번, 작게 한 번 벤 뒤 칼을 집어넣으며 후방 타격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}, {"type": "neutral", "text": "적중 시 격 {progressAmount}/{linkedProgressAmount}/{secondaryProgressAmount} 충전"}]}]
       },
-      {key: "RMB", name: "패리", attack: "rmb", text: "전방 공격을 패리", "effects": [{"values": [{"type": "neutral", "text": "격 {guardProgressAmount} 충전"}]}]},
+      {key: "RMB", name: "패리", attack: "rmb", text: "전방 공격 패리", "effects": [{"values": [{"type": "neutral", "text": "패리 성공 시 격 {guardProgressAmount} 충전"}]}]},
       {
         key: "RMB CHARGED",
         name: "절격",

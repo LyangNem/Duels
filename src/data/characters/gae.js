@@ -118,7 +118,7 @@
       "key": "RMB",
       "name": "방전",
       "attack": "rmb",
-      "text": "선딜 후 주변에 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "강한 넉백"}, {"type": "discharge", "text": "방전 1초"}]}]
+      "text": "선딜 후 주변에 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "discharge", "text": "방전 1초"}]}]
     },
     {
       "key": "L-Shift",
@@ -135,7 +135,7 @@
     {
       "key": "/",
       "name": "/knockback",
-      "text": "평타에 강한 넉백 추가"
+      "text": "평타에 넉백(강) 추가"
     },
     {
       "key": "/",

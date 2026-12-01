@@ -1558,7 +1558,7 @@ const ProjectileService={
           */
           if(
             Training.sessionMode==='online'&&
-            relation==='enemy'&&
+            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
             !NetworkHitAuthorityService
               .targetAuthoritative(target)
           ){
@@ -1586,7 +1586,7 @@ const ProjectileService={
 
           if(
             Training.sessionMode==='online'&&
-            relation==='enemy'&&
+            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
             NetworkHitAuthorityService
               .targetAuthoritative(target)
           ){

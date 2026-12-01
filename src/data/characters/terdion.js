@@ -34,21 +34,21 @@
       "name": "폭약 카트리지",
       "attack": "lmb",
       "linkedAttack": "lmbExplosion",
-      "text": "폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~중)"}]}]
+      "text": "폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~중)"}]}]
     },
     {
       "key": "RMB",
       "name": "발파 폭약",
       "attack": "rmb",
       "linkedAttack": "rmbExplosion",
-      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 닿은 벽 파괴", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~강)"}]}]
+      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 닿은 벽 파괴", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~강)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "폭약밭",
       "attack": "counter",
       "linkedAttack": "counterExplosion",
-      "text": "{v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"label": "폭발", "values": [{"type": "damage", "text": "피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutralize", "text": "무력화 넉백(약~중)"}]}]
+      "text": "{v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutralize", "text": "무력화 넉백(약~중)"}]}]
     }
   ],
   "attacks": {

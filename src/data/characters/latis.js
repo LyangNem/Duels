@@ -7,7 +7,7 @@
   "classification": {
     "style": 3,
     "range": 0,
-    "role": 1
+    "role": 5
   },
   "stats": {
     "maxHealth": 1200,
@@ -34,7 +34,7 @@
       "key": "RMB/RMB",
       "name": "월척",
       "attack": "rmbRecast",
-      "text": "찌에 맞은 적을 약하게 끌어당김", "condition": "미끼 적중 후 {v:attacks.rmb.modules.2.duration|seconds}초 이내 재입력", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "찌에 맞은 적을 끌어당김", "condition": "미끼 적중 후 {v:attacks.rmb.modules.2.duration|seconds}초 이내", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     },
     {
       "key": "L-Shift",

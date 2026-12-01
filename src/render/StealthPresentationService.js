@@ -10,10 +10,15 @@ const StealthPresentationService=Object.freeze({
     return !!this.entry(entity,now);
   },
   fadeRatio(entity,now=performance.now()){
-    const entry=this.entry(entity,now);
-    if(!entry)return 0;
-    const duration=Math.max(1,Number(entry.item?.data?.fadeDuration)||500);
-    return Math.max(0,Math.min(1,(now-(Number(entry.item?.start)||now))/duration));
+    // A fresh smoke buff must not restart the fade of an already hidden target.
+    let fade=0;
+    const live=BuffService.live?.(entity,'stealth',now)??[this.entry(entity,now)?.item].filter(Boolean);
+    for(const item of live){
+      const duration=Math.max(1,Number(item.data?.fadeDuration)||500);
+      const start=Number.isFinite(item.start)?item.start:now;
+      fade=Math.max(fade,Math.min(1,Math.max(0,Number(item.data?.fadeCarry)||0)+(now-start)/duration));
+    }
+    return fade;
   },
   revealRadius(entity,now=performance.now()){
     const entry=this.entry(entity,now);
@@ -40,8 +45,8 @@ const StealthPresentationService=Object.freeze({
   temporarilyRevealed(entity,now=performance.now()){
     return this.active(entity,now)&&this.revealRemaining(entity,now)>0;
   },
-  reveal(entity,duration=600,now=performance.now(),{broadcast=true}={}){
-    if(!entity||!this.active(entity,now))return false;
+  reveal(entity,duration=600,now=performance.now(),{broadcast=true,allowPending=false}={}){
+    if(!entity||(!allowPending&&!this.active(entity,now)))return false;
     const revealDuration=Math.max(0,Number(duration)||0);
     if(revealDuration<=0)return false;
     const nextEnd=now+revealDuration;
@@ -69,7 +74,7 @@ const StealthPresentationService=Object.freeze({
     return Math.max(0,Math.sin(Math.PI*progress))*.6;
   },
   exposeState(entity,duration,now=performance.now(),options={}){
-    if(!entity||!this.active(entity,now))return false;
+    if(!entity||(!options.allowPending&&!this.active(entity,now)))return false;
     const revealDuration=Math.max(0,Number(duration)||0);
     if(revealDuration<=0)return false;
     this.revealStartedAt.set(entity,now);
@@ -82,13 +87,13 @@ const StealthPresentationService=Object.freeze({
     if(
       typeof Training==='undefined'||
       Training.spectating!==true||
-      !viewer||viewer.alive!==false||
+      !(viewer?.alive===false||(!viewer&&Training.onlineConfig?.spectatorOnly===true))||
       !target?.alive||
       target.kind!=='player'||
       viewer===target||
       !this.active(target,now)
     )return false;
-    return RelationService.relation(viewer,target)!=='ally'&&
+    return (!viewer||RelationService.relation(viewer,target)!=='ally')&&
       this.fadeRatio(target,now)>=1&&!this.exposedByAnyEnemy(target,now);
   },
   state(viewer,target,now=performance.now()){
@@ -96,8 +101,8 @@ const StealthPresentationService=Object.freeze({
     if(this.hiddenFromDeadSpectator(viewer,target,now)){
       return {active:true,alpha:0,hostile:true,detected:false,revealed:false,hideWorldUi:true,hiddenFromSpectator:true};
     }
-    if(Training.spectating===true&&viewer?.alive===false&&
-      viewer!==target&&RelationService.relation(viewer,target)!=='ally'){
+    if(Training.spectating===true&&(viewer?.alive===false||(!viewer&&Training.onlineConfig?.spectatorOnly===true))&&
+      viewer!==target&&(!viewer||RelationService.relation(viewer,target)!=='ally')){
       const detected=this.detectedByAnyEnemy(target,now);
       const revealed=this.temporarilyRevealed(target,now);
       return {active:true,alpha:detected?1:Math.max(1-this.fadeRatio(target,now),revealed?this.revealAlpha(target,now):0),

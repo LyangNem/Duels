@@ -1,6 +1,11 @@
 
 
 const BuffService=Object.freeze({
+  stealthData(entity,type,data,now){
+    if(type!=='stealth')return data;
+    const carry=StealthPresentationService.fadeRatio(entity,now);
+    return {...data,fadeCarry:Math.max(Number(data?.fadeCarry)||0,carry)};
+  },
   add(entity,type,value,duration,sourceId,data={}){
     if(!entity||!COMBAT_BUFF_DEFS[type])return false;
 
@@ -10,6 +15,7 @@ const BuffService=Object.freeze({
       ?Infinity
       :now+Math.max(0,Number(duration)||0);
 
+    data=this.stealthData(entity,type,data,now);
     list.push({
       value:Number(value)||0,
       sourceId,
@@ -32,6 +38,7 @@ const BuffService=Object.freeze({
       :now+Math.max(0,Number(duration)||0);
     const existing=list.find(item=>item.sourceId===sourceId);
 
+    data=this.stealthData(entity,type,data,now);
     if(existing){
       existing.value=Number(value)||0;
       existing.data={...(data||{})};
@@ -70,6 +77,7 @@ const BuffService=Object.freeze({
         ...(data||{})
       };
     }else{
+      data=this.stealthData(entity,type,data,now);
       const tickInterval=Math.max(
         1,
         Number(data?.tickInterval)||250

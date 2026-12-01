@@ -53,7 +53,7 @@
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "체력이 낮을수록 공격 속도 증가, 스테미나 소모 감소"
+      "text": "잃은 체력에 비례해 공격 간격 최대 75% 감소, 스테미나 소모량 최대 40% 감소"
     },
     {
       "key": "LMB",
@@ -71,7 +71,7 @@
       "key": "L-Shift",
       "name": "그래핑",
       "attack": "counter",
-      "text": "적중한 적 끌어당김", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     }
   ],
   "attacks": {

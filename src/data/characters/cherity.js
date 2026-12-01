@@ -35,13 +35,13 @@
       "key": "RMB",
       "name": "연막 스프레이",
       "attack": "rmb",
-      "text": "연막 스프레이를 뿌리며 후퇴. 착탄 지점에 연막 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "neutral", "text": "연막 {fieldSeconds}초"}]}]
+      "text": "연막 스프레이를 뿌리며 후퇴. 착탄 지점에 연막 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "unique", "text": "연막 {fieldSeconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "연막",
       "attack": "counter",
-      "text": "연막 생성 후 은신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "연막 {fieldSeconds}초"}, {"type": "neutral", "text": "은신 {selfStealthSeconds}초"}, {"type": "neutral", "text": "이동속도 +{selfSpeedPercent}%"}]}]
+      "text": "연막 생성 후 은신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "연막 {fieldSeconds}초"}, {"type": "neutral", "text": "은신 {selfStealthSeconds}초"}, {"type": "neutral", "text": "이동속도 +{selfSpeedPercent}%"}]}]
     }
   ],
   "attacks": {
@@ -89,7 +89,7 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 52,
+          "speed": 62.4,
           "radius": 10
         },
         {
@@ -115,7 +115,7 @@
     "rmb": {
       "id": "attack.cherity.rmb",
       "damageRatio": 1,
-      "cost": 400,
+      "cost": 600,
       "cd": 400,
       "range": 340,
       "modules": [
@@ -480,7 +480,7 @@
               {
                 "stat": "stealth",
                 "value": 1,
-                "duration": 3000,
+                "duration": 4000,
                 "sourceId": "ability.cherity.counter:stealth"
               }
             ]

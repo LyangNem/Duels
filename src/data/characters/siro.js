@@ -45,7 +45,7 @@
       "name": "토끼뜀",
       "attack": "counter",
       "linkedAttack": "rainTick",
-      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/{v:attacks.counterArrow.modules.2.field.interval|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "지대"}]
+      "text": "후방 점프하며 출발 지점에 화살비 지대 생성", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}, {"type": "unique", "text": "화살비 지대 {v:attacks.counterArrow.modules.2.field.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "무력화 넉백(중)"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}], "label": "지대"}]
     }
   ],
   "attacks": {
@@ -279,6 +279,7 @@
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.siro.rmbExplosion"
           ],

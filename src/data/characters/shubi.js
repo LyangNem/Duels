@@ -13,7 +13,7 @@
     "speed": 4,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 1
+    "difficulty": 2
   },
   "desc": "샷건으로 근거리를 장악하는 캐릭터",
   "tooltipSkills": [

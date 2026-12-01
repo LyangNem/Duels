@@ -1,6 +1,46 @@
 
 
 const ProjectileImpactService=Object.freeze({
+  terminalRecord(source,key){
+    const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
+    if(!records.has(key)){
+      records.set(key,{state:'open',candidate:null});
+      if(records.size>4096)records.delete(records.keys().next().value);
+    }
+    return records.get(key);
+  },
+  cancelTerminal(source,key,travel){
+    if(!source||!key)return;
+    const record=this.terminalRecord(source,key);
+    if(record.state==='committed')return;
+    const distance=Number.isFinite(travel)?Math.max(0,travel):0;
+    record.guardDistance=Math.min(record.guardDistance??Infinity,distance);
+  },
+  queueTerminal(projectile,reason){
+    const source=projectile.source,key=projectile.networkKey;
+    const record=this.terminalRecord(source,key);
+    if(record.state!=='open')return false;
+    const distance=Number.isFinite(projectile.travel)?Math.max(0,projectile.travel):
+      Math.hypot(projectile.x-(projectile.origin?.x??source.x),projectile.y-(projectile.origin?.y??source.y));
+    if(!record.candidate||distance<record.candidate.distance)record.candidate={shot:{...projectile},reason,distance};
+    if(record.scheduled)return true;
+    record.scheduled=true;
+    const round=OnlineDuelService.roundToken;
+    SimulationScheduleService.scheduleContinuation({source,at:performance.now()+250,continue:()=>{
+      if(record.state!=='open'||!record.candidate||!OnlineDuelService.active||
+         OnlineDuelService.roundResolving||OnlineDuelService.roundToken!==round)return;
+      const {shot,reason:why}=record.candidate;
+      record.candidate=null;
+      if((record.guardDistance??Infinity)<=
+         (Number.isFinite(shot.travel)?shot.travel:Math.hypot(shot.x-source.x,shot.y-source.y))){
+        record.state='blocked';
+        return;
+      }
+      shot.impactResolved=false;
+      if(this.resolve(shot,why,{committed:true}))OnlineDuelService.sendProjectileImpactConfirmed(shot,why,{terminalCommit:true});
+    }});
+    return true;
+  },
   boundaryFieldReason(projectile){
     const impact=projectile?.behavior?.impact,field=impact?.field;
     if(!field||field.anchorMode==='projectile-path')return '';
@@ -77,13 +117,24 @@ const ProjectileImpactService=Object.freeze({
     if(projectile?.behavior?.impact?.field?.liveProjectilePath!==true)return;
     this.resolve(projectile,'path-progress');
   },
-  resolve(projectile,reason='impact'){
+  resolve(projectile,reason='impact',{committed=false}={}){
     const impact=projectile?.behavior?.impact;
     if(!impact)return false;
     if(!this.allowsReason(impact,reason))return false;
     if(reason==='target'&&impact.requireSuccessfulHit===true&&projectile.hadHit!==true)return false;
 
     const source=projectile.source;
+    if(impact.authoritativeTerminal===true&&source&&projectile.networkKey&&
+       Training.sessionMode==='online'&&OnlineDuelService.active){
+      if(!committed){
+        if(!EntitySimulationAuthorityService.isLocal(source))return false;
+        return this.queueTerminal(projectile,reason);
+      }
+      const record=this.terminalRecord(source,projectile.networkKey);
+      if(record.state==='committed'||(record.state==='blocked'&&EntitySimulationAuthorityService.isLocal(source)))return false;
+      record.state='committed';
+      record.candidate=null;
+    }
     const pathProgress=reason==='path-progress'&&impact.field?.liveProjectilePath===true;
     const guardPathCorrection=
       projectile.impactResolved===true&&

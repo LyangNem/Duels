@@ -352,6 +352,7 @@
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.elin.lmb-explosion",
             "attack.elin.lmb-heal"

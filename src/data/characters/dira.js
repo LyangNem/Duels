@@ -21,9 +21,9 @@
     "ingredientCapacity": 10.0,
     "fryingPanIngredientGain": 1.0,
     "counterIngredientGain": 1.0,
-    "ingredientHealRatio": 0.2,
-    "mealHealthRatioPerIngredient": 0.2,
-    "mealStaminaRatioPerIngredient": 0.4,
+    "ingredientHealAmount": 300,
+    "mealHealthAmountPerIngredient": 300,
+    "mealStaminaAmountPerIngredient": 800,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
@@ -163,7 +163,7 @@
       "key": "LMB",
       "name": "이거나 먹어!",
       "attack": "fryingPan",
-      "text": "프라이팬 투척. 식재료 보유 시 벽을 관통하는 식재료 추가 발사", "effects": [{"label": "프라이팬", "values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "식재료 {v:cooking.fryingPanIngredientGain}개 획득 (최대 {v:cooking.ingredientCapacity}개)"}]}, {"label": "식재료 적중", "values": [{"type": "unique", "text": "{v:cooking.ingredientConsumeCount}개 소모"}]}, {"label": "식재료 아군", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.ingredientHealRatio|percent}% 회복"}]}]
+      "text": "프라이팬 투척. 식재료 보유 시 벽을 관통하는 식재료 추가 발사", "effects": [{"label": "프라이팬", "values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "식재료 {v:cooking.fryingPanIngredientGain}개 획득 (최대 {v:cooking.ingredientCapacity}개)"}]}, {"label": "식재료 적중", "values": [{"type": "unique", "text": "{v:cooking.ingredientConsumeCount}개 소모"}]}, {"label": "식재료 아군", "values": [{"type": "heal", "text": "회복 {v:cooking.ingredientHealAmount}"}]}]
     },
     {
       "key": "RMB",
@@ -175,7 +175,7 @@
       "key": "RMB FOOD",
       "name": "최상급 요리",
       "attack": "meal",
-      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}% 회복"}, {"type": "stamina", "text": "최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복"}]}]
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
     },
     {
       "key": "L-Shift",
@@ -282,8 +282,8 @@
           "when": "on-hit",
           "resource": "health",
           "recipient": "target",
-          "maxResourceRatio": {
-            "$ref": "cooking.ingredientHealRatio"
+          "amount": {
+            "$ref": "cooking.ingredientHealAmount"
           },
           "applyHealingModifier": false,
           "targetRelations": [

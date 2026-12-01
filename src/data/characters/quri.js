@@ -464,7 +464,7 @@
       "name": "솔빙",
       "attack": "lmb",
       "showCost": false,
-      "text": "스킬 사용 중에도 자연 회복 유지"
+      "text": "솔빙 도중에도 자연 회복 유지"
     },
     {
       "key": "LMB FAR",

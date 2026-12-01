@@ -27,13 +27,13 @@
       "name": "대포 운반",
       "attack": "rmb",
       "showCost": false,
-      "text": "대포에 접근하면 들어 올림. 평타나 스킬로 내려놓기"
+      "text": "대포에 접근하면 들어 올림. 스킬로 내려놓기"
     },
     {
       "key": "LMB",
       "name": "미니 대포",
       "attack": "lmb",
-      "text": "대포 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백"}]}]
+      "text": "대포 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "RMB",
@@ -57,7 +57,7 @@
       "key": "L-Shift",
       "name": "과반동",
       "attack": "counter",
-      "text": "적을 관통하는 포탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "강한 자체 넉백"}]}]
+      "text": "적을 관통하는 포탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백(강)"}]}]
     }
   ],
   "summonSpecs": [
@@ -154,7 +154,7 @@
   "attacks": {
     "lmb": {
       "id": "attack.herjang.lmb",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 150,
       "cd": 480,
       "range": 900,
@@ -162,7 +162,7 @@
         {
           "type": "delivery.projectile",
           "speed": 24.0,
-          "radius": 10
+          "radius": 15
         },
         {
           "type": "movement.move",
@@ -198,7 +198,7 @@
     },
     "cannonAuto": {
       "id": "attack.herjang.cannon-auto",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 0,
       "cd": 0,
       "range": 900,
@@ -221,7 +221,7 @@
     },
     "cannonBurst": {
       "id": "attack.herjang.cannon-burst",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 0,
       "cd": 0,
       "range": 1100,
@@ -229,7 +229,7 @@
         {
           "type": "delivery.projectile",
           "speed": 25.92,
-          "radius": 11
+          "radius": 15
         },
         {
           "type": "delivery.delayed-projectile-volley",
@@ -314,14 +314,6 @@
         ],
         "modules": [
           {
-            "type": "summon.carry-drop",
-            "stateKey": "cannon",
-            "cooldown": 500,
-            "tags": [
-              "소환"
-            ]
-          },
-          {
             "type": "action.attack"
           }
         ]
@@ -363,7 +355,7 @@
             "activeCommand": {
               "target": "aim",
               "attackId": "attack.herjang.cannon-burst",
-              "cost": 400,
+              "cost": 300,
               "cooldown": 800,
               "maxDistance": 1100,
               "fixedDistance": false,

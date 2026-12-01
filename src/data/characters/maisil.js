@@ -13,7 +13,7 @@
     "speed": 4.25,
     "radius": 20,
     "baseDamage": 150,
-    "difficulty": 1
+    "difficulty": 3
   },
   "desc": "가위로 정확한 중앙 타격을 노리며 전투하는 캐릭터",
   "tooltipSkills": [
@@ -35,7 +35,7 @@
       "key": "RMB",
       "name": "가위 찌르기",
       "attack": "rmb",
-      "text": "가위로 찌르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "약하게 끌어당김"}]}]
+      "text": "가위로 찌르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     },
     {
       "key": "L-Shift",

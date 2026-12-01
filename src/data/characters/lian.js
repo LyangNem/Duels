@@ -71,7 +71,7 @@
       "key": "LMB",
       "name": "방패 스윙",
       "attack": "lmb",
-      "text": "방패 휘두르기. 방패에 닿는 투사체 방어", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "방패를 휘둘러 공격하며 전방 공격 방어", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",

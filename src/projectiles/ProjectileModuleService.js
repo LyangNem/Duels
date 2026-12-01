@@ -117,6 +117,7 @@ const ProjectileModuleService=Object.freeze({
       trajectory:trajectory||null,
       impact:impact
         ?{
+          authoritativeTerminal:impact.authoritativeTerminal===true,
           requireSuccessfulHit:impact.requireSuccessfulHit===true,
           resolveOnGuard:impact.resolveOnGuard===true,
           reasons:Array.isArray(impact.reasons)

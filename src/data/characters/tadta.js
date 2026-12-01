@@ -32,14 +32,14 @@
       "name": "",
       "attack": "lmb",
       "showCost": false,
-      "text": "덩굴 지대의 적을 묶음", "condition": "지대 위의 적 적중", "effects": [{"values": [{"type": "bind", "text": "속박 {bindSeconds}초"}]}]
+      "text": "감속된 적을 묶음", "condition": "감속된 적 적중", "effects": [{"values": [{"type": "bind", "text": "속박 {bindSeconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "덩굴 지대",
       "attack": "rmb",
       "detailAttack": "vineTick",
-      "text": "지정 위치에 덩굴 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "지대에 머무는 동안 감속"}]}]
+      "text": "지정 위치에 덩굴 지대 생성", "effects": [{"values": [{"type": "unique", "text": "덩굴 지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "지대에 머무는 동안 감속"}]}]
     },
     {
       "key": "L-Shift",

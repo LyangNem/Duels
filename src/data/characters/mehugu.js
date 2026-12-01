@@ -43,7 +43,7 @@
         key: "RMB/RMB",
         name: "로프 덫",
         attack: "rmb",
-        "text": "두 벽을 연결해 로프 덫 생성", "condition": "벽에 고정한 로프 보유", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
+        "text": "두 벽을 연결해 로프 덫 생성", "condition": "로프가 벽에 고정됐을 때", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bind", "text": "속박 {bindSeconds}초"}]}]
       },
       {key: "L-Shift", name: "로프 난무", attack: "counter", "text": "부채꼴로 로프 {repeatCount}회 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "bind", "text": "속박 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]}
     ],

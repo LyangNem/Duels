@@ -64,7 +64,7 @@
       "key": "L-Shift",
       "name": "단독 사냥",
       "attack": "counter",
-      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "마지막 타격 무력화 넉백(강)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자체 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
+      "text": "빠르게 돌진. 적중하면 멈춰 5회 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}, {"label":"돌진 종료 후","values":[{"type":"stun","text":"자체 기절 {v:abilities.counter.trigger.modules.0.onFinishModules.0.duration|seconds}초"}]}],
       "linkedAttack": "huntSector"
     }
   ],
@@ -600,8 +600,8 @@
           "type": "movement.neutralize-knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
-          "speed": 20,
+          "distance": 84,
+          "speed": 10,
           "oncePerExecution": true
         },
         {

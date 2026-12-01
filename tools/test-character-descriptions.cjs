@@ -43,7 +43,12 @@ for(const id of Object.keys(result)){
 assert.match(row('sherbet','LMB'),/0\.3초의 선딜레이 후 냉기 공격\. 선딜레이 도중 다시 클릭하면 즉시 공격/);
 assert.match(row('gereta','RMB HOLD'),/0\.35초의 선딜레이 후/);
 assert.match(row('intu','LMB SNIPER'),/0\.3초의 선딜레이 후/);
-assert.match(row('runef','RMB/LMB'),/0\.3초의 선딜레이 후/);
+assert.match(row('runef','RMB'),/0\.3초의 선딜레이 후/);
+assert.doesNotMatch(row('runef','RMB/LMB'),/선딜레이 후/);
+assert.doesNotMatch(row('runef','RMB/RMB'),/선딜레이 후/);
+assert.match(row("runef","RMB/LMB").replace(/<[^>]*>/g,""),/화염 마법 선딜레이 중 좌클릭/);
+assert.match(row("runef","RMB/RMB").replace(/<[^>]*>/g,""),/화염 마법 선딜레이 중 우클릭/);
+assert.match(row('runef','RMB/RMB'),/0\.35초 간격/);
 assert.match(row('tinya','LMB'),/0\.375초의 선딜레이 후/);
 assert.doesNotMatch(row('tinya','RMB DRAG'),/선딜/);
 console.log('PASS counter windup omitted, timed attacks show configured seconds');

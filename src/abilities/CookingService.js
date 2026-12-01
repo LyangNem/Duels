@@ -105,10 +105,10 @@ const CookingService=Object.freeze({
     const count=explicitCount>0?explicitCount:Math.max(0,Number(state?.thrownMealCount)||0);
     if(count<=0)return false;
     const config=this.config(entity)||{};
-    const healthRatio=Math.max(0,Number(config.mealHealthRatioPerIngredient)||0)*count;
-    const staminaRatio=Math.max(0,Number(config.mealStaminaRatioPerIngredient)||0)*count;
-    if(healthRatio>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',maxResourceRatio:healthRatio,applyHealingModifier:false}});
-    if(staminaRatio>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'stamina',recipient:'target',maxResourceRatio:staminaRatio}});
+    const healthAmount=Math.max(0,Number(config.mealHealthAmountPerIngredient)||0)*count;
+    const staminaAmount=Math.max(0,Number(config.mealStaminaAmountPerIngredient)||0)*count;
+    if(healthAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',amount:healthAmount,applyHealingModifier:false}});
+    if(staminaAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'stamina',recipient:'target',amount:staminaAmount}});
     // The eater owns this follow-up, so allies also repel their own enemies and
     // the existing triggered-attack replication handles remote victims.
     const pushAttack=AbilityService.attackById(entity.character,String(config.mealPushAttackId||''));

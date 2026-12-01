@@ -70,13 +70,13 @@
       "name": "정밀 공격",
       "attack": "lmb",
       "showCost": false,
-      "text": "평타는 클릭마다 한 번 발사"
+      "text": "평타 홀드로 연사 불가"
     },
     {
       "key": "LMB",
       "name": "달 전륜",
       "attack": "lmb",
-      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자와 스테미나 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
+      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자 게이지 충전 및 스테미나 회복", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -95,7 +95,7 @@
       "key": "L-Shift",
       "name": "슬라이딩",
       "attack": "counter",
-      "text": "빠르게 슬라이딩하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "달 그림자 {progressPercent}% 충전"}]}]
+      "text": "빠르게 슬라이딩하며 경로 공격. 달 그림자 활성 중 적 플레이어 적중 시 지속시간 갱신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "사용 시 달 그림자 게이지 {progressPercent}% 충전"}]}]
     }
   ],
   "attacks": {

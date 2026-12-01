@@ -24,7 +24,7 @@
     "차징형"
   ],
   "desc": "소리의 잔향을 이용해 공간을 장악하는 캐릭터",
-  "tooltipKeywords": ["에코", "잔향"],
+  "tooltipKeywords": ["에코 지대", "잔향"],
   "tooltipSkills": [
     {
       "key": "LMB HOLD",
@@ -37,19 +37,19 @@
       "name": "잔향",
       "attack": "echoTick",
       "fieldAttack": "lmb",
-      "text": "소리가 지나간 경로에 에코 생성", "effects": [{"values": [{"type": "neutral", "text": "지대 {fieldSeconds}초"}, {"type": "damage", "text": "피해 {damage}/{fieldIntervalSeconds}초"}]}]
+      "text": "소리가 지나간 경로에 에코 지대 생성", "effects": [{"values": [{"type": "unique", "text": "에코 지대 {fieldSeconds}초"}, {"type": "damage", "text": "피해 {damage}/타"}]}]
     },
     {
       "key": "RMB",
       "name": "더블링",
       "attack": "rmb",
-      "text": "최근 에코 {recentPathLimit}개의 범위 확장"
+      "text": "최근 에코 지대 {recentPathLimit}개의 범위 확장"
     },
     {
       "key": "L-Shift",
       "name": "멀티샷",
       "attack": "counter",
-      "text": "세 방향으로 소리 발사. 각 경로에 에코 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "세 방향으로 소리 발사. 각 경로에 에코 지대 생성", "effects": [{"values": [{"type": "unique", "text": "에코 지대 {v:attacks.counter.modules.1.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

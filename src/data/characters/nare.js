@@ -4,7 +4,7 @@
     englishName: "Nare",
     title: "추억을 날리는 소녀",
     color: "#b8dcff",
-    classification: {style: 2, range: 0, role: 2},
+    classification: {style: 6, range: 0, role: 2},
     stats: {maxHealth: 1200, speed: 4.25, radius: 20, baseDamage: 150, difficulty: 3},
     desc: "종이 비행기를 타고 압도적인 기동성으로 적을 공격하는 캐릭터",
     worldEffectModules: [{"type": "effect.spawn", "renderType": "weaponImage", "style": "paper-airplane", "scale": 1.7, "rotationStateKey": "nare-plane-image", "rotationMs": 400, "rotationRadians": -6.283185307179586}],

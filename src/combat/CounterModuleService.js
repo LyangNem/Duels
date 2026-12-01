@@ -249,10 +249,7 @@ const CounterModuleService=Object.freeze({
       module.cc;
     const resolvedCc=ProgressScaledAttackService.counterCc(resolvedAttack,baseCc);
     const counterKind=
-      CounterStockService.peekKind(
-        source,
-        now
-      );
+      (context.network===true&&context.confirmedCounterKind)||CounterStockService.peekKind(source,now);
     const alternate=
       module.alternateWhen||null;
     const alternateKindMatched=

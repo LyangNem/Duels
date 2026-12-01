@@ -42,7 +42,7 @@
       "name": "초콜릿 로켓포",
       "attack": "rmbImpact",
       "costAttack": "rmb",
-      "text": "초콜릿 로켓 발사. 폭발 지점에 감속 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "초콜릿 로켓 발사. 폭발 지점에 감속 지대 생성", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmb.modules.1.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB/RMB",
@@ -50,7 +50,7 @@
       "attack": "rmbBoostedImpact",
       "costAttack": "rmbBoost",
       "baseAttack": "rmbImpact",
-      "text": "로켓 가속", "condition": "로켓이 일정 거리 이상 비행", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "damage", "text": "폭발 피해 {damageIncreasePercent}% 증가"}, {"type": "stun", "text": "기절 {stunSeconds}초(폭발 중앙)"}]}]
+      "text": "로켓 가속", "condition": "로켓이 일정 거리를 날아간 뒤", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmbBoostedFlight.modules.1.field.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "damage", "text": "폭발 피해 {damageIncreasePercent}% 증가"}, {"type": "stun", "text": "기절 {stunSeconds}초(폭발 중앙)"}]}]
     },
     {
       "key": "L-Shift",
@@ -139,6 +139,7 @@
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.veleu.rmb-impact"
           ],
@@ -303,6 +304,7 @@
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.veleu.rmb-boosted-impact"
           ],

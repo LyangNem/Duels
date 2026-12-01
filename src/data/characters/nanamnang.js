@@ -24,7 +24,7 @@
         name: "잘 자요",
         attack: "rmb",
         healAttack: "sleepHeal",
-        text: "잠들었다가 깨어날 때 회복. 피격 시 수면 해제", "effects": [{"values": [{"type": "sleep", "text": "자체 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
+        text: "수면을 끝까지 유지하면 회복. 피격 시 회복 취소", "effects": [{"values": [{"type": "sleep", "text": "자체 수면 {sleepSeconds}초"}, {"type": "heal", "text": "잃은 체력 {healPercent}% 회복"}]}]
       },
       {key: "L-Shift", name: "깊은 잠", attack: "counter", text: "가까운 적에게 베개 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "sleep", "text": "수면 {sleepSeconds}초"}]}]}
     ],

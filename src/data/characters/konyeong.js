@@ -35,7 +35,7 @@
       "name": "뜨거운 마시멜로",
       "attack": "rmbZone",
       "costAttack": "rmb",
-      "text": "선딜 후 사거리 끝에 감속 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
+      "text": "선딜 후 사거리 끝에 감속 지대 생성", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmbImpact.modules.2.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "L-Shift",

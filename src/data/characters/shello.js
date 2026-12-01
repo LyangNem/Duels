@@ -49,7 +49,7 @@
       "key": "RMB",
       "name": "방어자세",
       "attack": "rmb",
-      "text": "방패로 찰나간 모든 공격을 방어. 성공하면 패리 반격 활성화"
+      "text": "방패로 전방 공격 방어. 방어 성공 시 패리 반격 활성화"
     },
     {
       "key": "RMB/L-Shift",
@@ -193,7 +193,7 @@
       "koDirectionMode": "attack-direction",
       "suppressProjectileFireSound": true,
       "impactOrigin": "source",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 1,
       "cost": 0,
       "cd": 550,
       "range": 205.5,
@@ -257,7 +257,7 @@
       "id": "attack.shello.counter-parry",
       "koDirectionMode": "attack-direction",
       "impactOrigin": "source",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 1,
       "cost": 0,
       "cd": 550,
       "range": 552.75,

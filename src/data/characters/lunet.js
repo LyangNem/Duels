@@ -28,13 +28,13 @@
       "key": "LMB",
       "name": "블루 큐라소",
       "attack": "lmb",
-      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
+      "text": "술을 던져 지대 생성", "effects": [{"values":[{"type": "unique","text":"지대 {v:attacks.lmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.lmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.lmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.lmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "스피릭터스 렉티피코와니",
       "attack": "rmb",
-      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type":"neutral","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
+      "text": "독한 술을 던져 넓은 지대 생성", "effects": [{"values":[{"type": "unique","text":"지대 {v:attacks.rmb.modules.2.field.duration|seconds}초"}]},{"label":"적","values":[{"type":"poison","text":"독 {v:attacks.rmb.modules.2.field.onTrigger.2.data.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.2.duration|seconds}초"}]},{"label":"아군","values":[{"type":"regen","text":"재생 {v:attacks.rmb.modules.2.field.onTrigger.1.value}/초 {v:attacks.rmb.modules.2.field.onTrigger.1.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",

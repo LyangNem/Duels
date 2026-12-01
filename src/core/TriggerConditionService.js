@@ -153,6 +153,9 @@ const TriggerConditionService=Object.freeze({
       return !!source&&source?.[condition.property]===condition.value;
     }
     if(condition.type==='counter.ready'){
+      if(context.network===true&&context.confirmedCounterKind){
+        return !condition.kind||condition.kind===context.confirmedCounterKind;
+      }
       return CounterStockService.ready(source,now)&&
         (!condition.kind||CounterStockService.peekKind(source,now)===condition.kind);
     }

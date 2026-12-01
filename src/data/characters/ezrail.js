@@ -17,13 +17,13 @@
         name: "바람포",
         attack: "lmbExplosion",
         costAttack: "lmb",
-        text: "바람탄 발사. 착탄 지점에 바람 지대 생성. 아군도 적중 가능", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "바람 지대 {fieldSeconds}초"}]}]
+        text: "바람탄 발사. 착탄 지점에 바람 지대 생성. 아군도 적중 가능", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "바람 지대 {fieldSeconds}초"}]}]
       },
       {
         key: "RMB",
         name: "반동 도약",
         attack: "rmb",
-        text: "바람탄을 지면에 발사해 반동으로 짧게 도약. 주변에 바람 지대 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
+        text: "바람탄을 지면에 발사해 반동으로 짧게 도약. 주변에 바람 지대 생성", "effects": [{"values": [{"type": "unique", "text": "바람 지대 {v:attacks.rmb.modules.2.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
       },
       {key: "L-Shift", name: "바주카 휘두르기", attack: "counter", text: "바주카를 한 바퀴 휘둘러 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
@@ -46,7 +46,7 @@
             stateKey: "ezrail-wind-shell"
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "projectile.impact", attackIds: ["attack.ezrail.lmb-explosion"]},
+          {type: "projectile.impact", authoritativeTerminal: true, attackIds: ["attack.ezrail.lmb-explosion"]},
         {"type": "mode.toggle","when": "on-delivery","stateKey": "ezrail-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]

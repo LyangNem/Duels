@@ -1570,13 +1570,17 @@ charRow.appendChild(card);
   },
   sendProjectileImpactConfirmed(
     projectile,
-    reason='target'
+    reason='target',
+    {terminalCommit=false}={}
   ){
     if(
       !this.active||
       this.roundResolving||
       !projectile
     )return false;
+
+    if(projectile.behavior?.impact?.authoritativeTerminal===true&&
+       EntitySimulationAuthorityService.isLocal(projectile.source)&&!terminalCommit)return false;
 
     if(reason==='target'&&projectile.behavior?.impact?.requireSuccessfulHit===true&&
       projectile.hadHit!==true)return false;
@@ -1589,6 +1593,8 @@ charRow.appendChild(card);
 
     RoomService.sendGameplay({
       type:'duel-projectile-impact-confirmed',
+      terminalCommit,
+      terminalTravel:Math.max(0,Number(projectile.travel)||0),
       roundToken:this.roundToken,
       sentAt:Date.now(),
       projectileOwnerPid:String(ownerPid),
@@ -1641,6 +1647,7 @@ charRow.appendChild(card);
 
     RoomService.sendGameplay({
       type:'duel-projectile-guard-resolved',
+      terminalTravel:blockMetadata.terminalTravel,
       attackId:String(blockMetadata.attackId||''),executionSequence:Number(blockMetadata.executionSequence)||0,defenderPid:String(blockMetadata.defenderPid||''),
       roundToken:this.roundToken,
       sentAt:Date.now(),
@@ -1718,6 +1725,7 @@ charRow.appendChild(card);
         result?.skipAttackWindup===true,
       resolvedAttackId:String(result?.attackId||''),
       targetEntityId:String(result?.targetEntityId||''),
+      confirmedCounterKind:String(result?.confirmedCounterKind||''),
       cookingMealCount:Math.max(0,Number(result?.cookingMealCount)||0),
       executionSequence:
         Number.isFinite(Number(result?.executionSequence))
@@ -2118,6 +2126,13 @@ charRow.appendChild(card);
           :null;
 
       if(!ownerPid||!point)return false;
+      const impactOwner=OnlineParticipantEntityService.entity(ownerPid);
+      if(!impactOwner)return false;
+      const terminalAttack=AbilityService.attackById(impactOwner.character,String(payload.attackId||''));
+      const terminal=terminalAttack&&ProjectileModuleService.config(terminalAttack)?.impact?.authoritativeTerminal===true;
+      const terminalCommit=payload.terminalCommit===true;
+      if(terminal&&(!projectileKey||
+         (terminalCommit?pid!==ownerPid:!EntitySimulationAuthorityService.isLocal(impactOwner))))return false;
 
       const dedupeKey=
         `${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
@@ -2125,7 +2140,7 @@ charRow.appendChild(card);
           Math.floor(
             Number(payload.executionSequence)||0
           )
-        )}:${reason}`;
+        )}:${reason}`+(terminal?(terminalCommit?":commit":":report:"+pid):"");
 
       this._confirmedProjectileImpacts=
         this._confirmedProjectileImpacts||
@@ -2203,7 +2218,8 @@ charRow.appendChild(card);
         if(reason==='target')projectile.hadHit=true;
         ProjectileImpactService.resolve(
           projectile,
-          reason
+          reason,
+          {committed:terminalCommit}
         );
 
         const confirmedArrival=
@@ -2290,6 +2306,7 @@ charRow.appendChild(card);
       const carrier={
         impactFuseRemaining:typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining)?Math.max(0,payload.fuseRemaining):undefined,
         hadHit:reason==='target',
+        travel:Number.isFinite(payload.terminalTravel)?payload.terminalTravel:undefined,
         source:owner,
         attack,
         x:point.x,
@@ -2310,7 +2327,8 @@ charRow.appendChild(card);
 
       ProjectileImpactService.resolve(
         carrier,
-        reason
+        reason,
+        {committed:terminalCommit}
       );
       const delivery=AttackModuleService.module(attack,'delivery.projectile');
       if(reason==='target'&&delivery?.arrival?.linger?.atTarget===true){
@@ -2341,6 +2359,7 @@ charRow.appendChild(card);
       if(owner.character?.reactiveEquipment)ReactiveEquipmentService.blocked(owner,String(payload.defenderPid||''),Number(payload.executionSequence)>0?`${owner.id}:${payload.attackId}:execution:${payload.executionSequence}`:`${owner.id}:${payload.attackId}:projectile:${payload.projectileKey}`);
 
       if(payload.outcome==='remove'){
+        ProjectileImpactService.cancelTerminal(owner,payload.projectileKey,payload.terminalTravel);
         ProjectileImpactService.correctGuardPath(owner,payload.projectileKey,payload.impactPoint);
       }
 
@@ -3363,6 +3382,7 @@ charRow.appendChild(card);
               payload.skipAttackWindup===true,
             resolvedAttackId:String(payload.resolvedAttackId||''),
             targetEntityId:String(payload.targetEntityId||''),
+            confirmedCounterKind:payload.slot==='counter'?String(payload.confirmedCounterKind||''):'',
             cookingMealCount:Math.max(0,Number(payload.cookingMealCount)||0),
             executionSequence:
               Number.isFinite(Number(payload.executionSequence))

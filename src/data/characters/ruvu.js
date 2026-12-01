@@ -34,14 +34,14 @@
       "name": "망치 돌진",
       "attack": "lmb",
       "costText": "스테미나 0",
-      "text": "날아가는 망치 너머까지 돌진", "condition": "망치 투척 중"
+      "text": "망치 너머까지 돌진", "condition": "망치를 던진 뒤, 회수하기 전"
     },
     {
       "key": "RMB/RMB",
       "name": "망치 회수",
       "attack": "rmb",
       "costText": "스테미나 0",
-      "text": "망치를 즉시 회수하며 반대 방향으로 돌진", "condition": "망치 투척 중", "effects": [{"values": [{"type": "neutral", "text": "자체 넉백(중)"}]}]
+      "text": "망치를 즉시 회수하며 반대 방향으로 돌진", "condition": "망치를 던진 뒤, 회수하기 전", "effects": [{"values": [{"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",

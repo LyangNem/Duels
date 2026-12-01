@@ -36,20 +36,21 @@
       "name": "청소 구역",
       "attack": "rmb",
       "linkedAttack": "rmbTick",
-      "text": "제자리에 멈춰 청소 구역 표시", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/{channelIntervalSeconds}초, 총 {channelMaxTicks}회"}]}]
+      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "청소 완료",
       "attack": "rmb",
       "costText": "스테미나 0",
-      "text": "청소 완료. 청소 시간에 비례해 구역 내 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 증가 {modifierPercent}%"}]}]
+      "condition": "청소 중",
+      "text": "청소를 끝내고 강화 구역을 남김. 오래 청소할수록 구역이 오래 유지됨", "effects": [{"values": [{"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
     },
     {
       "key": "L-Shift",
       "name": "메이드의 관리",
       "attack": "counter",
-      "text": "주변 공격. 적중하면 범위 내 아군 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}% ({modifierSeconds}초)"}]}]
+      "text": "주변 공격. 적중하면 범위 내 아군 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}% {modifierSeconds}초"}]}]
     }
   ],
   "attacks": {
@@ -613,6 +614,7 @@
                 5
               ]
             },
+            "buffDuringChannel": true,
             "stopField": {
               "stateKey": "prill-cleaned-zone",
               "shape": "rect",

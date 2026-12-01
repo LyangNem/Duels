@@ -50,7 +50,8 @@
         name: "돌아와!",
         attack: "rmb",
         costRef: {ability: "rmb", trigger: "trigger", module: "resource.spend"},
-        text: "착탄한 마검 회수"
+        condition: "마검 착탄 후",
+        text: "마검 회수"
       },
       {key: "L-Shift", name: "힘을 통제할 수... 없어...!", attack: "counter", text: "뉴와 마검 위치에 어둠의 기운 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],

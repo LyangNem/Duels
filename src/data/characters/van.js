@@ -108,14 +108,14 @@
       ]
     }
   ],
-  "tooltipKeywords": ["스패너"],
+  "tooltipKeywords": ["거대한 스패너"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "거대한 스패너",
       "attack": "lmb",
       "showCost": false,
-      "text": "거대한 스패너의 내구도로 피해를 받아냄. 적중 효과는 그대로 적용. 내구도가 다 닳으면 파괴", "effects": [{"values": [{"type": "neutral", "text": "내구도 {v:wrenchDurability.max}"}, {"type": "heal", "text": "내구도 회복 {v:wrenchDurability.intactRegenPerSecond}/초"}, {"type": "neutral", "text": "파괴 후 {v:wrenchDurability.repairHits}회 타격 시 복구"}]}]
+      "text": "거대한 스패너의 내구도로 피해를 받아냄. 내구도가 다 닳으면 파괴", "effects": [{"values": [{"type": "neutral", "text": "내구도 {v:wrenchDurability.max}"}, {"type": "heal", "text": "내구도 회복 {v:wrenchDurability.intactRegenPerSecond}/초"}, {"type": "neutral", "text": "파괴 후 {v:wrenchDurability.repairHits}회 타격 시 복구"}]}]
     },
     {
       "key": "LMB",
@@ -250,7 +250,7 @@
     },
     "rmb": {
       "id": "attack.van.rmb",
-      "damageRatio": 2,
+      "damageRatio": 1.5,
       "cost": 200,
       "cd": 1100,
       "range": 650,

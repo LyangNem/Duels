@@ -26,7 +26,7 @@
       "key": "LMB",
       "name": "네가 술래!",
       "attack": "lmb",
-      "text": "적을 밀치며 아군과 공유하는 술래 표식 부여. 마지막으로 표식을 쌓은 하푸푸가 대상과 멀어지면 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
+      "text": "적을 밀치며 아군과 공유하는 술래 표식 부여. 대상과 멀어지면 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "표식 {v:attacks.lmb.modules.2.amount}중첩, 최대 {markMaxStacks}"}, {"type": "damage", "text": "표식 폭발 피해 {markMinBurstDamage}~{markMaxBurstDamage}"}]}]
     },
     {
       "key": "RMB",
@@ -39,7 +39,7 @@
       "key": "L-Shift",
       "name": "잡은 줄 알았지?!",
       "attack": "counter",
-      "text": "적을 강하게 밀치며 술래 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "적을 공격하며 술래 표식 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

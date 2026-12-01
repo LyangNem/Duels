@@ -63,7 +63,7 @@ const OnlinePresentationSyncService={
         entity,
         Math.max(0,Number(data.duration)||0),
         performance.now(),
-        {broadcast:false}
+        {broadcast:false,allowPending:true}
       );
       return true;
     }

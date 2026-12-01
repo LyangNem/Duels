@@ -794,6 +794,9 @@ const AttackGuardService=Object.freeze({
       );
     }
 
+    if(projectile.behavior?.impact?.authoritativeTerminal===true){
+      ProjectileImpactService.cancelTerminal(projectile.source,projectile.networkKey,projectile.travel);
+    }
     this.broadcastProjectileResolution(
       projectile,
       'remove',guard
@@ -829,7 +832,7 @@ const AttackGuardService=Object.freeze({
         x:Number(projectile?.x)||0,
         y:Number(projectile?.y)||0
       },
-      {attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
+      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
     );
   },
   resolveProjectile(projectile,index,guard,now){

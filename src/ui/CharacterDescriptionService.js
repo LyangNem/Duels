@@ -1603,6 +1603,12 @@ const CharacterDescriptionService=Object.freeze({
     let output='',end=0;
     for(const m of String(text??'').matchAll(pattern)){
       output+=this.escape(text.slice(end,m.index)+m[1]);
+      const isFlameAttackName=m[2]==='화염'&&/^\s+(?:마법|검기)/u.test(text.slice(m.index+m[0].length));
+      if(isFlameAttackName){
+        output+=this.escape(m[2]);
+        end=m.index+m[0].length;
+        continue;
+      }
       const rgb=this.effectColor(statuses[m[2]]);
       output+=rgb
         ?`<span style="color:rgb(${rgb})">${this.escape(m[2])}</span>`
@@ -1612,6 +1618,7 @@ const CharacterDescriptionService=Object.freeze({
     return output+this.escape(String(text??'').slice(end));
   },
   attackWindupMs(character,skill,attack){
+    if(skill.showWindup===false)return 0;
     if(!attack||/^(ALWAYS|MODULE|L-Shift)\b| (BIND|DISCHARGE|FREEZE|REVERB)\b/.test(skill.key))return 0;
     const ability=this.abilityForSkill(character,skill);
     const costAttack=character.attacks?.[skill.costAttack];

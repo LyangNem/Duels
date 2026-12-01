@@ -296,8 +296,10 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -355,7 +357,7 @@
       "cd": 350,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -433,8 +435,10 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -493,7 +497,7 @@
       "cd": 300,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -572,8 +576,10 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -632,7 +638,7 @@
       "cd": 300,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },

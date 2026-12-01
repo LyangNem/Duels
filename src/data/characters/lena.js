@@ -50,12 +50,12 @@
       "damageRatio": 0.6666666666666666,
       "cost": 100,
       "cd": 350,
-      "range": 240,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 240,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.1
@@ -421,12 +421,12 @@
       "damageRatio": 0.6666666666666666,
       "cost": 100,
       "cd": 350,
-      "range": 240,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 240,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.1

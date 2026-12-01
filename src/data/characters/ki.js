@@ -23,10 +23,10 @@
         key: "RMB",
         name: "예고장",
         attack: "rmb",
-        text: "예고 지역 생성. 범위 내 상대가 저스트 회피 없이 회피 시 코인 획득", "effects": [{"values": [{"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
+        text: "예고 지역 생성. 범위 내 상대가 저스트 회피 없이 회피 시 코인 획득", "effects": [{"values": [{"type": "unique", "text": "예고 지역 {v:attacks.rmb.modules.0.duration|seconds}초"}, {"type": "stamina", "text": "체력과 스테미나 {fieldRewardPercent}% 회복"}]}]
       },
-      {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB/RMB", name: "기만", attack: "deceive", text: "순간이동 후 예고 취소"},
+      {key: "RMB/LMB", name: "예고 실행", attack: "forecastExecute", condition: "예고 지역이 있을 때", text: "예고 지역 광역 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "RMB/RMB", name: "기만", attack: "deceive", condition: "예고 지역이 있을 때", text: "순간이동 후 예고 취소"},
       {
         key: "L-Shift",
         name: "특수탈취",

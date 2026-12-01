@@ -37,7 +37,7 @@
       "key": "L-Shift",
       "name": "강한 파도",
       "attack": "counter",
-      "text": "벽과 적을 관통하는 거대한 파도. 경로의 투사체 제거", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "벽과 적을 관통하는 거대한 파도. 경로의 적 투사체 제거", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

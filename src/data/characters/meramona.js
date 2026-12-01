@@ -180,7 +180,7 @@
       "key": "RMB",
       "name": "변신!",
       "attack": "rmb",
-      "text": "무적 상태로 선딜레이를 보낸 뒤 다음 단계로 변신하며 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
+      "text": "선딜레이 후 다음 단계로 변신하며 주변을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "무적 {delaySeconds}초"}, {"type": "neutral", "text": "넉백(강)"}]}],
       "linkedAttack": "emerge"
     },
     {
@@ -211,7 +211,7 @@
       "key": "L-Shift",
       "name": "지지않아!",
       "attack": "counter",
-      "text": "정의의 에너지 방출. 적중 여부와 관계없이 임시 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "{progressDecaySeconds}초간 1단계 상승"}]}]
+      "text": "정의의 에너지를 방출하며 {progressDecaySeconds}초간 1단계 상승", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

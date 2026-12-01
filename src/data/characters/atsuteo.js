@@ -7,7 +7,7 @@
     englishName: "Atsuteo",
     title: "광석 전문가",
     color: "#735800",
-    classification: {style: 5, range: 0, role: 1},
+    classification: {style: 2, range: 0, role: 1},
     stats: {maxHealth: 1300, speed: 4, radius: 20, baseDamage: 150, difficulty: 3},
     desc: "찾아낸 광석으로 적을 공격하는 탐사자 캐릭터",
     orbitInventory: {
