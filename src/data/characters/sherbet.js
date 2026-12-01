@@ -181,6 +181,7 @@
           "damage": {
             "attackId": "attack.sherbet.lmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "contactType": "melee",
@@ -251,6 +252,7 @@
           "damage": {
             "attackId": "attack.sherbet.lmb-frozen",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "contactType": "melee",
@@ -354,6 +356,7 @@
           "damage": {
             "attackId": "attack.sherbet.rmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",

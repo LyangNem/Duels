@@ -74,6 +74,7 @@
           "damage": {
             "attackId": "attack.bell.lmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "contactType": "melee",
@@ -145,6 +146,7 @@
                   "damage": {
                     "attackId": "attack.bell.lmb",
                     "hitMode": "progressive-rect",
+                    "guardAdvancingFront": true,
                     "module": {
                       "type": "delivery.area",
                       "contactType": "melee",
@@ -192,6 +194,7 @@
                   "damage": {
                     "attackId": "attack.bell.lmb",
                     "hitMode": "progressive-rect",
+                    "guardAdvancingFront": true,
                     "module": {
                       "type": "delivery.area",
                       "contactType": "melee",

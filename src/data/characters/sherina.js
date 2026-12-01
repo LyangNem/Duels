@@ -97,6 +97,7 @@
           "damage": {
             "attackId": "attack.sherina.lmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -233,6 +234,7 @@
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -302,6 +304,7 @@
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -371,6 +374,7 @@
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",

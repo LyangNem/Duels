@@ -32,3 +32,23 @@ function flush(){for(let pass=0;pass<12;pass++){let changed=false;for(let i=0;i<
 peers[0].run('Training.use("lmb")');flush();for(const h of peers)h.setClock(1700);peers[0].run('Training.releaseInput("lmb")');flush();
 for(const h of peers){assert.equal(h.run('ProjectileService.items.length'),0);assert.equal(h.run('InstalledAreaFieldService.states(source,"sherina-lmb-echo").length'),1);h.setClock(1880);h.run('EffectSpawnService.update(1880)')}flush();assert.equal(peers[1].run('target.health'),9750);
 console.log('PASS409 independent online runtimes: real full-charge input/release, no projectile, replicated echo, victim-owned progressive 250 damage');
+
+// The front reaches the guard at x=680 before it reaches the defender at x=800.
+for(const [i,id] of ['cyien','shello'].entries()){
+ const now=5000+i*2000;setClock(now);
+ run(`Training.selectedCharacterId='sherina';Training.start();
+ s=Training.player;t=Training.dummy;s.x=500;t.x=800;s.y=t.y=500;
+ t.healthPolicy.invulnerable=false;t.character=GAME_DATA.characters.${id};
+ DebugMapService.walls=()=>[];AttackGuardService.active.clear();
+ var frontGuard=t.character.attacks.rmb.modules.find(m=>m.type==='attack.guard');
+ AttackGuardService.activate(t,{...frontGuard,duration:100},Math.PI,${now+60});
+ TriggeredAttackService.execute(s,s.character.attacks.lmb,0);`);
+ setClock(now+145);run(`EffectSpawnService.update(${now+145});InstalledAreaFieldService.update(${now+145});`);
+ assert.equal(run("Training.fx.filter(f=>f.type==='parry').length"),1,id);
+ assert.equal(run('t.health'),10000);
+ setClock(now+180);run(`EffectSpawnService.update(${now+180});InstalledAreaFieldService.update(${now+180})`);
+ assert.equal(run('t.health'),10000,'blocked strike must stay blocked after guard expires');
+ setClock(now+700);run(`InstalledAreaFieldService.update(${now+700})`);
+ assert.equal(run('t.health'),9850,'parry does not erase the echo');
+}
+console.log('PASS advancing front parry for Cyien and Shello, including expiry and retained echo');

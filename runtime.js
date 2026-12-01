@@ -13754,6 +13754,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherina.lmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -13890,6 +13891,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -13959,6 +13961,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -14028,6 +14031,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -30268,6 +30272,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherbet.lmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "contactType": "melee",
@@ -30338,6 +30343,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherbet.lmb-frozen",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "contactType": "melee",
@@ -30441,6 +30447,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.sherbet.rmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -36430,6 +36437,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "damage": {
             "attackId": "attack.bell.lmb",
             "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
             "module": {
               "type": "delivery.area",
               "contactType": "melee",
@@ -36501,6 +36509,7 @@ const CHARACTER_DATA=freezeCharacterData({
                   "damage": {
                     "attackId": "attack.bell.lmb",
                     "hitMode": "progressive-rect",
+                    "guardAdvancingFront": true,
                     "module": {
                       "type": "delivery.area",
                       "contactType": "melee",
@@ -36548,6 +36557,7 @@ const CHARACTER_DATA=freezeCharacterData({
                   "damage": {
                     "attackId": "attack.bell.lmb",
                     "hitMode": "progressive-rect",
+                    "guardAdvancingFront": true,
                     "module": {
                       "type": "delivery.area",
                       "contactType": "melee",
@@ -57163,6 +57173,11 @@ const EffectSpawnService=Object.freeze({
 
       if(damage.projectileClearOnly===true)return hitAny;
 
+      if(damage.guardAdvancingFront===true&&currentLength>previousLength){
+        AttackGuardService.blockAdvancingFront({
+          source,attack:state.attack,execution:state.execution,impact:{type:'effect-animation'}
+        },{x:cx,y:cy},angle,previousLength,currentLength,halfWidth,state.execution.hitTargets);
+      }
       const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
       const visitTarget=target=>{
         if(
@@ -113290,6 +113305,56 @@ const AttackGuardService=Object.freeze({
     }
     return null;
   },
+  blockAdvancingFront(context,origin,angle,start,end,halfWidth,handled,now=performance.now()){
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    for(const guard of this.active.values()){
+      const target=guard.source;
+      if(!target?.alive||handled.has(target.id)||guard.expiresAt<=now||
+        !this.hostile(guard,context.source)||
+        (Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(target)))continue;
+
+      const local=point=>{
+        const x=point.x-origin.x,y=point.y-origin.y;
+        return {x:x*cos+y*sin,y:-x*sin+y*cos};
+      };
+      const anchor=local(target);
+      const reach=Math.max(0,guard.module.range)+Math.max(0,guard.module.halfWidth);
+      if(anchor.x+reach<start||anchor.x-reach>end||Math.abs(anchor.y)>reach+halfWidth)continue;
+      const geometry=AreaGeometryService.polygon(target,guard.module,guard.angle);
+      const vertices=geometry.points.map(local);
+      let contact=null;
+      const offer=(x,y)=>{
+        if(contact&&contact.along<=x)return;
+        const point={x:origin.x+x*cos-y*sin,y:origin.y+x*sin+y*cos};
+        if(guard.module.wallPolicy==='block'&&WorldGeometryService.segmentBlocked(
+          target.x,target.y,point.x,point.y,0
+        ))return;
+        contact={...point,along:x};
+      };
+      // Clip each guard boundary edge against the swept rectangle.
+      for(let i=0;i<vertices.length;i++){
+        const a=vertices[i],b=vertices[(i+1)%vertices.length];
+        let lo=0,hi=1;
+        for(const [v,d,min,max] of [[a.x,b.x-a.x,start,end],[a.y,b.y-a.y,-halfWidth,halfWidth]]){
+          if(Math.abs(d)<1e-9){if(v<min||v>max)hi=-1;continue;}
+          const t0=(min-v)/d,t1=(max-v)/d;
+          lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+        }
+        if(lo<=hi){
+          const t=b.x>=a.x?lo:hi;
+          offer(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);
+        }
+      }
+      // The whole sweep can lie within the guard without crossing an edge.
+      for(const x of [start,end])for(const y of [-halfWidth,0,halfWidth]){
+        if(this.containsPoint(guard,origin.x+x*cos-y*sin,origin.y+x*sin+y*cos))offer(x,y);
+      }
+      if(!contact)continue;
+
+      handled.add(target.id);
+      this.confirmDamageBlock(guard,{...context,target},contact,now);
+    }
+  },
   broadcastBlockResolution(context){
     if(
       Training.sessionMode!=='online'||
@@ -113368,6 +113433,9 @@ const AttackGuardService=Object.freeze({
           y:Number(guard.source.y)||0
         };
 
+    return this.confirmDamageBlock(guard,context,point,now);
+  },
+  confirmDamageBlock(guard,context,point,now){
     this.parryFx(
       guard.source,
       point.x,

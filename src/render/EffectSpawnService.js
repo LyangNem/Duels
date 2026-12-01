@@ -586,6 +586,11 @@ const EffectSpawnService=Object.freeze({
 
       if(damage.projectileClearOnly===true)return hitAny;
 
+      if(damage.guardAdvancingFront===true&&currentLength>previousLength){
+        AttackGuardService.blockAdvancingFront({
+          source,attack:state.attack,execution:state.execution,impact:{type:'effect-animation'}
+        },{x:cx,y:cy},angle,previousLength,currentLength,halfWidth,state.execution.hitTargets);
+      }
       const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
       const visitTarget=target=>{
         if(
