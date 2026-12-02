@@ -53,7 +53,11 @@
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "잃은 체력에 비례해 공격 간격 최대 75% 감소, 스테미나 소모량 최대 40% 감소"
+      "text": "체력이 낮을수록 더 자주 공격하고 스테미나를 덜 소모한다.",
+      "effects": [{"values": [
+        {"type": "attackRate", "text": "공격 간격 최대 75% 감소"},
+        {"type": "staminaCost", "text": "스테미나 소모량 최대 40% 감소"}
+      ]}]
     },
     {
       "key": "LMB",

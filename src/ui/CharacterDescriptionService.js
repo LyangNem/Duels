@@ -1591,7 +1591,7 @@ const CharacterDescriptionService=Object.freeze({
     return String(text??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   },
   effectColor(type){
-    const buffStyle={regen:'regeneration',immunity:'statusImmunity'}[type];
+    const buffStyle={regen:'regeneration',immunity:'statusImmunity',attackRate:'attackRate',staminaCost:'staminaCost'}[type];
     return buffStyle?BuffStatusPresentation.styles[buffStyle]?.rgb:StatusPresentation.cc[type]?.rgb;
   },
   highlight(character,text){

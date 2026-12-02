@@ -252,6 +252,7 @@ const ChannelAttackService=Object.freeze({
       const {presentation,...fieldSpec}=state.stopField;
       const field=InstalledAreaFieldService.activatePoint(entity,{
         ...fieldSpec,
+        targetRelations:module.channelBuffTargetRelations??fieldSpec.targetRelations,
         stateKey:`${state.stopField.stateKey}:channel`,
         followChannelKey:stateKey,
         duration:Number.isFinite(state.expiresAt)?state.expiresAt-now+250:'infinite',

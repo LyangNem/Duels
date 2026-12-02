@@ -36,7 +36,7 @@
       "name": "청소 구역",
       "attack": "rmb",
       "linkedAttack": "rmbTick",
-      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
+      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}]}]
     },
     {
       "key": "RMB/RMB",
@@ -615,6 +615,7 @@
               ]
             },
             "buffDuringChannel": true,
+            "channelBuffTargetRelations": ["ally"],
             "stopField": {
               "stateKey": "prill-cleaned-zone",
               "shape": "rect",

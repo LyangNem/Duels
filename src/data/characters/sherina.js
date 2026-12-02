@@ -98,6 +98,7 @@
             "attackId": "attack.sherina.lmb",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-lmb-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -111,6 +112,7 @@
           "type": "field.area",
           "stateKey": "sherina-lmb-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -235,6 +237,7 @@
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -248,6 +251,7 @@
           "type": "field.area",
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -305,6 +309,7 @@
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -318,6 +323,7 @@
           "type": "field.area",
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -375,6 +381,7 @@
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -388,6 +395,7 @@
           "type": "field.area",
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",

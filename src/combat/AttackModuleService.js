@@ -1657,6 +1657,14 @@ const AttackModuleService=Object.freeze({
       targetEntityId:module.target==='source'?String(source.id||''):String(module.targetEntityId||'')
     };
 
+    if(effect.damage?.guardPathField&&execution){
+      const paths=execution.guardPathFields??=new Map();
+      const pathKey=`${effect.damage.guardPathField}:${effectAngle}`;
+      const instanceId=InstalledAreaFieldService.nextId(source,effect.damage.guardPathField);
+      paths.set(pathKey,instanceId);
+      effect.guardPathId=instanceId;
+    }
+
     if(spec.presentation?.colorVariants?.length){
       const color=AttackPresentationColorService.variant(source,spec,module);
       if(color){
@@ -2606,11 +2614,13 @@ const AttackModuleService=Object.freeze({
         if(field.pathTimeline&&Number(module.revealSpeed)>0)field.pathTimeline={...field.pathTimeline,revealRatio:Math.max(.001,Math.min(.49,range/Number(module.revealSpeed)*1000/Math.max(1,Number(module.duration)||1)))};
         const linked=AbilityService.attackById(source.character,String(module.attackId||''));
         const attack=linked?AugmentService.prepareAttack(source,linked,now):(module.damageOnTrigger===false?null:spec);
-        const state=InstalledAreaFieldService.activatePoint(source,field,{x:source.x,y:source.y},{attack,execution,now});
+        const instanceId=execution?.guardPathFields?.get(`${module.stateKey}:${field.angle}`);
+        if(instanceId)field.guardPathId=instanceId;
+        const state=InstalledAreaFieldService.activatePoint(source,field,{x:source.x,y:source.y},{attack,execution,now,instanceId});
         if(state&&module.retainRecentPath===true){
           if(!(source._recentProjectilePathFields instanceof Map))source._recentProjectilePathFields=new Map();
           const key=String(module.stateKey),history=source._recentProjectilePathFields.get(key)||[];
-          history.unshift({pointX:source.x,pointY:source.y,startedAt:now,module:{...field}});
+          history.unshift({pointX:source.x,pointY:source.y,startedAt:now,module:{...state.module}});
           history.length=Math.min(history.length,Math.max(1,Number(module.recentPathLimit)||3));
           source._recentProjectilePathFields.set(key,history);
         }

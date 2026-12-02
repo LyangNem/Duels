@@ -8782,7 +8782,11 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "잃은 체력에 비례해 공격 간격 최대 75% 감소, 스테미나 소모량 최대 40% 감소"
+      "text": "체력이 낮을수록 더 자주 공격하고 스테미나를 덜 소모한다.",
+      "effects": [{"values": [
+        {"type": "attackRate", "text": "공격 간격 최대 75% 감소"},
+        {"type": "staminaCost", "text": "스테미나 소모량 최대 40% 감소"}
+      ]}]
     },
     {
       "key": "LMB",
@@ -11350,7 +11354,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "청소 구역",
       "attack": "rmb",
       "linkedAttack": "rmbTick",
-      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
+      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}]}]
     },
     {
       "key": "RMB/RMB",
@@ -11929,6 +11933,7 @@ const CHARACTER_DATA=freezeCharacterData({
               ]
             },
             "buffDuringChannel": true,
+            "channelBuffTargetRelations": ["ally"],
             "stopField": {
               "stateKey": "prill-cleaned-zone",
               "shape": "rect",
@@ -13755,6 +13760,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "attackId": "attack.sherina.lmb",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-lmb-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -13768,6 +13774,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "field.area",
           "stateKey": "sherina-lmb-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -13892,6 +13899,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -13905,6 +13913,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "field.area",
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -13962,6 +13971,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -13975,6 +13985,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "field.area",
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -14032,6 +14043,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "attackId": "attack.sherina.counter",
             "hitMode": "progressive-rect",
             "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
             "module": {
               "type": "delivery.area",
               "shape": "rect",
@@ -14045,6 +14057,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "field.area",
           "stateKey": "sherina-counter-echo",
           "anchorMode": "attack-path",
+          "revealSpeed": 1680,
           "shape": "rect",
           "halfWidth": {"$ref":"echoHalfWidth"},
           "wallPolicy": "ignore",
@@ -53819,6 +53832,7 @@ const ChannelAttackService=Object.freeze({
       const {presentation,...fieldSpec}=state.stopField;
       const field=InstalledAreaFieldService.activatePoint(entity,{
         ...fieldSpec,
+        targetRelations:module.channelBuffTargetRelations??fieldSpec.targetRelations,
         stateKey:`${state.stopField.stateKey}:channel`,
         followChannelKey:stateKey,
         duration:Number.isFinite(state.expiresAt)?state.expiresAt-now+250:'infinite',
@@ -57090,6 +57104,7 @@ const EffectSpawnService=Object.freeze({
     let hitAny=false;
 
     if(mode==='progressive-rect'){
+      if(Number.isFinite(effect.guardPathLimit))return false;
       const range=Math.min(Math.max(0,Number(module?.range)||Number(effect.range)||0),Math.max(0,Number(effect.range)||0));
       const halfWidth=Math.max(
         0,
@@ -57174,9 +57189,14 @@ const EffectSpawnService=Object.freeze({
       if(damage.projectileClearOnly===true)return hitAny;
 
       if(damage.guardAdvancingFront===true&&currentLength>previousLength){
-        AttackGuardService.blockAdvancingFront({
-          source,attack:state.attack,execution:state.execution,impact:{type:'effect-animation'}
+        const blockedAt=AttackGuardService.blockAdvancingFront({
+          source,attack:state.attack,execution:state.execution,
+          impact:{type:'effect-animation'},guardPathId:effect.guardPathId
         },{x:cx,y:cy},angle,previousLength,currentLength,halfWidth,state.execution.hitTargets);
+        if(blockedAt!==null&&effect.guardPathId){
+          InstalledAreaFieldService.clipGuardPath(source,effect.guardPathId,blockedAt);
+          currentLength=blockedAt;
+        }
       }
       const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
       const visitTarget=target=>{
@@ -58407,6 +58427,48 @@ const InstalledAreaFieldService=Object.freeze({
     );
   },
 
+  clippedPathTimeline(timeline,range,limit){
+    return timeline&&range>0
+      ?{...timeline,revealRatio:(Number(timeline.revealRatio)||.1)*limit/range}
+      :timeline;
+  },
+
+  guardPathModule(module,limit){
+    const range=Number(module.range)||0;
+    if(!Number.isFinite(limit)||limit>=range)return module;
+    return {...module,range:limit,pathTimeline:this.clippedPathTimeline(module.pathTimeline,range,limit)};
+  },
+
+  clipGuardPath(source,pathId,limit){
+    if(!pathId||!Number.isFinite(limit)||limit<0)return false;
+    let matched=false;
+    for(const effect of Training.fx){
+      if(effect.sourceEntityId!==source.id||effect.guardPathId!==pathId||limit>effect.range)continue;
+      effect.guardPathLimit=Math.min(effect.guardPathLimit??Infinity,limit);
+      matched=true;
+    }
+    for(const state of source.actionState.values()){
+      if(state?.kind!==this.KIND||state.module?.guardPathId!==pathId||limit>state.module.range)continue;
+      state.module=this.guardPathModule(state.module,limit);
+      const effect=EffectSpawnService.keyed.get(state.areaEffectKey);
+      if(effect){
+        effect.range=state.module.range;
+        effect.pathTimeline=state.module.pathTimeline;
+        effect.rangeTransition=null;
+      }
+      matched=true;
+    }
+    for(const history of source._recentProjectilePathFields?.values()||[]){
+      for(const path of history){
+        if(path.module?.guardPathId===pathId){
+          path.module=this.guardPathModule(path.module,limit);
+          matched=true;
+        }
+      }
+    }
+    return matched;
+  },
+
   pathTimeline(state,now=performance.now()){
     const config=state?.module?.pathTimeline;
     if(!config||state?.phase!=='point')return null;
@@ -59532,6 +59594,18 @@ const InstalledAreaFieldService=Object.freeze({
         range=timeline.length;
       }
 
+      if(state.module?.guardPathId){
+        const pathEffect=Training.fx.find(effect=>
+          effect.sourceEntityId===state.guardPathSourceId&&
+          effect.guardPathId===state.module.guardPathId
+        );
+        if(pathEffect?.animationState){
+          const traveled=pathEffect.guardPathLimit??
+            pathEffect.range*pathEffect.animationState.previousProgress;
+          range=Math.min(range,Math.max(0,traveled-(timeline?.offset||0)));
+        }
+        if(range<=0)return null;
+      }
       return {
         source:{x,y},
         module:{
@@ -59935,6 +60009,15 @@ const InstalledAreaFieldService=Object.freeze({
       !Number.isFinite(Number(point.y))
     )return false;
 
+    if(module.guardPathId){
+      const pathEffect=Training.fx.find(effect=>
+        effect.sourceEntityId===source.id&&effect.guardPathId===module.guardPathId
+      );
+      const pathState=source.actionState.get(this.storageKey(module.guardPathId));
+      const limit=Math.min(pathEffect?.guardPathLimit??Infinity,pathState?.module?.range??Infinity);
+      module=this.guardPathModule(module,limit);
+    }
+
     const baseStateKey=this.baseKey(module);
 
     const placementBlockRadius=Math.max(
@@ -60038,6 +60121,7 @@ const InstalledAreaFieldService=Object.freeze({
       pointX:x,
       pointY:y,
       presentationUpdatedAt:now,
+      guardPathSourceId:module.guardPathId?source.id:null,
       startedAt:now,
       armedAt:now+Math.max(0,Number(module.armDelay)||0),
       endsAt:duration===Infinity?Infinity:now+duration,
@@ -72986,7 +73070,9 @@ charRow.appendChild(card);
     attackerPid,
     attackId,
     executionSequence,
-    impactType
+    impactType,
+    guardPathId,
+    guardPathRange
   }={}){
     if(!this.active||this.roundResolving)return false;
 
@@ -73001,7 +73087,9 @@ charRow.appendChild(card);
         0,
         Math.floor(Number(executionSequence)||0)
       ),
-      impactType:String(impactType||'')
+      impactType:String(impactType||''),
+      guardPathId,
+      guardPathRange
     });
     return true;
   },
@@ -73408,6 +73496,9 @@ charRow.appendChild(card);
 
     if(payload.type==='duel-attack-guard-resolved'){
       const attacker=OnlineParticipantEntityService.entity(String(payload.attackerPid||''));
+      if(attacker&&pid===payload.defenderPid&&payload.impactType==='effect-animation'){
+        InstalledAreaFieldService.clipGuardPath(attacker,payload.guardPathId,payload.guardPathRange);
+      }
       if(attacker?.character?.reactiveEquipment)ReactiveEquipmentService.blocked(attacker,String(payload.defenderPid||''),`${attacker.id}:${payload.attackId}:execution:${payload.executionSequence}`);
       return true;
     }
@@ -84937,6 +85028,14 @@ const AttackModuleService=Object.freeze({
       targetEntityId:module.target==='source'?String(source.id||''):String(module.targetEntityId||'')
     };
 
+    if(effect.damage?.guardPathField&&execution){
+      const paths=execution.guardPathFields??=new Map();
+      const pathKey=`${effect.damage.guardPathField}:${effectAngle}`;
+      const instanceId=InstalledAreaFieldService.nextId(source,effect.damage.guardPathField);
+      paths.set(pathKey,instanceId);
+      effect.guardPathId=instanceId;
+    }
+
     if(spec.presentation?.colorVariants?.length){
       const color=AttackPresentationColorService.variant(source,spec,module);
       if(color){
@@ -85886,11 +85985,13 @@ const AttackModuleService=Object.freeze({
         if(field.pathTimeline&&Number(module.revealSpeed)>0)field.pathTimeline={...field.pathTimeline,revealRatio:Math.max(.001,Math.min(.49,range/Number(module.revealSpeed)*1000/Math.max(1,Number(module.duration)||1)))};
         const linked=AbilityService.attackById(source.character,String(module.attackId||''));
         const attack=linked?AugmentService.prepareAttack(source,linked,now):(module.damageOnTrigger===false?null:spec);
-        const state=InstalledAreaFieldService.activatePoint(source,field,{x:source.x,y:source.y},{attack,execution,now});
+        const instanceId=execution?.guardPathFields?.get(`${module.stateKey}:${field.angle}`);
+        if(instanceId)field.guardPathId=instanceId;
+        const state=InstalledAreaFieldService.activatePoint(source,field,{x:source.x,y:source.y},{attack,execution,now,instanceId});
         if(state&&module.retainRecentPath===true){
           if(!(source._recentProjectilePathFields instanceof Map))source._recentProjectilePathFields=new Map();
           const key=String(module.stateKey),history=source._recentProjectilePathFields.get(key)||[];
-          history.unshift({pointX:source.x,pointY:source.y,startedAt:now,module:{...field}});
+          history.unshift({pointX:source.x,pointY:source.y,startedAt:now,module:{...state.module}});
           history.length=Math.min(history.length,Math.max(1,Number(module.recentPathLimit)||3));
           source._recentProjectilePathFields.set(key,history);
         }
@@ -109370,7 +109471,7 @@ const CharacterDescriptionService=Object.freeze({
     return String(text??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   },
   effectColor(type){
-    const buffStyle={regen:'regeneration',immunity:'statusImmunity'}[type];
+    const buffStyle={regen:'regeneration',immunity:'statusImmunity',attackRate:'attackRate',staminaCost:'staminaCost'}[type];
     return buffStyle?BuffStatusPresentation.styles[buffStyle]?.rgb:StatusPresentation.cc[type]?.rgb;
   },
   highlight(character,text){
@@ -113307,6 +113408,7 @@ const AttackGuardService=Object.freeze({
   },
   blockAdvancingFront(context,origin,angle,start,end,halfWidth,handled,now=performance.now()){
     const cos=Math.cos(angle),sin=Math.sin(angle);
+    let firstBlock=null;
     for(const guard of this.active.values()){
       const target=guard.source;
       if(!target?.alive||handled.has(target.id)||guard.expiresAt<=now||
@@ -113351,9 +113453,20 @@ const AttackGuardService=Object.freeze({
       }
       if(!contact)continue;
 
+      if(context.guardPathId){
+        if(!firstBlock||contact.along<firstBlock.contact.along)firstBlock={guard,contact};
+        continue;
+      }
       handled.add(target.id);
       this.confirmDamageBlock(guard,{...context,target},contact,now);
     }
+    if(!firstBlock)return null;
+    const {guard,contact}=firstBlock;
+    handled.add(guard.source.id);
+    this.confirmDamageBlock(guard,{
+      ...context,target:guard.source,guardPathRange:contact.along
+    },contact,now);
+    return contact.along;
   },
   broadcastBlockResolution(context){
     if(
@@ -113387,7 +113500,9 @@ const AttackGuardService=Object.freeze({
         ),
       impactType:String(
         context?.impact?.type||''
-      )
+      ),
+      guardPathId:context.guardPathId,
+      guardPathRange:context.guardPathRange
     });
   },
   blockDamage(context,now=performance.now()){
@@ -142865,14 +142980,14 @@ const OFFICIAL_DUELS_MAP_SOURCE=Object.freeze([
 ,
     Object.freeze({id:"official-ffa-closed-07",name:"FFA 비오픈맵7",mode:"ffa",rows:54,cols:54,tileWorldSize:50,wallRects:Object.freeze([[3,3,3,13],[3,3,40,50],[0,6,19,19],[0,6,34,34],[4,13,3,3],[4,13,50,50],[10,18,19,19],[10,18,34,34],[19,19,0,6],[19,19,10,22],[19,19,31,43],[19,19,47,53],[20,22,19,19],[20,22,34,34],[26,27,26,27],[31,33,19,19],[31,33,34,34],[34,34,0,6],[34,34,10,22],[34,34,31,43],[34,34,47,53],[35,43,19,19],[35,43,34,34],[40,49,3,3],[40,49,50,50],[50,50,3,13],[50,50,40,50],[47,53,19,19],[47,53,34,34]])}),
     Object.freeze({id:"official-ffa-closed-08",name:"FFA 비오픈맵8",mode:"ffa",rows:54,cols:54,tileWorldSize:50,wallRects:Object.freeze([[16,16,16,25],[16,16,28,37],[17,25,16,16],[17,25,37,37],[28,36,16,16],[28,36,37,37],[37,37,16,25],[37,37,28,37]])}),
-    Object.freeze({id:"official-ffa-closed-09",name:"FFA 비오픈맵9",mode:"ffa",rows:54,cols:54,tileWorldSize:50,wallRects:Object.freeze([[0,7,0,53],[8,45,0,7],[8,45,46,53],[46,53,0,53]])}),
+    Object.freeze({id:"official-ffa-closed-09",name:"FFA 비오픈맵9",mode:"ffa",rows:54,cols:54,tileWorldSize:50,wallRects:Object.freeze([[2,7,33,33],[6,6,10,16],[6,7,31,31],[7,7,10,17],[8,12,10,11],[8,18,31,33],[10,10,41,47],[11,11,40,47],[12,16,46,47],[13,13,11,11],[17,17,46,46],[19,19,20,25],[19,19,28,33],[20,20,2,25],[20,24,28,34],[21,21,8,25],[22,22,6,25],[23,24,19,25],[25,25,19,24],[25,25,29,34],[28,28,19,24],[28,28,29,34],[29,33,19,25],[29,30,28,34],[31,31,28,47],[32,32,28,45],[33,33,28,51],[34,34,20,25],[34,34,28,33],[35,45,20,22],[36,36,7,7],[37,41,6,7],[40,40,42,42],[41,45,42,43],[42,42,6,13],[43,43,6,12],[46,51,20,20],[46,47,22,22],[46,46,36,43],[47,47,37,43]])}),
     Object.freeze({id:"official-ffa-closed-10",name:"FFA 비오픈맵10",mode:"ffa",rows:54,cols:54,tileWorldSize:50,wallRects:Object.freeze([[0,3,0,26],[4,7,26,26],[13,13,29,40],[14,14,28,40],[24,24,24,29],[15,24,39,40],[4,25,0,3],[25,25,24,24],[25,25,29,29],[25,25,39,39],[26,26,0,7],[27,27,46,53],[28,28,14,14],[28,28,24,24],[28,28,29,29],[29,29,24,29],[29,38,13,14],[39,39,13,25],[40,40,13,24],[46,49,27,27],[28,49,50,53],[50,53,27,53]])})
 ,
-    Object.freeze({id:"official-team-open-01",name:"팀전 오픈맵1",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[8,8,14,14],[7,9,11,12],[7,9,16,17],[10,10,43,43],[9,11,40,41],[9,11,45,46],[24,24,6,6],[23,25,3,4],[23,25,8,9],[26,26,35,35],[25,27,32,33],[25,27,37,38]])}),
+    Object.freeze({id:"official-team-open-01",name:"팀전 오픈맵1",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,2,0,49],[3,4,0,2],[3,4,47,49],[6,6,12,37],[14,20,10,10],[14,20,39,39],[28,28,12,37],[30,31,0,2],[30,31,47,49],[32,34,0,49]])}),
     Object.freeze({id:"official-team-open-02",name:"팀전 오픈맵2",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[2,2,18,31],[7,8,14,17],[7,8,32,35],[13,21,5,5],[13,21,44,44],[26,27,14,17],[26,27,32,35],[32,32,18,31]])}),
     Object.freeze({id:"official-team-open-03",name:"팀전 오픈맵3",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[5,5,8,13],[5,5,39,45],[6,10,8,8],[10,10,24,27],[6,11,45,45],[24,24,22,25],[23,28,4,4],[24,28,41,41],[29,29,4,10],[29,29,36,41]])}),
     Object.freeze({id:"official-team-open-04",name:"팀전 오픈맵4",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[5,5,15,23],[5,5,37,44],[10,10,8,17],[10,12,32,32],[11,18,5,5],[16,23,44,44],[22,24,17,17],[24,24,32,41],[29,29,5,12],[29,29,26,34]])}),
-    Object.freeze({id:"official-team-open-05",name:"팀전 오픈맵5",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[4,4,14,14],[5,5,15,15],[6,6,27,38],[6,6,41,41],[7,7,11,11],[6,7,16,16],[7,7,42,42],[8,8,12,12],[8,8,15,15],[8,8,43,43],[9,9,13,14],[9,9,44,44],[10,10,45,45],[24,24,4,4],[25,25,5,5],[25,25,35,36],[26,26,6,6],[26,26,34,34],[26,26,37,37],[27,27,7,7],[27,27,38,38],[28,28,8,8],[28,28,11,22],[27,28,33,33],[29,29,34,34],[30,30,35,35]])}),
+    Object.freeze({id:"official-team-open-05",name:"팀전 오픈맵5",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[6,6,27,38],[8,8,11,17],[13,13,6,9],[14,20,6,6],[14,20,43,43],[16,18,24,25],[21,21,40,43],[26,26,32,38],[28,28,11,22]])}),
     Object.freeze({id:"official-team-open-06",name:"팀전 오픈맵6",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[5,5,19,37],[2,7,42,42],[6,10,37,37],[11,14,14,14],[20,23,35,35],[24,28,12,12],[29,29,12,30],[27,32,7,7]])}),
     Object.freeze({id:"official-team-open-07",name:"팀전 오픈맵7",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[6,6,7,15],[7,7,38,44],[6,8,3,4],[10,11,40,41],[10,12,11,11],[14,16,44,44],[18,20,5,5],[23,24,8,9],[22,24,38,38],[27,27,5,11],[28,28,34,42],[26,28,45,46]])}),
     Object.freeze({id:"official-team-open-08",name:"팀전 오픈맵8",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,0,0,3],[0,0,46,49],[1,3,0,0],[1,3,49,49],[3,4,34,34],[5,7,7,7],[7,7,30,31],[7,7,37,38],[8,8,4,10],[9,11,7,7],[10,11,34,34],[23,24,15,15],[23,25,42,42],[26,26,39,45],[27,27,11,12],[27,27,18,19],[27,29,42,42],[30,31,15,15],[31,33,0,0],[31,33,49,49],[34,34,0,3],[34,34,46,49]])}),
@@ -142897,10 +143012,10 @@ const OFFICIAL_DUELS_MAP_SOURCE=Object.freeze([
     Object.freeze({id:"official-team-closed-02",name:"팀전 비오픈맵2",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,0,46,49],[0,1,0,13],[1,3,49,49],[3,5,17,17],[2,5,39,39],[2,7,0,1],[5,7,7,7],[7,7,34,37],[7,7,39,39],[7,7,41,44],[9,9,4,5],[9,9,9,10],[10,10,27,29],[9,12,39,39],[11,13,7,7],[7,13,20,20],[14,14,16,24],[14,19,29,29],[15,20,20,20],[20,20,25,33],[21,23,42,42],[24,24,20,22],[22,25,10,10],[25,25,39,40],[25,25,44,45],[27,27,5,8],[27,27,10,10],[27,27,12,15],[21,27,29,29],[27,29,42,42],[29,31,32,32],[29,32,10,10],[27,32,48,49],[31,33,0,0],[34,34,0,3],[33,34,36,49]])}),
     Object.freeze({id:"official-team-closed-03",name:"팀전 비오픈맵3",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[3,3,5,11],[6,7,20,21],[5,10,2,2],[5,10,41,45],[9,11,33,35],[10,12,11,15],[16,18,16,33],[14,20,4,4],[14,20,45,45],[22,24,34,38],[23,25,14,16],[27,28,28,29],[24,29,4,8],[24,29,47,47],[31,31,38,44]])}),
     Object.freeze({id:"official-team-closed-04",name:"팀전 비오픈맵4",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[2,3,27,29],[2,4,10,10],[6,6,18,22],[9,9,26,31],[4,11,42,42],[4,13,4,6],[11,13,37,37],[13,14,18,31],[10,18,47,47],[20,21,18,31],[21,23,12,12],[16,24,2,2],[25,25,18,23],[28,28,27,31],[23,30,7,7],[21,30,43,45],[31,32,20,22],[30,32,39,39]])}),
-    Object.freeze({id:"official-team-closed-05",name:"팀전 비오픈맵5",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,2,15,15],[0,2,32,32],[2,8,9,10],[1,8,39,39],[1,10,47,48],[4,13,27,27],[7,13,36,36],[0,14,0,0],[11,15,43,43],[11,16,20,21],[11,17,14,14],[19,23,6,6],[18,23,28,29],[17,23,35,35],[21,27,13,13],[21,30,22,22],[26,32,39,40],[24,33,1,2],[26,33,10,10],[32,34,17,17],[32,34,34,34],[20,34,49,49]])}),
-    Object.freeze({id:"official-team-closed-06",name:"팀전 비오픈맵6",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,1,0,11],[1,1,42,46],[2,2,29,31],[5,5,12,22],[5,6,36,41],[8,8,3,9],[9,10,19,23],[11,11,31,44],[14,14,11,12],[16,16,1,4],[16,16,28,32],[18,18,17,21],[18,18,45,48],[20,20,37,38],[23,23,5,18],[24,25,26,30],[26,26,40,46],[28,29,8,13],[29,29,27,37],[32,32,18,20],[33,33,3,7],[33,34,38,49]])}),
-    Object.freeze({id:"official-team-closed-07",name:"팀전 비오픈맵7",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[3,3,2,47],[10,10,5,8],[11,11,41,44],[5,13,24,24],[4,14,2,2],[4,15,47,47],[15,19,21,21],[15,19,28,28],[12,21,10,10],[13,22,39,39],[23,23,5,8],[24,24,41,44],[21,29,25,25],[19,30,2,2],[20,30,47,47],[31,31,2,47]])}),
-    Object.freeze({id:"official-team-closed-08",name:"팀전 비오픈맵8",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,0,0,49],[6,10,18,19],[6,10,30,31],[11,11,14,15],[11,11,34,35],[12,12,21,28],[1,16,0,3],[1,16,46,49],[17,17,0,49],[22,22,21,28],[23,23,14,15],[23,23,34,35],[24,28,18,19],[24,28,30,31],[18,33,0,3],[18,33,46,49],[34,34,0,49]])}),
+    Object.freeze({id:"official-team-closed-05",name:"팀전 비오픈맵5",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,0,0,49],[1,6,0,0],[1,6,49,49],[3,7,8,12],[3,7,37,41],[11,11,17,32],[12,15,17,17],[13,21,10,10],[13,21,39,39],[19,22,32,32],[23,23,17,32],[27,31,8,12],[27,31,37,41],[28,33,0,0],[28,33,49,49],[34,34,0,49]])}),
+    Object.freeze({id:"official-team-closed-06",name:"팀전 비오픈맵6",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,3,0,3],[0,3,46,49],[2,2,32,39],[4,5,0,1],[4,5,48,49],[5,12,24,24],[5,5,36,39],[12,21,5,6],[12,15,32,32],[13,13,12,24],[13,22,43,44],[17,17,24,25],[19,22,17,17],[21,21,25,37],[22,29,25,25],[29,30,0,1],[29,29,10,13],[29,30,48,49],[31,34,0,3],[31,34,46,49],[32,32,10,17]])}),
+    Object.freeze({id:"official-team-closed-07",name:"팀전 비오픈맵7",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,6,9,10],[0,3,46,49],[7,8,29,37],[9,9,17,23],[10,10,17,25],[11,14,17,18],[12,12,5,12],[12,12,37,44],[13,21,12,12],[13,21,37,37],[15,15,18,18],[16,18,24,25],[19,19,31,31],[20,23,31,32],[22,22,5,12],[22,22,37,44],[24,24,24,32],[25,25,26,32],[26,27,12,20],[28,34,39,40],[31,34,0,3]])}),
+    Object.freeze({id:"official-team-closed-08",name:"팀전 비오픈맵8",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,2,10,39],[3,4,10,11],[3,4,38,39],[6,10,20,20],[6,7,28,29],[8,12,29,29],[11,12,20,21],[14,15,10,11],[14,15,38,39],[16,18,10,39],[19,20,10,11],[19,20,38,39],[22,26,20,20],[22,23,28,29],[24,28,29,29],[27,28,20,21],[30,31,10,11],[30,31,38,39],[32,34,10,39]])}),
     Object.freeze({id:"official-team-closed-09",name:"팀전 비오픈맵9",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,2,15,15],[4,5,29,30],[5,5,39,45],[3,6,20,20],[6,9,15,15],[10,11,15,34],[10,12,42,42],[12,15,15,17],[12,16,32,34],[16,18,23,26],[18,22,15,17],[19,22,32,34],[22,24,7,7],[23,24,15,34],[25,28,34,34],[29,29,4,10],[29,30,19,20],[28,31,29,29],[32,34,34,34]])}),
     Object.freeze({id:"official-team-closed-10",name:"팀전 비오픈맵10",mode:"team",rows:35,cols:50,tileWorldSize:50,wallRects:Object.freeze([[0,0,0,49],[1,3,0,32],[9,9,13,39],[14,14,19,19],[1,14,49,49],[13,15,16,17],[13,15,21,22],[4,19,0,3],[20,20,30,30],[19,21,27,28],[19,21,32,33],[10,22,39,39],[12,24,10,10],[25,25,10,36],[15,30,46,49],[20,33,0,0],[31,33,17,49],[34,34,0,49]])})
 ]);

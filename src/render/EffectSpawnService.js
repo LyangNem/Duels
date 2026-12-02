@@ -503,6 +503,7 @@ const EffectSpawnService=Object.freeze({
     let hitAny=false;
 
     if(mode==='progressive-rect'){
+      if(Number.isFinite(effect.guardPathLimit))return false;
       const range=Math.min(Math.max(0,Number(module?.range)||Number(effect.range)||0),Math.max(0,Number(effect.range)||0));
       const halfWidth=Math.max(
         0,
@@ -587,9 +588,14 @@ const EffectSpawnService=Object.freeze({
       if(damage.projectileClearOnly===true)return hitAny;
 
       if(damage.guardAdvancingFront===true&&currentLength>previousLength){
-        AttackGuardService.blockAdvancingFront({
-          source,attack:state.attack,execution:state.execution,impact:{type:'effect-animation'}
+        const blockedAt=AttackGuardService.blockAdvancingFront({
+          source,attack:state.attack,execution:state.execution,
+          impact:{type:'effect-animation'},guardPathId:effect.guardPathId
         },{x:cx,y:cy},angle,previousLength,currentLength,halfWidth,state.execution.hitTargets);
+        if(blockedAt!==null&&effect.guardPathId){
+          InstalledAreaFieldService.clipGuardPath(source,effect.guardPathId,blockedAt);
+          currentLength=blockedAt;
+        }
       }
       const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
       const visitTarget=target=>{

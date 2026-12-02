@@ -144,6 +144,48 @@ const InstalledAreaFieldService=Object.freeze({
     );
   },
 
+  clippedPathTimeline(timeline,range,limit){
+    return timeline&&range>0
+      ?{...timeline,revealRatio:(Number(timeline.revealRatio)||.1)*limit/range}
+      :timeline;
+  },
+
+  guardPathModule(module,limit){
+    const range=Number(module.range)||0;
+    if(!Number.isFinite(limit)||limit>=range)return module;
+    return {...module,range:limit,pathTimeline:this.clippedPathTimeline(module.pathTimeline,range,limit)};
+  },
+
+  clipGuardPath(source,pathId,limit){
+    if(!pathId||!Number.isFinite(limit)||limit<0)return false;
+    let matched=false;
+    for(const effect of Training.fx){
+      if(effect.sourceEntityId!==source.id||effect.guardPathId!==pathId||limit>effect.range)continue;
+      effect.guardPathLimit=Math.min(effect.guardPathLimit??Infinity,limit);
+      matched=true;
+    }
+    for(const state of source.actionState.values()){
+      if(state?.kind!==this.KIND||state.module?.guardPathId!==pathId||limit>state.module.range)continue;
+      state.module=this.guardPathModule(state.module,limit);
+      const effect=EffectSpawnService.keyed.get(state.areaEffectKey);
+      if(effect){
+        effect.range=state.module.range;
+        effect.pathTimeline=state.module.pathTimeline;
+        effect.rangeTransition=null;
+      }
+      matched=true;
+    }
+    for(const history of source._recentProjectilePathFields?.values()||[]){
+      for(const path of history){
+        if(path.module?.guardPathId===pathId){
+          path.module=this.guardPathModule(path.module,limit);
+          matched=true;
+        }
+      }
+    }
+    return matched;
+  },
+
   pathTimeline(state,now=performance.now()){
     const config=state?.module?.pathTimeline;
     if(!config||state?.phase!=='point')return null;
@@ -1269,6 +1311,18 @@ const InstalledAreaFieldService=Object.freeze({
         range=timeline.length;
       }
 
+      if(state.module?.guardPathId){
+        const pathEffect=Training.fx.find(effect=>
+          effect.sourceEntityId===state.guardPathSourceId&&
+          effect.guardPathId===state.module.guardPathId
+        );
+        if(pathEffect?.animationState){
+          const traveled=pathEffect.guardPathLimit??
+            pathEffect.range*pathEffect.animationState.previousProgress;
+          range=Math.min(range,Math.max(0,traveled-(timeline?.offset||0)));
+        }
+        if(range<=0)return null;
+      }
       return {
         source:{x,y},
         module:{
@@ -1672,6 +1726,15 @@ const InstalledAreaFieldService=Object.freeze({
       !Number.isFinite(Number(point.y))
     )return false;
 
+    if(module.guardPathId){
+      const pathEffect=Training.fx.find(effect=>
+        effect.sourceEntityId===source.id&&effect.guardPathId===module.guardPathId
+      );
+      const pathState=source.actionState.get(this.storageKey(module.guardPathId));
+      const limit=Math.min(pathEffect?.guardPathLimit??Infinity,pathState?.module?.range??Infinity);
+      module=this.guardPathModule(module,limit);
+    }
+
     const baseStateKey=this.baseKey(module);
 
     const placementBlockRadius=Math.max(
@@ -1775,6 +1838,7 @@ const InstalledAreaFieldService=Object.freeze({
       pointX:x,
       pointY:y,
       presentationUpdatedAt:now,
+      guardPathSourceId:module.guardPathId?source.id:null,
       startedAt:now,
       armedAt:now+Math.max(0,Number(module.armDelay)||0),
       endsAt:duration===Infinity?Infinity:now+duration,

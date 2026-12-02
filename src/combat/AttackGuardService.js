@@ -332,6 +332,7 @@ const AttackGuardService=Object.freeze({
   },
   blockAdvancingFront(context,origin,angle,start,end,halfWidth,handled,now=performance.now()){
     const cos=Math.cos(angle),sin=Math.sin(angle);
+    let firstBlock=null;
     for(const guard of this.active.values()){
       const target=guard.source;
       if(!target?.alive||handled.has(target.id)||guard.expiresAt<=now||
@@ -376,9 +377,20 @@ const AttackGuardService=Object.freeze({
       }
       if(!contact)continue;
 
+      if(context.guardPathId){
+        if(!firstBlock||contact.along<firstBlock.contact.along)firstBlock={guard,contact};
+        continue;
+      }
       handled.add(target.id);
       this.confirmDamageBlock(guard,{...context,target},contact,now);
     }
+    if(!firstBlock)return null;
+    const {guard,contact}=firstBlock;
+    handled.add(guard.source.id);
+    this.confirmDamageBlock(guard,{
+      ...context,target:guard.source,guardPathRange:contact.along
+    },contact,now);
+    return contact.along;
   },
   broadcastBlockResolution(context){
     if(
@@ -412,7 +424,9 @@ const AttackGuardService=Object.freeze({
         ),
       impactType:String(
         context?.impact?.type||''
-      )
+      ),
+      guardPathId:context.guardPathId,
+      guardPathRange:context.guardPathRange
     });
   },
   blockDamage(context,now=performance.now()){

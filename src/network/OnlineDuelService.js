@@ -1675,7 +1675,9 @@ charRow.appendChild(card);
     attackerPid,
     attackId,
     executionSequence,
-    impactType
+    impactType,
+    guardPathId,
+    guardPathRange
   }={}){
     if(!this.active||this.roundResolving)return false;
 
@@ -1690,7 +1692,9 @@ charRow.appendChild(card);
         0,
         Math.floor(Number(executionSequence)||0)
       ),
-      impactType:String(impactType||'')
+      impactType:String(impactType||''),
+      guardPathId,
+      guardPathRange
     });
     return true;
   },
@@ -2097,6 +2101,9 @@ charRow.appendChild(card);
 
     if(payload.type==='duel-attack-guard-resolved'){
       const attacker=OnlineParticipantEntityService.entity(String(payload.attackerPid||''));
+      if(attacker&&pid===payload.defenderPid&&payload.impactType==='effect-animation'){
+        InstalledAreaFieldService.clipGuardPath(attacker,payload.guardPathId,payload.guardPathRange);
+      }
       if(attacker?.character?.reactiveEquipment)ReactiveEquipmentService.blocked(attacker,String(payload.defenderPid||''),`${attacker.id}:${payload.attackId}:execution:${payload.executionSequence}`);
       return true;
     }
