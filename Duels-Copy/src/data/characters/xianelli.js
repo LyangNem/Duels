@@ -22,21 +22,21 @@
       "key": "LMB",
       "name": "비도술",
       "attack": "lmb",
-      "text": "적을 관통하는 비도를 던져 거리에 따라 피해. 착탄 지점에 {v:attacks.lmb.modules.0.arrival.linger.duration|seconds}초간 비도를 남기며 접근 시 회수해 스테미나 {v:attacks.lmb.modules.0.arrival.linger.sourcePickupRestore.amount} 회복 ({minDamage}~{maxDamage})"
+      "text": "적을 관통하는 비도 투척. 착탄 지점에 남은 비도에 접근하면 회수", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}, {"type": "neutral", "text": "비도 유지 {v:attacks.lmb.modules.0.arrival.linger.duration|seconds}초"}, {"type": "stamina", "text": "회수 시 스테미나 {v:attacks.lmb.modules.0.arrival.linger.sourcePickupRestore.amount} 회복"}]}]
     },
     {
       "key": "RMB",
       "name": "순보",
       "attack": "rmb",
       "linkedAttack": "shunpoHit",
-      "text": "현재 위치에 {v:attacks.shunpoDagger.modules.0.arrival.linger.duration|seconds}초간 비도를 남기고 조준 위치의 가까운 비도로 순간이동. 도착 지점에 피해 ({linkedDamage})"
+      "text": "현재 위치에 비도를 남기고 조준 지점에 가까운 비도로 순간이동. 도착 지점 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "neutral", "text": "비도 유지 {v:attacks.shunpoDagger.modules.0.arrival.linger.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "비도술 오의",
       "attack": "counter",
       "linkedAttack": "counterDagger",
-      "text": "원형 회전 피해 ({damage}) / {v:attacks.counter.modules.1.count}방향 비도 피해 ({linkedMinDamage}~{linkedMaxDamage})"
+      "text": "주변을 회전 공격하고 비도를 {v:attacks.counter.modules.1.count}방향으로 투척", "effects": [{"values": [{"type": "damage", "text": "회전 피해 {damage}"}, {"type": "damage", "text": "비도 피해 {linkedMinDamage}~{linkedMaxDamage}"}]}]
     }
   ],
   "attacks": {

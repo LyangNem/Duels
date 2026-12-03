@@ -65,6 +65,7 @@ const HealthService=Object.freeze({
     let defeated=entity.health<=0;
     let defeatPrevented=false;
     let defeatReplacementPresentation=null;
+    let targetReplaced=false;
 
     if(defeated&&typeof options.beforeDefeat==='function'){
       const decision=options.beforeDefeat({
@@ -96,6 +97,7 @@ const HealthService=Object.freeze({
           now
         );
       if(replacement?.prevented===true){
+        targetReplaced=true;
         if(replacement.presentDefeat===true){
           defeatReplacementPresentation={
             point:replacement.presentationPoint||null
@@ -115,6 +117,12 @@ const HealthService=Object.freeze({
       }
     }
 
+
+    if(defeated&&TagMatchService.replaceDefeat(entity,now)){
+      defeated=false;
+      defeatPrevented=true;
+      targetReplaced=true;
+    }
 
     if(defeated){
       if(typeof ModeGearPresentationService!=='undefined')ModeGearPresentationService.captureDeath(entity,now);
@@ -153,6 +161,7 @@ const HealthService=Object.freeze({
       healthDamage:actual,
       defeated,
       defeatPrevented,
+      targetReplaced,
       defeatReplacementPresentation
     };
   },

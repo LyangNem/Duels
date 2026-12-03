@@ -156,9 +156,9 @@ const CounterModuleService=Object.freeze({
       modules:Object.freeze(modules)
     });
   },
-  targetPointPreviewAttack(windup){
+  targetPointPreviewAttack(windup,source=null){
     const area=windup?.previewTargetPointArea;
-    const point=windup?.targetPoint;
+    const point=source?AttackService.resolveAimTargetPoint(source,windup?.attack,windup?.targetPoint):windup?.targetPoint;
     if(
       !area||
       !point||
@@ -249,10 +249,7 @@ const CounterModuleService=Object.freeze({
       module.cc;
     const resolvedCc=ProgressScaledAttackService.counterCc(resolvedAttack,baseCc);
     const counterKind=
-      CounterStockService.peekKind(
-        source,
-        now
-      );
+      (context.network===true&&context.confirmedCounterKind)||CounterStockService.peekKind(source,now);
     const alternate=
       module.alternateWhen||null;
     const alternateKindMatched=
@@ -294,6 +291,7 @@ const CounterModuleService=Object.freeze({
     );
 
     source.counterWindup={
+      networkReplay:context.network===true,
       abilityId:context.ability.id,
       startedCharacterId:
         String(source.character?.id||''),
@@ -334,6 +332,7 @@ const CounterModuleService=Object.freeze({
       releaseRequested:false,
       holding:true,
       angle:context.angle,
+      targetEntityId:String(context.targetEntityId||''),
       targetPointMode:String(module.targetPointMode||''),
       targetPoint:
         String(module.targetPointMode||'')==='aim-point'
@@ -372,7 +371,7 @@ const CounterModuleService=Object.freeze({
     {
       const targetPreviewAttack=
         this.targetPointPreviewAttack(
-          source.counterWindup
+          source.counterWindup,source
         );
       const previewAttack=
         targetPreviewAttack||
@@ -433,7 +432,10 @@ const CounterModuleService=Object.freeze({
     const windup=source?.counterWindup;
     if(!windup)return false;
 
-    const angle=Number(resolveAim?.());
+    const target=windup.targetEntityId?EntityService.items.get(windup.targetEntityId):null;
+    const angle=windup.targetEntityId
+      ?(target?.alive?Math.atan2(target.y-source.y,target.x-source.x):windup.angle)
+      :Number(resolveAim?.());
     if(Number.isFinite(angle)){
       windup.angle=angle;
     }
@@ -446,7 +448,7 @@ const CounterModuleService=Object.freeze({
     {
       const targetPreviewAttack=
         this.targetPointPreviewAttack(
-          windup
+          windup,source
         );
       const previewAttack=
         targetPreviewAttack||
@@ -860,6 +862,8 @@ const CounterModuleService=Object.freeze({
       windup.angle,
       {
         completedWindup:true,
+        targetEntityId:windup.targetEntityId,
+        networkReplay:windup.networkReplay===true,
         extraModules:resolvedCounterCc?[resolvedCounterCc]:[],
         targetPoint:
           windup.targetPoint&&

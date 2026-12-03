@@ -487,6 +487,8 @@ const ClusterSummonService=Object.freeze({
       );
     }
 
+    if(policy.presentationStageMode)ModeStateService.set(owner,policy.presentationStageMode,inheritedStage);
+
     const absorbDelay=Math.max(0,Number(policy.absorbRemainingAfterMs)||0);
     if(this.entities(owner,String(policy.summonKey||'')).some(entity=>entity.alive)){
       const absorbStateKey=`cluster-replacement-absorb:${String(policy.summonKey||'')}`;

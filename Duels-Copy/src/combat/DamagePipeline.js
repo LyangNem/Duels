@@ -79,6 +79,7 @@ const DamagePipeline=Object.freeze({
 
     if(
       target.invincibleUntil>now||
+      target.spawnProtectionUntil>now||
       BuffService.live(target,'invulnerable',now).length>0||
       (typeof ActionStateCombatPolicyService!=='undefined'&&targetPolicy?.ignoreEvasionInvulnerable!==true&&ActionStateCombatPolicyService.isEvasionUntargetable(target,now))
     ){
@@ -88,6 +89,7 @@ const DamagePipeline=Object.freeze({
     }
 
     if(impact?.contactOnly===true){
+      NaturalHealthRegenActivityService.mark(target,now);
       const contact={
         applied:false,
         hit:true,
@@ -103,7 +105,10 @@ const DamagePipeline=Object.freeze({
         impact,
         now
       };
-      if(contact.confirmContact)NetworkHitAuthorityService.notify(contact);
+      if(contact.confirmContact){
+        AugmentService.onDamageApplied(contact);
+        NetworkHitAuthorityService.notify(contact);
+      }
       return contact;
     }
 
@@ -212,6 +217,7 @@ const DamagePipeline=Object.freeze({
 
     if(rawDamage<=0){
       if(preserveZeroDamageHit){
+        NaturalHealthRegenActivityService.mark(target,now);
         return {
           applied:false,
           hit:true,
@@ -361,6 +367,8 @@ const DamagePipeline=Object.freeze({
           defeatPrevented:false
         };
 
+    if(shieldResult.remaining<=0)NaturalHealthRegenActivityService.mark(target,now);
+
     const totalApplied=
       Math.max(0,Number(durabilityAbsorbed)||0)+
       Math.max(0,Number(shieldResult.absorbed)||0)+
@@ -396,6 +404,7 @@ const DamagePipeline=Object.freeze({
         Math.max(0,Number(resourceLayerResult.healthDamage)||0),
       prevented:healthResult.prevented===true||healthResult.defeatPrevented===true,
       defeatPrevented:healthResult.defeatPrevented===true,
+      targetReplaced:healthResult.targetReplaced===true,
       defeated:healthResult.defeated,
       source,target,attack,execution,impact,now
     };

@@ -1,4 +1,8 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"terdion-weapon-action","motionMs":180,"motion":{"rotation":0.77,"travelX":-0.55},"rotationStateKey":"terdion-weapon-spin","rotationMs":450,"conditions":[{"type":"state.mode-is","stateKey":"terdion-weapon-style","initial":"blasting-cartridge-bundle","value":"blasting-cartridge-bundle","expiresAfterMs":650,"expiredValue":"blasting-cartridge-bundle","ageStateKey":"terdion-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"terdion-quarry-charge","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"terdion-weapon-action","motionMs":180,"motion":{"rotation":0.77,"travelX":-0.55},"rotationStateKey":"terdion-weapon-spin","rotationMs":450,"conditions":[{"type":"state.mode-is","stateKey":"terdion-weapon-style","initial":"blasting-cartridge-bundle","value":"terdion-quarry-charge","expiresAfterMs":650,"expiredValue":"blasting-cartridge-bundle","ageStateKey":"terdion-weapon-action"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
   "id": "terdion",
   "name": "테르디온",
   "englishName": "Terdion",
@@ -17,33 +21,34 @@
     "difficulty": 3
   },
   "desc": "폭약을 지속적으로 투척하고 폭발과 넉백으로 전장을 제어하는 캐릭터",
+  "tooltipKeywords": ["도화선"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "폭발 주의",
       "showCost": false,
-      "text": "착탄 {v:attacks.lmbExplosion.modules.0.delay|seconds}초 뒤 폭발하며 중심에 가까울수록 피해와 넉백 증가"
+      "text": "비행 중 도화선이 줄어들며 착탄 후 잠시 뒤 폭발. 폭발 중심에 가까울수록 피해와 넉백 증가"
     },
     {
       "key": "LMB",
       "name": "폭약 카트리지",
       "attack": "lmb",
       "linkedAttack": "lmbExplosion",
-      "text": "폭약 카트리지를 투척하며 적중하거나 사거리 끝에 착탄({damage}/{linkedDamage})"
+      "text": "폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~중)"}]}]
     },
     {
       "key": "RMB",
       "name": "발파 폭약",
       "attack": "rmb",
       "linkedAttack": "rmbExplosion",
-      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 폭발이 닿은 벽 파괴 ({damage}/{linkedDamage})"
+      "text": "지정 지점에 폭약 투척. 폭발은 벽에 막히며 닿은 벽 파괴", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutral", "text": "넉백(약~강)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "폭약밭",
       "attack": "counter",
       "linkedAttack": "counterExplosion",
-      "text": "주변 {v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척 ({damage}/{linkedDamage})"
+      "text": "{v:attacks.counter.modules.3.count}방향으로 폭약 카트리지 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}, {"values": [{"type": "damage", "text": "폭발 피해 {linkedMinDamage}~{linkedMaxDamage}"}, {"type": "neutralize", "text": "무력화 넉백(약~중)"}]}]
     }
   ],
   "attacks": {
@@ -66,9 +71,7 @@
               "atRange": true,
               "atTarget": true,
               "atWall": true,
-              "duration": {
-                "$ref": "attacks.lmbExplosion.modules.0.delay"
-              },
+              "duration": 0,
               "fadeOut": false,
               "triggerOnEnter": false,
               "removeOnTrigger": false,
@@ -89,7 +92,16 @@
             "attack.terdion.lmb-explosion"
           ],
           "oncePerProjectile": true,
-          "cancelDelayedOnRemove": true
+          "cancelDelayedOnRemove": true,
+          "fuse": {
+            "range": {
+              "$ref": "attacks.lmb.range"
+            },
+            "speed": {
+              "$ref": "attacks.lmb.modules.0.speed"
+            },
+            "arrivalDelay": 500
+          }
         },
         {
           "type": "projectile.presentation",
@@ -107,7 +119,8 @@
             "strokeColor": "#238f96",
             "innerColor": "#f5d9ab"
           }
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"blasting-cartridge-bundle"},
       ],
       "tags": [
         "평타"
@@ -126,10 +139,11 @@
           "range": {
             "$ref": "attacks.lmbExplosion.range"
           },
-          "delay": 500,
+          "delay": 0,
           "wallPolicy": "block",
           "color": "35,143,150",
-          "renderType": "areaCircle"
+          "renderType": "areaCircle",
+          "delayFromProjectileFuse": true
         },
         {
           "type": "damage.range-band-multiplier",
@@ -154,7 +168,8 @@
           "maxDistance": 100,
           "speed": 10,
           "oncePerExecution": true
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "평타"
@@ -179,9 +194,7 @@
           "range": {
             "$ref": "attacks.lmb.modules.0.radius"
           },
-          "duration": {
-            "$ref": "attacks.lmbExplosion.modules.0.delay"
-          },
+          "duration": 0,
           "fadeOut": false,
           "fillAlpha": 0,
           "strokeAlpha": 0,
@@ -192,7 +205,8 @@
           "remainingArcOffset": 6,
           "remainingArcLineWidth": 3,
           "remainingArcAlpha": 0.95,
-          "stateKey": "projectile-fuse"
+          "stateKey": "projectile-fuse",
+          "durationFromProjectileFuse": true
         }
       ],
       "tags": [
@@ -202,7 +216,7 @@
     "rmb": {
       "id": "attack.terdion.rmb",
       "damageRatio": 2,
-      "cost": 800,
+      "cost": 650,
       "cd": 1200,
       "range": 500,
       "presentation": {
@@ -220,9 +234,7 @@
               "atRange": true,
               "atTarget": true,
               "atWall": true,
-              "duration": {
-                "$ref": "attacks.rmbExplosion.modules.0.delay"
-              },
+              "duration": 0,
               "fadeOut": false,
               "triggerOnEnter": false,
               "removeOnTrigger": false,
@@ -249,7 +261,16 @@
             "attack.terdion.rmb-explosion"
           ],
           "oncePerProjectile": true,
-          "cancelDelayedOnRemove": true
+          "cancelDelayedOnRemove": true,
+          "fuse": {
+            "range": {
+              "$ref": "attacks.rmb.range"
+            },
+            "speed": {
+              "$ref": "attacks.rmb.modules.0.speed"
+            },
+            "arrivalDelay": 500
+          }
         },
         {
           "type": "projectile.presentation",
@@ -275,7 +296,8 @@
           "apexScale": 0.84,
           "apexAlpha": 0.4,
           "apexStrokeAlpha": 0.62
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"terdion-quarry-charge"}
       ],
       "tags": [
         "스킬"
@@ -283,7 +305,7 @@
     },
     "rmbExplosion": {
       "id": "attack.terdion.rmb-explosion",
-      "damageRatio": 6,
+      "damageRatio": 4.5,
       "cost": 0,
       "cd": 0,
       "range": 180,
@@ -294,10 +316,11 @@
           "range": {
             "$ref": "attacks.rmbExplosion.range"
           },
-          "delay": 500,
+          "delay": 0,
           "wallPolicy": "block",
           "color": "35,143,150",
-          "renderType": "areaCircle"
+          "renderType": "areaCircle",
+          "delayFromProjectileFuse": true
         },
         {
           "type": "damage.range-band-multiplier",
@@ -332,7 +355,8 @@
           "contactRange": {
             "$ref": "attacks.rmb.modules.0.radius"
           }
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"terdion-quarry-charge","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "스킬"
@@ -357,9 +381,7 @@
           "range": {
             "$ref": "attacks.rmb.modules.0.radius"
           },
-          "duration": {
-            "$ref": "attacks.rmbExplosion.modules.0.delay"
-          },
+          "duration": 0,
           "fadeOut": false,
           "fillAlpha": 0,
           "strokeAlpha": 0,
@@ -370,7 +392,8 @@
           "remainingArcOffset": 6,
           "remainingArcLineWidth": 3,
           "remainingArcAlpha": 0.95,
-          "stateKey": "projectile-fuse"
+          "stateKey": "projectile-fuse",
+          "durationFromProjectileFuse": true
         }
       ],
       "tags": [
@@ -396,9 +419,7 @@
               "atRange": true,
               "atTarget": true,
               "atWall": true,
-              "duration": {
-                "$ref": "attacks.counterExplosion.modules.0.delay"
-              },
+              "duration": 0,
               "fadeOut": false,
               "triggerOnEnter": false,
               "removeOnTrigger": false,
@@ -425,7 +446,16 @@
             "attack.terdion.counter-explosion"
           ],
           "oncePerProjectile": true,
-          "cancelDelayedOnRemove": true
+          "cancelDelayedOnRemove": true,
+          "fuse": {
+            "range": {
+              "$ref": "attacks.counter.range"
+            },
+            "speed": {
+              "$ref": "attacks.counter.modules.0.speed"
+            },
+            "arrivalDelay": 500
+          }
         },
         {
           "type": "delivery.delayed-projectile-volley",
@@ -468,7 +498,9 @@
           "apexScale": 0.84,
           "apexAlpha": 0.4,
           "apexStrokeAlpha": 0.62
-        }
+        },
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "terdion-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"terdion-weapon-style","value":"blasting-cartridge-bundle"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "terdion-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -488,10 +520,11 @@
           "range": {
             "$ref": "attacks.counterExplosion.range"
           },
-          "delay": 500,
+          "delay": 0,
           "wallPolicy": "block",
           "color": "35,143,150",
-          "renderType": "areaCircle"
+          "renderType": "areaCircle",
+          "delayFromProjectileFuse": true
         },
         {
           "type": "damage.range-band-multiplier",
@@ -516,7 +549,8 @@
           "maxDistance": 100,
           "speed": 10,
           "oncePerExecution": true
-        }
+        },
+        {"type":"effect.spawn","renderType":"weaponImageEcho","presentationAuthority":"target","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"oncePerExecution":true,"imageConfig":{"renderType":"weaponImage","style":"blasting-cartridge-bundle","scale":1.42,"angle":-0.48},"when":"on-hit"}
       ],
       "tags": [
         "반격"
@@ -541,9 +575,7 @@
           "range": {
             "$ref": "attacks.counter.modules.0.radius"
           },
-          "duration": {
-            "$ref": "attacks.counterExplosion.modules.0.delay"
-          },
+          "duration": 0,
           "fadeOut": false,
           "fillAlpha": 0,
           "strokeAlpha": 0,
@@ -554,7 +586,8 @@
           "remainingArcOffset": 6,
           "remainingArcLineWidth": 3,
           "remainingArcAlpha": 0.95,
-          "stateKey": "projectile-fuse"
+          "stateKey": "projectile-fuse",
+          "durationFromProjectileFuse": true
         }
       ],
       "tags": [

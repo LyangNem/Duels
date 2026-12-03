@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"raise-power-mark","scale":1.6,"angle":1.5707963267948966,"x":0,"y":0,"alpha":0.66,"motionStateKey":"raise-weapon-action","motionMs":380,"rotationStateKey":"raise-weapon-action","rotationMs":350}
+  ],
     id: "raise",
     name: "레이즈",
     englishName: "Raise",
@@ -18,17 +21,18 @@
         dash: [5, 5]
       }
     ],
-    tooltipSkills: [
-      {key: "LMB NEAR", name: "수동 차징", attack: "lmb", text: "캐릭터 주변에서 클릭으로 파워 펀치 충전. 최대 {multiClickMax}회"},
+    "tooltipKeywords": ["파워 펀치"],
+  tooltipSkills: [
+      {key: "LMB NEAR", name: "수동 차징", attack: "lmb", text: "클릭으로 파워 펀치 차징", "condition": "캐릭터 주변 클릭", "effects": [{"values": [{"type": "neutral", "text": "최대 {multiClickMax}회"}]}]},
       {
         key: "LMB FAR",
         name: "파워 펀치",
         attack: "lmb",
         costText: "스테미나 0",
-        text: "캐릭터 멀리서 클릭으로 차징한 충전량에 비례해 피해 ({minDamage}~{maxDamage})"
+        text: "차징량에 비례하는 파워 펀치", "condition": "캐릭터 바깥 클릭", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
       },
-      {key: "RMB", name: "도약 내려치기", attack: "rmb", text: "조준 방향으로 도약 후 착지 지점 주변 적 기절"},
-      {key: "L-Shift", name: "카운터 펀치", attack: "counter", text: "현재 파워 펀치 차징률에 비례해 범위와 피해 증가 ({minDamage}~{maxDamage})"}
+      {key: "RMB", name: "도약 내려치기", attack: "rmb", text: "조준 방향으로 도약 후 착지하며 주변 공격", "effects": [{"values":[{"type":"stun","text":"기절 {v:attacks.rmbLand.modules.1.duration|seconds}초"}]}]},
+      {key: "L-Shift", name: "카운터 펀치", attack: "counter", text: "파워 펀치 차징량에 비례해 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]}
     ],
     attacks: {
       lmb: {
@@ -92,7 +96,8 @@
             halfWidth: 35,
             wallPolicy: "block",
             contactType: "melee"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
@@ -121,7 +126,8 @@
             tags: ["이동기"],
             presentation: false,
             buffs: [{type: "invulnerable", value: 1, duration: "movement"}]
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -156,7 +162,8 @@
             lineWidth: 2.5,
             durationFrames: 18,
             animation: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -182,7 +189,8 @@
         },
         modules: [
           {type: "delivery.area", shape: "circle", range: characterValue("attacks.counter.range"), wallPolicy: "block"},
-          {type: "state.progress", when: "after-attack", stateKey: "raise-punch-charge", operation: "reset"}
+          {type: "state.progress", when: "after-attack", stateKey: "raise-punch-charge", operation: "reset"},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "raise-weapon-action","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -190,9 +198,9 @@
     abilities: {
       lmb: {
         id: "ability.raise.lmb",
+        inputPolicy: {repeatWhileHeld: false},
         input: "lmb",
         attackId: "attack.raise.lmb",
-        inputPolicy: {repeatWhileHeld: false},
         trigger: {
           type: "trigger",
           event: "input.press",

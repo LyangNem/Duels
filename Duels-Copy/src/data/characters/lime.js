@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"slime-membrane-comet","scale":1.58,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"lime-weapon-action","motionMs":380,"motion":{"rotation":0.31,"travelX":0.54},"conditions":[{"type":"state.mode-is","stateKey":"lime-revived-stage","initial":"normal","value":"normal"}],"rotationStateKey":"lime-weapon-spin","rotationMs":350}
+  ],
   "id": "lime",
   "name": "라임",
   "englishName": "Lime",
@@ -26,7 +29,8 @@
       "activeAlpha": 0.95,
       "valueRef": {
         "type": "summon.cluster-max-stage",
-        "summonKey": "slime"
+        "summonKey": "slime",
+        "replacementStageMode": "lime-revived-stage"
       },
       "segments": [
         {
@@ -52,6 +56,7 @@
     "type": "summon.cluster-strongest",
     "summonKey": "slime",
     "setStateOnReplace": "lime-slime-revived",
+    "presentationStageMode": "lime-revived-stage",
     "absorbRemainingAfterMs": 500
   },
   "replacementAttackScaling": {
@@ -86,39 +91,40 @@
       }
     ]
   },
+  "tooltipKeywords": ["슬라임으로 부활", "슬라임 소환", "가장 강한 슬라임", "4단계 슬라임", "끈끈이 지대", "같은 단계끼리 합쳐짐", "적을 피하며"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "생존 본능",
       "attack": "lmb",
       "showCost": false,
-      "text": "어린 슬라임이 적을 피함"
+      "text": "슬라임이 적을 피해 이동"
     },
     {
       "key": "LMB",
       "name": "몸통박치기",
       "attack": "lmb",
-      "text": "빠르게 돌진하여 적중 시 피해 및 {v:attacks.lmb.modules.0.duration|seconds}초 감속 ({damage})"
+      "text": "돌진 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "slow", "text": "감속 {v:attacks.lmb.modules.0.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "분열",
       "attack": "split",
-      "text": "현재 잃은 체력만큼 최대 체력을 소모하여 어린 슬라임 소환. 사망 시 가장 강한 슬라임으로 부활"
+      "text": "잃은 체력만큼 최대 체력을 소모해 슬라임 소환. 사망 시 가장 강한 슬라임으로 부활", "condition": "체력이 최대가 아닐 때"
     },
     {
       "key": "RMB SUMMONER",
       "name": "뛰어오르기",
       "attack": "jump",
       "detailAttack": "jumpLand",
-      "text": "공중으로 뛰어올라 내려찍으며 주변 피해 ({detailDamage})"
+      "text": "공중으로 뛰어올라 착지 지점 주변 공격", "condition": "4단계 슬라임 보유 또는 슬라임으로 부활 후", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}"}, {"type":"neutral","text":"이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "끈끈이",
       "attack": "counter",
       "detailAttack": "stickyTick",
-      "text": "착탄지점에 지대를 생성. 지대 위 적에게 {v:attacks.stickyField.modules.2.onTrigger.0.duration|seconds}초 감속 및 {v:attacks.stickyField.modules.2.interval|seconds}초마다 피해 (타당 {detailDamage})"
+      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.2.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.2.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
     }
   ],
   "summonSpecs": [
@@ -361,7 +367,8 @@
             "contactRadius": 44,
             "stopAfterFirstContact": false
           }
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -383,7 +390,9 @@
           "summonKey": "slime",
           "maxHealthCost": "missing-health",
           "spawnDistance": 46
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]},
+        {"type": "effect.spawn","when": "after-attack","renderType": "weaponImageEcho","position": "source","target": "source","duration": 570,"expansion": 0.48,"imageAlpha": 0.84}
       ],
       "tags": [
         "스킬"
@@ -431,7 +440,8 @@
               "duration": "movement"
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -451,7 +461,8 @@
             "$ref": "attacks.jumpLand.range"
           },
           "wallPolicy": "block"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "lime-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -491,7 +502,8 @@
           "attackIds": [
             "attack.lime.sticky-field"
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "lime-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"lime-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"

@@ -683,6 +683,7 @@ const ProjectileService={
     return true;
   },
   finish(projectile,hit=false,reason='removed'){
+    if(projectile?.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.finishTerminal(projectile);
     this.discard(projectile,reason);
 
     if(projectile&&projectile._resolvedEventEmitted!==true){
@@ -1002,6 +1003,8 @@ const ProjectileService={
       execution:hitExecution,
       impact:{
         type:'projectile',
+        contactOnly:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
+        confirmContact:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
         origin:
           resolvedImpactOrigin||
           projectile.origin||
@@ -1054,6 +1057,7 @@ const ProjectileService={
         */
         if(
           !authoritativeTargetLinger&&
+          projectile.behavior?.impact?.authoritativeTerminal!==true&&
           projectile.predictiveConsumeOnContact!==false&&
           projectile.behavior?.collisionPolicy?.passEnemies!==true&&
           projectile.behavior?.pierce?.targets!==true
@@ -1127,7 +1131,8 @@ const ProjectileService={
             }
             :projectile.volley,
           projectile.angle,
-          {type:'delivery.projectile',phase:String(phase||'outbound'),projectile}
+          {type:'delivery.projectile',phase:String(phase||'outbound'),projectile},
+          result
         );
       }
 
@@ -1429,10 +1434,7 @@ const ProjectileService={
         if(
           overlapsTarget&&
           projectile.applyHitEffects===true&&
-          (
-            relation!=='enemy'||
-            projectile.attack?.effectsOnly===true
-          )
+          relation!=='enemy'
         ){
           const execution=
             projectile.volley?.execution||
@@ -1442,6 +1444,9 @@ const ProjectileService={
               Number(projectile.angle)||0
             );
 
+          if(relation!=='enemy'&&EntitySimulationAuthorityService.isLocal(projectile.source)&&!EntitySimulationAuthorityService.isLocal(target)){
+            AttackModuleService.applyFriendlySourceOnHitModifiers(projectile.source,target,projectile.attack,execution,Number(projectile.angle)||0);
+          }
           AttackModuleService.onHit(
             projectile.source,
             target,
@@ -1544,31 +1549,17 @@ const ProjectileService={
           // 일반 착탄으로 오인하지 않는다.
           if(!overlapsTarget)continue;
 
-          /*
-            충돌 전용 투사체의 target impact는 대상 권위 화면에서만 확정한다.
-            이전에는 공격자 화면의 보간된 원격 대상에 먼저 닿는 순간
-            projectile.impact를 즉시 실행해 루네프 화염구처럼 실제 방패/대상
-            도달 전에 폭발 FX가 생길 수 있었다.
-
-            비권위 화면에서는 투사체만 예측 소비하고 폭발은 만들지 않는다.
-            대상 권위 화면이 실제 충돌점을 확인한 뒤
-            duel-projectile-impact-confirmed로 동일 impact 좌표를 전파한다.
-          */
+          const authoritativeTerminal=projectile.behavior?.impact?.authoritativeTerminal===true;
           if(
             Training.sessionMode==='online'&&
-            relation==='enemy'&&
-            !NetworkHitAuthorityService
-              .targetAuthoritative(target)
+            (relation==='enemy'||(relation==='ally'&&authoritativeTerminal))&&
+            !NetworkHitAuthorityService.targetAuthoritative(target)
           ){
+            // An interpolated target cannot terminate a shot whose impact needs confirmation.
+            if(authoritativeTerminal)continue;
             projectile.hadHit=false;
-            this.finish(
-              projectile,
-              false
-            );
-            this.items.splice(
-              index,
-              1
-            );
+            this.finish(projectile,false);
+            this.items.splice(index,1);
             return true;
           }
 
@@ -1577,6 +1568,7 @@ const ProjectileService={
           projectile.travel-=length*(1-ratio);
           projectile.x=projectile.prevX+(projectile.x-projectile.prevX)*ratio;
           projectile.y=projectile.prevY+(projectile.y-projectile.prevY)*ratio;
+          projectile.hadHit=true;
           ProjectileImpactService.resolve(
             projectile,
             'target'
@@ -1584,7 +1576,7 @@ const ProjectileService={
 
           if(
             Training.sessionMode==='online'&&
-            relation==='enemy'&&
+            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
             NetworkHitAuthorityService
               .targetAuthoritative(target)
           ){
@@ -1595,7 +1587,6 @@ const ProjectileService={
               );
           }
 
-          projectile.hadHit=true;
           this.finish(projectile,true);
           this.items.splice(index,1);
           return true;
@@ -3861,13 +3852,14 @@ const ProjectileService={
     // 원격 검은 표시와 피격 판정 모두 같은 프레임의 권위 궤도를 사용한다.
     RemoteProjectileHomingPresentationBufferService.syncCollision(projectile,now);
 
+    const boundaryFieldReason=ProjectileImpactService.boundaryFieldReason(projectile);
     let targetsProcessed=false;
     if(!orbitActive&&projectile.followSource!==true){
       const sx=projectile.prevX,sy=projectile.prevY;
       const dx=projectile.x-sx,dy=projectile.y-sy,length=Math.hypot(dx,dy);
       if(length>1e-8){
         const angle=Math.atan2(dy,dx);
-        const distance=passWallsInFlight
+        const distance=policy.passWalls&&!boundaryFieldReason?length:passWallsInFlight
           ?WorldGeometryService.boundaryRayDistance(sx,sy,angle,length,this.wallCollisionPadding(projectile))
           :WorldGeometryService.raycastDistance(sx,sy,angle,length,this.wallCollisionPadding(projectile));
         const allowed=Math.min(length,distance);
@@ -3877,7 +3869,7 @@ const ProjectileService={
         const result=this.processTargets(projectile,index,now);
         if(result!==null)return result;
         // Ordinary flying shots resolve the earliest wall even when one fast step also crosses the map edge.
-        if(allowed<length-1e-6&&!returning&&!TargetPointProjectileService.arrival(projectile)&&!projectile.behavior?.waypoint){
+        if(!policy.passWalls&&allowed<length-1e-6&&!returning&&!TargetPointProjectileService.arrival(projectile)&&!projectile.behavior?.waypoint){
           const boundaryDistance=WorldGeometryService.boundaryRayDistance(sx,sy,angle,length,this.wallCollisionPadding(projectile));
           const boundary=boundaryDistance<=allowed+1e-6;
           this.handleWallCollision(projectile,index,{forceBlock:boundary,boundary});
@@ -3888,7 +3880,33 @@ const ProjectileService={
       }
     }
 
-    if(!this.insideBounds(projectile)){
+    if(!this.insideBounds(projectile)&&boundaryFieldReason){
+      // Placeable impact fields terminate at the playable edge, even on piercing carriers.
+      const dx=projectile.x-projectile.prevX,dy=projectile.y-projectile.prevY,length=Math.hypot(dx,dy);
+      if(length>1e-8){
+        const distance=WorldGeometryService.boundaryRayDistance(projectile.prevX,projectile.prevY,Math.atan2(dy,dx),length,this.wallCollisionPadding(projectile));
+        projectile.x=projectile.prevX+dx*distance/length;projectile.y=projectile.prevY+dy*distance/length;
+        projectile.travel-=length-distance;
+      }
+      this.clampToBounds(projectile);
+      const gap=Math.max(1,this.wallCollisionPadding(projectile));
+      const x=Math.max(gap,Math.min(WorldBoundsService.width()-gap,projectile.x));
+      const y=Math.max(gap,Math.min(WorldBoundsService.height()-gap,projectile.y));
+      const open=WorldGeometryService.nearestOpenPoint(x,y,gap);
+      projectile.x=open?.x??x;projectile.y=open?.y??y;
+      ProjectileImpactService.resolve(projectile,boundaryFieldReason);
+      if(TargetPointProjectileService.beginLinger(projectile,now,boundaryFieldReason))return false;
+      this.finish(projectile,projectile.hadHit===true);
+      this.items.splice(index,1);
+      return true;
+    }
+    if(!this.insideBounds(projectile)&&policy.passWalls&&
+      (projectile.projectile?.boundaryMode==='remove'||projectile.expireAtRange===false||!Number.isFinite(Number(projectile.attack?.range)))){
+      this.finish(projectile,projectile.hadHit===true,'boundary-exit');
+      this.items.splice(index,1);
+      return true;
+    }
+    if(!this.insideBounds(projectile)&&!policy.passWalls){
       const dx=projectile.x-projectile.prevX,dy=projectile.y-projectile.prevY,length=Math.hypot(dx,dy);
       if(length>1e-8){
         const distance=WorldGeometryService.boundaryRayDistance(projectile.prevX,projectile.prevY,Math.atan2(dy,dx),length,this.wallCollisionPadding(projectile));
@@ -4118,7 +4136,7 @@ const ProjectileService={
     const expired=
       projectile.travel>=expiryDistance||
       (
-        !orbitActive&&
+        !orbitActive&&!policy.passWalls&&
         (
           projectile.x<0||
           projectile.y<0||
@@ -4231,7 +4249,7 @@ const ProjectileService={
       projectile.x+=dx/distance*step;
       projectile.y+=dy/distance*step;
       projectile.angle=Math.atan2(dy,dx);
-      this.clampToBounds(projectile);
+      if(projectile.behavior?.collisionPolicy?.passWalls!==true)this.clampToBounds(projectile);
     }
 
     if(AttackGuardService.intercept(projectile,index,performance.now()))return true;
@@ -4313,6 +4331,7 @@ const ProjectileService={
       }
       if(this.items[index]===projectile){
         ProjectileImpactService.updatePath(projectile);
+        if(projectile.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.stopAfterCheckedPath(projectile);
       }
     }
   }

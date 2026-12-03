@@ -246,7 +246,10 @@ const AbilityService=Object.freeze({
           ''
         );
       context.result.targetEntityId=String(runtime.targetEntityId||'');
-      context.result.cookingMealCount=Math.max(0,Math.floor(Number(runtime.cookingMealCount)||0));
+      if(runtime.executed&&source.counterWindup?.abilityId===ability.id){
+        context.result.confirmedCounterKind=source.counterWindup.counterKind;
+      }
+      context.result.cookingMealCount=Math.max(0,Number(runtime.cookingMealCount)||0);
       context.result.executionSequence=
         Number.isFinite(Number(runtime.executionSequence))
           ?Math.max(

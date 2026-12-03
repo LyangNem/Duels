@@ -457,37 +457,38 @@
       "height": 14
     }
   ],
+  "tooltipKeywords": ["완성도", "공식"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "솔빙",
       "attack": "lmb",
       "showCost": false,
-      "text": "스킬이 자연 회복을 중단시키지 않음"
+      "text": "솔빙 도중에도 자연 회복 유지"
     },
     {
       "key": "LMB FAR",
       "name": "집중력",
       "attack": "lmb",
-      "text": "캐릭터 멀리서 클릭으로 주변 적을 밀쳐내며 공격. 완성도에 따라 범위·피해 증가 ({minDamage}~{maxDamage})"
+      "text": "주변 적을 밀쳐내며 공격. 완성도에 따라 범위와 피해 증가", "condition": "캐릭터 바깥 클릭", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "LMB NEAR",
       "name": "큐브",
       "costText": "스테미나 0",
-      "text": "캐릭터 주변에서 클릭으로 공식 입력. 오입력 시 현재 단계 입력 진행도 초기화"
+      "text": "공식 입력. 오입력 시 현재 단계 진행도 초기화", "condition": "캐릭터 주변 클릭"
     },
     {
       "key": "RMB NEAR",
       "name": "큐브",
       "costText": "스테미나 0",
-      "text": "캐릭터 주변에서 클릭으로 공식 입력. 오입력 시 현재 단계 입력 진행도 초기화"
+      "text": "공식 입력. 오입력 시 현재 단계 진행도 초기화", "condition": "캐릭터 주변 클릭"
     },
     {
       "key": "L-Shift",
       "name": "집어던지기",
       "attack": "counter",
-      "text": "생각대로 되지 않은 큐브를 던져 탄착 지점에서 폭발 ({detailDamage})",
+      "text": "잘못 맞춘 큐브 투척. 착탄 지점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {detailDamage}"}]}],
       "detailAttack": "counterExplosion"
     }
   ],
@@ -497,7 +498,7 @@
       "damageRatio": 1,
       "cost": 300,
       "cd": 900,
-      "range": 150,
+      "range": 180,
       "progressScale": {
         "rangeBasis": "initial",
         "stateKey": "quri-cube-stage",
@@ -506,10 +507,8 @@
           "to": 4
         },
         "range": {
-          "from": {
-            "$ref": "attacks.lmb.range"
-          },
-          "to": 300
+          "from": 180,
+          "to": 360
         },
         "damageRatio": {
           "from": {
@@ -521,12 +520,8 @@
           {
             "type": "delivery.area",
             "property": "range",
-            "from": {
-              "$ref": "attacks.lmb.progressScale.range.from"
-            },
-            "to": {
-              "$ref": "attacks.lmb.progressScale.range.to"
-            }
+            "from": 180,
+            "to": 360
           },
           {
             "type": "movement.knockback",
@@ -676,10 +671,8 @@
     "lmb": {
       "id": "ability.quri.lmb",
       "input": "lmb",
+      "inputPolicy": {"blockRepeatWithinFormulaRange": true},
       "attackId": "attack.quri.lmb",
-      "inputPolicy": {
-        "repeatWhileHeld": false
-      },
       "trigger": {
         "type": "trigger",
         "event": "input.press",

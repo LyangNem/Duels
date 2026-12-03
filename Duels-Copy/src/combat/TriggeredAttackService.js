@@ -67,7 +67,9 @@ const TriggeredAttackService=Object.freeze({
       abilityUseId=null,
       skipWindup=false,
       targetEntityId=null,
-      hitGroupSequence=null
+      hitGroupSequence=null,
+      allowDefeatedSource=false,
+      originAttack=null
     }={}
   ){
     if(
@@ -75,7 +77,7 @@ const TriggeredAttackService=Object.freeze({
       !spec||
       (
         networkReplay!==true&&
-        !source.alive
+        !source.alive&&allowDefeatedSource!==true
       )
     )return false;
 
@@ -114,6 +116,8 @@ const TriggeredAttackService=Object.freeze({
     }
 
     execution.networkReplay=networkReplay===true;
+    execution.allowDefeatedSource=allowDefeatedSource===true;
+    if(originAttack)execution.originAttackTags=TagService.attackTags(originAttack);
     if(hitGroupSequence!==null&&Number.isFinite(Number(hitGroupSequence))){
       const parent=source._attackExecutionRegistry?.get(Math.floor(Number(hitGroupSequence)));
       AttackExecutionService.shareHits(execution,parent);

@@ -14,7 +14,7 @@
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 4
+    "difficulty": 2
   },
   "desc": "적과 공격에서 아이디어를 얻고 상황에 맞는 모듈을 추가하는 캐릭터",
   "ideaModules": {
@@ -635,7 +635,7 @@
           {
             "type": "movement.path-carrier",
             "pathSource": "drag-path",
-            "speed": 1200,
+            "speed": 1800,
             "radius": 25,
             "pickupRange": 45,
             "targetRelations": [
@@ -711,24 +711,25 @@
       }
     }
   },
+  "tooltipKeywords": ["아이디어", "고무탄", "버터"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "발명",
       "showCost": false,
-      "text": "적 타격 또는 주변 공격에서 아이디어 10% 획득. 주변 적 한 명당 초당 20% 획득. 아이디어 100%마다 상황에 맞는 모듈 추가"
+      "text": "적을 맞히거나 주변에서 공격이 일어나면 아이디어 획득. 주변 적이 있어도 서서히 충전. 가득 차면 상황에 맞는 모듈 추가", "effects": [{"values": [{"type": "neutral", "text": "타격 또는 주변 공격 10%"}, {"type": "neutral", "text": "주변 적 한 명당 20%/초"}, {"type": "neutral", "text": "모듈 장착 100%"}]}]
     },
     {
       "key": "LMB",
       "name": "고무탄 발사기",
       "attack": "lmb",
-      "text": "적과 벽에 튕겨 적을 향하는 고무탄. 튕기면 탄속 감소 ({damage})"
+      "text": "적과 벽에 튕겨 다른 적을 향하는 고무탄 발사. 튕기면 탄속 감소", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB DRAG",
       "name": "도우미 로봇",
       "attack": "rmb",
-      "text": "버터의 이동경로를 지정",
+      "text": "드래그로 버터의 이동 경로 지정",
       "costRef": {
         "ability": "rmb",
         "trigger": "trigger",
@@ -741,7 +742,7 @@
       "key": "L-Shift",
       "name": "위험 속 깨달음",
       "attack": "counter",
-      "text": "주변에 피해를 주며 아이디어 50% 획득 ({damage})"
+      "text": "주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "아이디어 50% 획득"}]}]
     },
     {
       "key": "MODULE",
@@ -750,14 +751,14 @@
       "attack": "punch",
       "linkedAttack": "punchRubber",
       "showCost": false,
-      "text": "근거리 적이 있으면 제작. 전방 압력으로 피해 및 넉백. 빗나가면 끝에서 고무탄 발사 ({damage}/{linkedDamage})"
+      "text": "전방에 압력 방출. 빗나가면 끝에서 고무탄 발사", "condition": "근거리 적이 있으면 제작", "effects": [{"values": [{"type": "neutral", "text": "넉백(약)"}, {"type": "damage", "text": "압력 피해 {damage}"}, {"type": "damage", "text": "고무탄 피해 {linkedDamage}"}]}]
     },
     {
       "key": "MODULE",
       "section": "WEAPON",
       "name": "정밀 발사 모듈",
       "showCost": false,
-      "text": "원거리 적이 있으면 제작. 고무탄 사거리 및 탄속 증가"
+      "text": "고무탄의 사거리와 탄속 증가", "condition": "원거리 적이 있으면 제작"
     },
     {
       "key": "MODULE",
@@ -765,7 +766,7 @@
       "name": "충격 전달 모듈",
       "attack": "wallBurst",
       "showCost": false,
-      "text": "벽 뒤 적이 있으면 제작. 벽에 맞힌 고무탄이 벽 너머를 공격 ({damage})"
+      "text": "벽에 맞은 고무탄이 벽 너머를 공격", "condition": "벽 뒤에 적이 있으면 제작", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "summons": {
@@ -798,7 +799,7 @@
         },
         {
           "key": "ABILITY",
-          "text": "경로를 이동하며 이동경로의 아군을 운반"
+          "text": "지정 경로를 따라 이동하며 아군 운반"
         }
       ]
     }

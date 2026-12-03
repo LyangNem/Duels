@@ -1,4 +1,8 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"cannon-crew-rammer","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"herjang-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.51},"conditions":[{"type":"summon.not-carrying","stateKey":"cannon"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}],"rotationStateKey":"herjang-weapon-spin","rotationMs":350,"rotationRadians":-6.283185307179586},
+    {"type":"effect.spawn","renderType":"weaponImage","style":"carriage-mini-cannon","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"herjang-weapon-action","motionMs":180,"motion":{"rotation":-0.25,"travelX":-0.51},"conditions":[{"type":"summon.carrying","stateKey":"cannon"}],"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}],"rotationStateKey":"herjang-weapon-spin","rotationMs":350,"rotationRadians":-6.283185307179586}
+  ],
   "id": "herjang",
   "name": "헤르쟝",
   "englishName": "Herjang",
@@ -23,13 +27,13 @@
       "name": "대포 운반",
       "attack": "rmb",
       "showCost": false,
-      "text": "대포에 가까이 다가갈 시 대포를 들고 이동. 평타/스킬 사용으로 내려놓기"
+      "text": "대포에 접근하면 들어 올림. 스킬로 내려놓기"
     },
     {
       "key": "LMB",
       "name": "미니 대포",
       "attack": "lmb",
-      "text": "대포를 발사하고 반동으로 빠르게 뒤로 이동 ({damage})"
+      "text": "대포 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "RMB",
@@ -47,13 +51,13 @@
         "module": "summon.toggle",
         "property": "activeCommand.cost"
       },
-      "text": "설치된 대포가 조준 위치를 향해 슬로우 포탄 {burstCount}발 점사 (탄당 {damage})"
+      "text": "설치된 대포로 조준 지점에 포탄 {burstCount}발 점사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "L-Shift",
       "name": "과반동",
       "attack": "counter",
-      "text": "적을 관통하는 강력한 포탄을 발사하고 강하게 뒤로 넉백 ({damage})"
+      "text": "적을 관통하는 포탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 넉백(강)"}]}]
     }
   ],
   "summonSpecs": [
@@ -70,7 +74,7 @@
         },
         {
           "key": "ABILITY",
-          "text": "주변 적을 자동 공격 ({autoAttackDamage})"
+          "text": "주변 적을 자동 공격. 피해 {autoAttackDamage}"
         },
         {
           "key": "DEATH",
@@ -81,6 +85,7 @@
   ],
   "summons": {
     "cannon": {
+      "worldEffectModules": [{"type": "effect.spawn","renderType": "weaponImage","style": "carriage-mini-cannon","scale": 1.35,"angle": 0,"x": 0,"y": 0,"alpha": 0.66,"motionStateKey": "herjang-weapon-action","motionMs": 380,"motion": {"rotation": -0.25,"travelX": -0.51},"facing": "aim","conditionTarget": "owner","conditions": [{"type": "summon.not-carrying","stateKey": "cannon"}]}],
       "id": "summon.herjang.cannon",
       "name": "이동형 대포",
       "maxHealth": 1000,
@@ -149,15 +154,15 @@
   "attacks": {
     "lmb": {
       "id": "attack.herjang.lmb",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 150,
       "cd": 480,
       "range": 900,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 24.0,
+          "radius": 15
         },
         {
           "type": "movement.move",
@@ -171,7 +176,8 @@
           },
           "tags": [],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -184,28 +190,30 @@
       "cd": 800,
       "range": 0,
       "effectsOnly": true,
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "herjang-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
     },
     "cannonAuto": {
       "id": "attack.herjang.cannon-auto",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 0,
       "cd": 0,
       "range": 900,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 19.2,
+          "speed": 23.04,
           "radius": 15
         },
         {
           "type": "projectile.pierce",
           "targets": false,
           "walls": true
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "소환수 공격"
@@ -213,15 +221,15 @@
     },
     "cannonBurst": {
       "id": "attack.herjang.cannon-burst",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 0,
       "cd": 0,
       "range": 1100,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 21.6,
-          "radius": 11
+          "speed": 25.92,
+          "radius": 15
         },
         {
           "type": "delivery.delayed-projectile-volley",
@@ -234,17 +242,7 @@
           "targets": false,
           "walls": true
         },
-        {
-          "type": "status.apply",
-          "status": "slow",
-          "duration": 1500,
-          "data": {
-            "factor": {
-              "$ref": "statusDefaults.slow.factor"
-            },
-            "stackMode": "replace-source"
-          }
-        }
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "herjang-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬",
@@ -283,7 +281,8 @@
           },
           "tags": [],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "herjang-weapon-action","values": ["a","b"]},{"type":"mode.toggle","stateKey":"herjang-weapon-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"
@@ -314,14 +313,6 @@
           }
         ],
         "modules": [
-          {
-            "type": "summon.carry-drop",
-            "stateKey": "cannon",
-            "cooldown": 500,
-            "tags": [
-              "소환"
-            ]
-          },
           {
             "type": "action.attack"
           }
@@ -364,7 +355,7 @@
             "activeCommand": {
               "target": "aim",
               "attackId": "attack.herjang.cannon-burst",
-              "cost": 400,
+              "cost": 300,
               "cooldown": 800,
               "maxDistance": 1100,
               "fixedDistance": false,
@@ -424,11 +415,6 @@
           }
         ]
       }
-    }
-  },
-  "statusDefaults": {
-    "slow": {
-      "factor": 0.5
     }
   }
 }

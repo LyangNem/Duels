@@ -16,7 +16,8 @@ const MatchMapService=Object.freeze({
         map&&
         !map.isTraining&&
         (!!map.isFfa===ffa)&&
-        (!!map.isTeam===team)
+        (!!map.isTeam===team)&&
+        (team?(map.mapMode==='team3')===(mode===MatchModeService.TEAM3):true)
     );
   },
   pick(

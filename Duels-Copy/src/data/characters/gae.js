@@ -112,30 +112,30 @@
       "key": "LMB",
       "name": "말살 레이저",
       "attack": "laser",
-      "text": "기본 활성화된 레이저 발사 ({damage})"
+      "text": "레이저 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "방전",
       "attack": "rmb",
-      "text": "0.5초 선딜 후 주변 적에게 피해 및 강한 넉백, 1초 방전 ({damage})"
+      "text": "선딜 후 주변에 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "discharge", "text": "방전 1초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "급속 냉각",
       "attack": "counter",
       "showCost": false,
-      "text": "주변에 피해를 주고 2초간 무적 및 기절 ({damage})"
+      "text": "주변 충격파 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "자체 무적 2초"}, {"type": "stun", "text": "자체 기절 2초"}]}]
     },
     {
       "key": "/",
       "name": "기능 활성화",
-      "text": "알맞은 명령어 입력 완료 시 자동 실행하고 입력창 닫기"
+      "text": "명령어 입력을 끝내면 자동 실행하고 입력창 닫기"
     },
     {
       "key": "/",
       "name": "/knockback",
-      "text": "평타 적중 시 강한 넉백"
+      "text": "평타에 넉백(강) 추가"
     },
     {
       "key": "/",
@@ -145,12 +145,12 @@
     {
       "key": "/",
       "name": "/fix",
-      "text": "{v:commandFeatures.fixRegeneration.duration|seconds}초 재생. 초당 {v:commandFeatures.fixRegeneration.value} 회복 (사용마다 즉시 회복 및 회복 주기 갱신, 중첩 불가)"
+      "text": "체력을 회복하며 재생 부여", "effects": [{"values": [{"type": "heal", "text": "회복 {v:commandFeatures.fixRegeneration.value}"}, {"type":"regen","text":"재생 {v:commandFeatures.fixRegeneration.value}/초 {v:commandFeatures.fixRegeneration.duration|seconds}초"}]}]
     },
     {
       "key": "/",
       "name": "/electric",
-      "text": "평타 적중 시 1초 감전, 레이저가 고정 주황색으로 발사"
+      "text": "레이저를 고정 주황색으로 발사", "effects": [{"values": [{"type": "zap", "text": "평타 감전 1초"}]}]
     },
     {
       "key": "/",
@@ -165,7 +165,7 @@
     {
       "key": "/",
       "name": "/instant",
-      "text": "레이저 탄속 제거"
+      "text": "레이저 즉시 도달"
     },
     {
       "key": "/",

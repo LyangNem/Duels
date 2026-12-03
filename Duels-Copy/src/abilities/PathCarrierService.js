@@ -19,7 +19,7 @@ const PathCarrierService=Object.freeze({
       if(distance<.001)continue;
       const angle=Math.atan2(point.y-from.y,point.x-from.x);
       const requested=Math.min(distance,Math.max(0,maximum-total));
-      const allowed=CollisionPolicyService.entityTravelDistance({...source,...from,radius},angle,requested,module.collision);
+      const allowed=CollisionPolicyService.entityTravelDistance({x:from.x,y:from.y,radius},angle,requested,module.collision);
       if(allowed>.001){points.push({x:from.x+Math.cos(angle)*allowed,y:from.y+Math.sin(angle)*allowed});total+=allowed;}
       if(allowed<distance-.001)break;
     }
@@ -115,6 +115,7 @@ const PathCarrierService=Object.freeze({
         const t=length2?Math.max(0,Math.min(1,((point.x-from.x)*dx+(point.y-from.y)*dy)/length2)):0;
         const near={x:from.x+dx*t,y:from.y+dy*t};
         if(Math.hypot(point.x-near.x,point.y-near.y)>effect.pickupRange+(Number(entity.radius)||0)||WorldGeometryService.segmentBlocked(point.x,point.y,near.x,near.y,0))continue;
+        if(CollisionPolicyService.entityTravelDistance(entity,Math.atan2(near.y-point.y,near.x-point.x),Math.hypot(near.x-point.x,near.y-point.y),{passWalls:false,passEnemies:true})+.001<Math.hypot(near.x-point.x,near.y-point.y))continue;
         if(entity.forcedMotion)MovementService.finalizeForcedMotion(entity);
         MovementAbilityService.clear(entity);
         entity.actionState.set(this.riderKey,{kind:this.KIND,effect});state.riders.add(entity.id);

@@ -12,6 +12,7 @@ const AbilityAttackExecutionService=Object.freeze({
         networkReplay:context.network===true,
         freeAttack:context.freeAttack===true,
         completedWindup:context.completedWindup===true,
+        resourcePrepaid:!!context.prepaidAttackId&&context.prepaidAttackId===attack.id,
         targetPoint:
           options.targetPoint!==undefined
             ?options.targetPoint
@@ -22,8 +23,8 @@ const AbilityAttackExecutionService=Object.freeze({
             :(context.targetEntityId||null),
         cookingMealCount:
           options.cookingMealCount!==undefined
-            ?Math.max(0,Math.floor(Number(options.cookingMealCount)||0))
-            :Math.max(0,Math.floor(Number(context.cookingMealCount)||0)),
+            ?Math.max(0,Number(options.cookingMealCount)||0)
+            :Math.max(0,Number(context.cookingMealCount)||0),
         abilityUseId:context.abilityUseId||null,
         skipWindup:context.skipAttackWindup===true,
         networkAttackAdjustments:context.networkAttackAdjustments||null,

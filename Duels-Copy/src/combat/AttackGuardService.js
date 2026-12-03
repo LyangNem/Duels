@@ -274,6 +274,15 @@ const AttackGuardService=Object.freeze({
           !this.containsPoint(guard,Number(target.x)||0,Number(target.y)||0,Number(target.radius)||0))continue;
       }
       if(!this.hostile(guard,attackSource))continue;
+      // A directional guard cannot reach through blocking world geometry.
+      // For travelling bullets use their contact point, not a distant shooter.
+      const incomingPoint=String(context.impact?.type||'')==='projectile'
+        ?context.impact?.point||this.incomingPoint(context)
+        :this.incomingPoint(context);
+      if(guard.module.wallPolicy==='block'&&incomingPoint&&WorldGeometryService.segmentBlocked(
+        Number(guard.source.x)||0,Number(guard.source.y)||0,
+        Number(incomingPoint.x)||0,Number(incomingPoint.y)||0,0
+      ))continue;
 
       if(this.isHitscan(context)){
         // 히트스캔 방어는 공격자/공격 중심의 거리나 위치를 전혀 보지 않는다.
@@ -321,6 +330,68 @@ const AttackGuardService=Object.freeze({
     }
     return null;
   },
+  blockAdvancingFront(context,origin,angle,start,end,halfWidth,handled,now=performance.now()){
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    let firstBlock=null;
+    for(const guard of this.active.values()){
+      const target=guard.source;
+      if(!target?.alive||handled.has(target.id)||guard.expiresAt<=now||
+        !this.hostile(guard,context.source)||
+        (Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(target)))continue;
+
+      const local=point=>{
+        const x=point.x-origin.x,y=point.y-origin.y;
+        return {x:x*cos+y*sin,y:-x*sin+y*cos};
+      };
+      const anchor=local(target);
+      const reach=Math.max(0,guard.module.range)+Math.max(0,guard.module.halfWidth);
+      if(anchor.x+reach<start||anchor.x-reach>end||Math.abs(anchor.y)>reach+halfWidth)continue;
+      const geometry=AreaGeometryService.polygon(target,guard.module,guard.angle);
+      const vertices=geometry.points.map(local);
+      let contact=null;
+      const offer=(x,y)=>{
+        if(contact&&contact.along<=x)return;
+        const point={x:origin.x+x*cos-y*sin,y:origin.y+x*sin+y*cos};
+        if(guard.module.wallPolicy==='block'&&WorldGeometryService.segmentBlocked(
+          target.x,target.y,point.x,point.y,0
+        ))return;
+        contact={...point,along:x};
+      };
+      // Clip each guard boundary edge against the swept rectangle.
+      for(let i=0;i<vertices.length;i++){
+        const a=vertices[i],b=vertices[(i+1)%vertices.length];
+        let lo=0,hi=1;
+        for(const [v,d,min,max] of [[a.x,b.x-a.x,start,end],[a.y,b.y-a.y,-halfWidth,halfWidth]]){
+          if(Math.abs(d)<1e-9){if(v<min||v>max)hi=-1;continue;}
+          const t0=(min-v)/d,t1=(max-v)/d;
+          lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+        }
+        if(lo<=hi){
+          const t=b.x>=a.x?lo:hi;
+          offer(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);
+        }
+      }
+      // The whole sweep can lie within the guard without crossing an edge.
+      for(const x of [start,end])for(const y of [-halfWidth,0,halfWidth]){
+        if(this.containsPoint(guard,origin.x+x*cos-y*sin,origin.y+x*sin+y*cos))offer(x,y);
+      }
+      if(!contact)continue;
+
+      if(context.guardPathId){
+        if(!firstBlock||contact.along<firstBlock.contact.along)firstBlock={guard,contact};
+        continue;
+      }
+      handled.add(target.id);
+      this.confirmDamageBlock(guard,{...context,target},contact,now);
+    }
+    if(!firstBlock)return null;
+    const {guard,contact}=firstBlock;
+    handled.add(guard.source.id);
+    this.confirmDamageBlock(guard,{
+      ...context,target:guard.source,guardPathRange:contact.along
+    },contact,now);
+    return contact.along;
+  },
   broadcastBlockResolution(context){
     if(
       Training.sessionMode!=='online'||
@@ -353,7 +424,9 @@ const AttackGuardService=Object.freeze({
         ),
       impactType:String(
         context?.impact?.type||''
-      )
+      ),
+      guardPathId:context.guardPathId,
+      guardPathRange:context.guardPathRange
     });
   },
   blockDamage(context,now=performance.now()){
@@ -399,6 +472,9 @@ const AttackGuardService=Object.freeze({
           y:Number(guard.source.y)||0
         };
 
+    return this.confirmDamageBlock(guard,context,point,now);
+  },
+  confirmDamageBlock(guard,context,point,now){
     this.parryFx(
       guard.source,
       point.x,
@@ -756,7 +832,7 @@ const AttackGuardService=Object.freeze({
 
     this.broadcastProjectileResolution(
       projectile,
-      'return',guard
+      'return',guard.source
     );
 
     return changed||
@@ -787,13 +863,13 @@ const AttackGuardService=Object.freeze({
 
     this.broadcastProjectileResolution(
       projectile,
-      'remove',guard
+      'remove',guard.source
     );
     ProjectileService.finish(projectile,projectile.hadHit===true);
     ProjectileService.items.splice(index,1);
     return true;
   },
-  broadcastProjectileResolution(projectile,outcome,guard=null){
+  broadcastProjectileResolution(projectile,outcome,defender){
     if(
       Training.sessionMode!=='online'||
       !OnlineDuelService.active
@@ -807,6 +883,11 @@ const AttackGuardService=Object.freeze({
       );
     if(!ownerPid)return false;
 
+    if(outcome==='remove'&&projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)){
+      projectile.terminalReported=true;
+      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
+      record.guardDistance=Math.min(record.guardDistance,projectile.travel);
+    }
     return OnlineDuelService.sendProjectileGuardResolved(
       ownerPid,
       String(projectile?.networkKey||''),
@@ -820,10 +901,11 @@ const AttackGuardService=Object.freeze({
         x:Number(projectile?.x)||0,
         y:Number(projectile?.y)||0
       },
-      {attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
+      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(defender)}
     );
   },
   resolveProjectile(projectile,index,guard,now){
+    if(projectile?.projectile?.collisionMode==='landing-only'&&!projectile.stationaryArrival)return false;
     if(
       Training.sessionMode==='online'&&
       !EntitySimulationAuthorityService.isLocal(
@@ -880,6 +962,7 @@ const AttackGuardService=Object.freeze({
     }
   },
   intercept(projectile,index,now=performance.now()){
+    if(projectile?.projectile?.collisionMode==='landing-only'&&!projectile.stationaryArrival)return false;
     let nearest=null,nearestContact=null;
     for(const [key,guard] of this.active){
       if(!guard?.source?.alive||guard.expiresAt<=now){
@@ -887,6 +970,7 @@ const AttackGuardService=Object.freeze({
         continue;
       }
       if(!this.hostile(guard,projectile.source)||guard.handledProjectiles?.has(projectile))continue;
+      if(projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
       const contact=this.contactPoint(guard,projectile);
       if(contact&&(!nearestContact||contact.distance<nearestContact.distance)){
         nearest=guard;nearestContact=contact;

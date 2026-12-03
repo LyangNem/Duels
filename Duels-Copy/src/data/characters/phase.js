@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"phase-impact-mark","scale":1.6,"angle":0,"x":0,"y":0,"alpha":0.66,"motionStateKey":"phase-weapon-action","motionMs":260,"rotationStateKey":"phase-weapon-action","rotationMs":350,"rotationMsAtZeroHealth":145}
+  ],
   "id": "phase",
   "name": "페이즈",
   "englishName": "Phase",
@@ -50,25 +53,29 @@
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "체력이 낮을수록 공격 속도 증가 및 스테미나 소모 감소"
+      "text": "체력이 낮을수록 더 자주 공격하고 스테미나를 덜 소모한다.",
+      "effects": [{"values": [
+        {"type": "attackRate", "text": "공격 간격 최대 75% 감소"},
+        {"type": "staminaCost", "text": "스테미나 소모량 최대 40% 감소"}
+      ]}]
     },
     {
       "key": "LMB",
       "name": "패스트 펀치",
       "attack": "lmb",
-      "text": "근거리 연속 펀치 ({damage})"
+      "text": "근거리 연속 펀치", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "점프 업",
       "attack": "rmb",
-      "text": "지정 방향으로 점프"
+      "text": "벽을 넘어 지정 방향으로 점프", "effects":[{"values":[{"type":"neutral","text":"이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "그래핑",
       "attack": "counter",
-      "text": "적중한 적을 끌어당김 ({damage})"
+      "text": "", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     }
   ],
   "attacks": {
@@ -87,7 +94,8 @@
           },
           "halfWidth": 50,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -151,7 +159,8 @@
               "durationFrames": 14
             }
           ]
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -172,7 +181,8 @@
           },
           "halfWidth": 50,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "phase-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "반격"

@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"borer-gauntlet","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"mainmad-weapon-action","motionMs":380,"motion":{"rotation":0.22,"travelX":0.72},"rotationStateKey":"mainmad-weapon-spin","rotationMs":450}
+  ],
   "id": "mainmad",
   "name": "메인마드",
   "title": "광산의 엘리트",
@@ -21,19 +24,19 @@
       "key": "LMB HOLD",
       "name": "드릴 건틀렛",
       "attack": "lmb",
-      "text": "누르고 있으면 차징 후 떼면 발동 ({minDamage}~{maxDamage})"
+      "text": "홀드할수록 피해, 사거리 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "RMB",
       "name": "굴파기",
       "attack": "rmb",
-      "text": "지하로 땅을 파고 이동"
+      "text": "지하로 땅을 파고 이동", "effects": [{"values": [{"type": "neutral", "text": "이동 중 회피"}]}]
     },
     {
       "key": "L-Shift",
       "name": "내려치기",
       "attack": "counter",
-      "text": "원형 범위를 내려치며 적중 시 기절 ({damage})"
+      "text": "주변 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]
     }
   ],
   "attacks": {
@@ -53,7 +56,8 @@
           "from": {
             "$ref": "attacks.lmb.damageRatio"
           },
-          "to": 6
+          "to": 6,
+          "step": 0.5
         },
         "range": {
           "from": {
@@ -98,9 +102,10 @@
           "range": {
             "$ref": "attacks.lmb.range"
           },
-          "halfWidth": 40,
+          "halfWidth": 56,
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
@@ -170,7 +175,9 @@
             }
           ],
           "presentation": false
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "mainmad-weapon-action","values": ["a","b"]},
+        {"type":"mode.toggle","when":"after-attack","stateKey":"mainmad-weapon-spin","values":["a","b"]}
       ],
       "tags": [
         "스킬"
@@ -190,7 +197,9 @@
             "$ref": "attacks.counter.range"
           },
           "contactType": "melee"
-        }
+        },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "mainmad-weapon-spin","values": ["a","b"]}
       ],
       "tags": [
         "반격"
@@ -202,9 +211,6 @@
       "id": "ability.mainmad.lmb",
       "input": "lmb",
       "attackId": "attack.mainmad.lmb",
-      "inputPolicy": {
-        "repeatWhileHeld": false
-      },
       "trigger": {
         "type": "trigger",
         "event": "input.press",

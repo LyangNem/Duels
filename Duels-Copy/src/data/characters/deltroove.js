@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"rail-wheel-stop","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"deltroove-weapon-action","motionMs":180,"motion":{"rotation":0.92,"travelX":-0.42},"rotationStateKey":"deltroove-weapon-spin","rotationMs":450,"motionKeyframes":[{"at":0,"value":0.95},{"at":0.12,"value":1},{"at":0.58,"value":0.34,"easing":"ease-out"},{"at":1,"value":0}]}
+  ],
     id: "deltroove",
     name: "델트루브",
     englishName: "Deltroove",
@@ -20,16 +23,16 @@
       }
     ],
     tooltipSkills: [
-      {key: "LMB", name: "차막이", attack: "lmb", text: "차막이를 휘둘러 전방에 피해 ({damage})"},
+      {key: "LMB", name: "차막이", attack: "lmb", text: "차막이 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "LMB HOLD",
         name: "차막이 설치",
         attack: "lmb",
         costText: "스테미나 {fullCost}",
-        text: "최대 차징 시 지정 지점에 이동을 막는 {v:attacks.lmb.charge.fullSpec.modules.0.shortCells}×{v:attacks.lmb.charge.fullSpec.modules.0.longCells} 차막이를 설치. 최대 {v:attacks.lmb.charge.fullSpec.modules.0.maxInstances}개"
+        text: "지정 지점에 이동을 막는 차막이 설치", "condition": "차징 최대", "effects": [{"values": [{"type": "neutral", "text": "크기 {v:attacks.lmb.charge.fullSpec.modules.0.shortCells}×{v:attacks.lmb.charge.fullSpec.modules.0.longCells}"}, {"type": "neutral", "text": "최대 {v:attacks.lmb.charge.fullSpec.modules.0.maxInstances}개"}]}]
       },
-      {key: "RMB", name: "광차", attack: "rmb", text: "벽과 적을 관통하는 광차로 적을 벽까지 밀어냄. 벽 충돌 시 기절 ({damage})"},
-      {key: "L-Shift", name: "집어던지기", attack: "counter", text: "차막이를 집어던져 적을 장거리 넉백. 벽 충돌 시 기절 ({damage})"}
+      {key: "RMB", name: "광차", attack: "rmb", text: "벽과 적을 관통하는 광차로 적을 벽까지 밀어냄", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:attacks.rmb.modules.3.wallImpactStatus.duration|seconds}초 (벽 충돌)"}]}]},
+      {key: "L-Shift", name: "집어던지기", attack: "counter", text: "차막이를 던져 적을 멀리 밀어냄", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:abilities.counter.trigger.modules.0.cc.wallImpactStatus.duration|seconds}초 (벽 충돌)"}]}]}
     ],
     attacks: {
       lmb: {
@@ -60,7 +63,7 @@
                 maxInstances: 2,
                 maxRange: characterValue("attacks.lmb.charge.fullSpec.range"),
                 color: "#b5652b"
-              }
+              },{"type":"mode.toggle","stateKey":"deltroove-weapon-spin","when":"after-attack","values":["a","b"]}
             ]
           }
         },
@@ -72,14 +75,15 @@
             range: characterValue("attacks.lmb.range"),
             halfAngle: 1.15,
             wallPolicy: "block"
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "deltroove-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
       rmb: {
         id: "attack.deltroove.rmb",
         damageRatio: 2,
-        cost: 400,
+        cost: 500,
         cd: 1200,
         range: 500,
         modules: [
@@ -108,7 +112,8 @@
             speed: 18,
             oncePerExecution: false,
             wallImpactStatus: {status: "stun", duration: 800}
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "deltroove-weapon-action","values": ["a","b"]},{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88,"imageConfig":{"renderType":"weaponImage","style":"rail-minecart","scale":1.42,"angle":-0.48},"when":"after-attack"}
         ],
         tags: ["스킬"]
       },
@@ -137,7 +142,9 @@
             perpendicularOffset: 60
           },
           {type: "projectile.pierce", targets: false, walls: false},
-          {type: "hit.once-per-execution"}
+          {type: "hit.once-per-execution"},
+        {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "deltroove-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "deltroove-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       }
@@ -147,7 +154,6 @@
         id: "ability.deltroove.lmb",
         input: "lmb",
         attackId: "attack.deltroove.lmb",
-        inputPolicy: {repeatWhileHeld: false},
         trigger: {
           type: "trigger",
           event: "input.press",

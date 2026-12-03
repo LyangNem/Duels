@@ -22,26 +22,26 @@
       "key": "LMB HOLD",
       "name": "저격",
       "attack": "lmb",
-      "text": "최대 {chargeSeconds}초 차징. {piercePercent}% 차징 시 벽 관통 및 조준 카메라 활성화 ({minDamage}~{maxDamage})"
+      "text": "차징해 발사. {piercePercent}% 차징 시 벽 관통 및 조준 카메라 활성화", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "LMB HOLD/RMB",
       "name": "배율 조절",
       "attack": "lmb",
       "costText": "스테미나 0",
-      "text": "차징 중 조준 카메라 활성화 또는 비활성화"
+      "text": "조준 카메라 켜기 또는 끄기", "condition": "차징 중"
     },
     {
       "key": "RMB",
       "name": "연막 스프레이",
       "attack": "rmb",
-      "text": "연막 스프레이를 흩뿌리며 뒤로 이동. 적중 시 넉백 및 탄착 지점에 {fieldSeconds}초 연막 생성 ({damage})"
+      "text": "연막 스프레이를 뿌리며 후퇴. 착탄 지점에 연막 생성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(강)"}, {"type": "unique", "text": "연막 {fieldSeconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "연막",
       "attack": "counter",
-      "text": "{fieldSeconds}초 연막 생성 및 피해. {selfStealthSeconds}초간 은신 및 이동속도 {selfSpeedPercent}% 증가 ({damage})"
+      "text": "연막 생성 후 은신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "연막 {fieldSeconds}초"}, {"type": "neutral", "text": "은신 {selfStealthSeconds}초"}, {"type": "neutral", "text": "이동속도 +{selfSpeedPercent}%"}]}]
     }
   ],
   "attacks": {
@@ -89,7 +89,7 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 52,
+          "speed": 62.4,
           "radius": 10
         },
         {
@@ -115,7 +115,7 @@
     "rmb": {
       "id": "attack.cherity.rmb",
       "damageRatio": 1,
-      "cost": 400,
+      "cost": 600,
       "cd": 400,
       "range": 340,
       "modules": [
@@ -332,9 +332,6 @@
       "id": "ability.cherity.lmb",
       "input": "lmb",
       "attackId": "attack.cherity.lmb",
-      "inputPolicy": {
-        "repeatWhileHeld": false
-      },
       "trigger": {
         "type": "trigger",
         "event": "input.press",
@@ -483,7 +480,7 @@
               {
                 "stat": "stealth",
                 "value": 1,
-                "duration": 3000,
+                "duration": 4000,
                 "sourceId": "ability.cherity.counter:stealth"
               }
             ]

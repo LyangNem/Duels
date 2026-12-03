@@ -231,31 +231,31 @@
       "key": "LMB PISTOL",
       "name": "권총 사격",
       "attack": "pistol",
-      "text": "권총 발사. ({damage})"
+      "text": "권총 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB SHOTGUN",
       "name": "산탄총 사격",
       "attack": "shotgun",
-      "text": "산탄총 {pellets}발 발사. (탄당 {damage})"
+      "text": "산탄 {pellets}발 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "LMB SNIPER",
       "name": "저격총 사격",
       "attack": "sniper",
-      "text": "적과 벽을 관통하는 저격탄 발사 ({damage})"
+      "text": "선딜레이 후 적과 벽을 관통하는 저격탄 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "무기 전환",
       "attack": "shotgunSwap",
-      "text": "권총 또는 산탄총으로 전환하며 즉시 발사. 탄창 소진 시 자동 재장전"
+      "text": "권총 또는 산탄총으로 전환하며 즉시 발사. 탄창을 비우면 자동 재장전"
     },
     {
       "key": "L-Shift",
       "name": "저격총 전환",
       "attack": "sniperCounter",
-      "text": "저격 탄환 4발 추가. 변환 탄환을 모두 사용하면 이전 총으로 복귀 ({damage})"
+      "text": "저격탄을 발사하고 4발 추가. 모두 사용하면 이전 총으로 복귀", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -296,8 +296,10 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -355,7 +357,7 @@
       "cd": 350,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -433,8 +435,10 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -493,7 +497,7 @@
       "cd": 300,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -572,8 +576,10 @@
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 20,
-          "radius": 10
+          "speed": 26,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          }
         },
         {
           "type": "state.progress",
@@ -632,7 +638,7 @@
       "cd": 300,
       "attackDelayGroup": "intu-primary",
       "attackDelay": 350,
-      "range": 600,
+      "range": 420,
       "presentation": {
         "color": "#a18a8a"
       },
@@ -712,7 +718,7 @@
         {
           "type": "delivery.projectile",
           "speed": 59.28,
-          "radius": 10.5
+          "radius": 14.7
         },
         {
           "type": "projectile.pierce",
@@ -798,7 +804,9 @@
         {
           "type": "delivery.projectile",
           "speed": 59.28,
-          "radius": 10,
+          "radius": {
+            "$ref": "attacks.sniper.modules.0.radius"
+          },
           "networkSpawnCompensation": false
         },
         {
@@ -872,7 +880,9 @@
       ],
       "tags": [
         "반격"
-      ]
+      ],
+      "attackDelayGroup": "intu-primary",
+      "attackDelay": 600
     }
   },
   "abilities": {

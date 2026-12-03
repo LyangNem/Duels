@@ -38,15 +38,15 @@ const CharacterRecordService=Object.freeze({
     return characters;
   },
   refreshTopPlayerBadges(root=document){
-    const account=AccountState.current;
-    const accountId=String(
-      account?.firebaseUid||
-      account?.accountId||
-      ''
-    ).trim();
-    const enabled=!!accountId&&!account?.isGuest;
-
     for(const card of root.querySelectorAll?.('.char-card[data-id]')||[]){
+      const ownerPid=String(card.dataset.masteryPid||'');
+      const account=ownerPid
+        ?(ownerPid===String(RoomService.localPid||'')
+          ?AccountState.current
+          :RoomService.members.get(ownerPid)?.profile)
+        :(card._recordAccountData||AccountState.current);
+      const accountId=String(account?.firebaseUid||account?.accountId||'').trim();
+      const enabled=!!accountId&&!account?.isGuest;
       const characterId=card.dataset.id;
       const topAccountId=String(
         this.allRankingState.characters?.[characterId]?.[0]?.accountId||
@@ -159,10 +159,12 @@ const CharacterRecordService=Object.freeze({
     );
   },
   roman(value){
+    if(Number(value)===10)return 'X';
     return ['', 'I', 'II', 'III', 'IV', 'V'][Math.max(1,Math.min(5,Math.floor(Number(value)||1)))]||'I';
   },
   masterStage(points){
     const value=Math.max(0,Math.round(Number(points)||0));
+    if(value>=30000)return {level:10,roman:'X',min:30000};
     if(value>=20000)return {level:5,roman:'V',min:20000};
     if(value>=18000)return {level:4,roman:'IV',min:18000};
     if(value>=16000)return {level:3,roman:'III',min:16000};
@@ -215,6 +217,7 @@ const CharacterRecordService=Object.freeze({
     account=AccountState.current
   ){
     if(!card||!characterId)return;
+    card._recordAccountData=account;
 
     // 기본 카드에는 레코드 텍스트를 표시하지 않는다.
     card.querySelector(':scope > .char-mastery')?.remove();
@@ -239,17 +242,15 @@ const CharacterRecordService=Object.freeze({
       '--mastery-glow',
       tier.glow
     );
-    const masterLevel=
-      tier.id==='master'
-        ?Math.max(
-          1,
-          Math.min(
-            5,
-            Number(tier.masterLevel)||1
-          )
-        )
-        :0;
-    card.dataset.masterLevel=String(masterLevel);
+    const previousMasterLevel=card.dataset.masterLevel;
+    card.dataset.masterLevel=String(tier.masterLevel||0);
+    if((previousMasterLevel==='10')!==(card.dataset.masterLevel==='10')){
+      const portrait=card.querySelector(':scope > .char-card-portrait-bg');
+      if(portrait){
+        portrait.remove();
+        CharacterCardPortraitService.attach(card,{id:characterId});
+      }
+    }
     this.applyMasterStageBadge(
       card,
       points,
@@ -260,6 +261,7 @@ const CharacterRecordService=Object.freeze({
       characterId,
       points
     );
+    this.refreshTopPlayerBadges({querySelectorAll:()=>[card]});
   },
   applyHudIconStyle(
     icon,

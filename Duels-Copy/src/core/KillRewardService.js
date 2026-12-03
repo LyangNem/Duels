@@ -2,8 +2,8 @@
 
 const KillRewardService=Object.freeze({
   healthRatio:.30,
-  key(roundToken,deadPid){
-    return `${Number(roundToken)||0}:${String(deadPid||'')}`;
+  key(roundToken,deadPid,roundRespawns=0){
+    return `${Number(roundToken)||0}:${String(deadPid||'')}:${Number(roundRespawns)||0}`;
   },
   reset(){
     return true;

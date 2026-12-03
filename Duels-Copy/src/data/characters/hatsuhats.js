@@ -30,7 +30,7 @@
         "minProperty": "cost.min",
         "maxProperty": "cost.max"
       },
-      "text": "드래그로 사거리와 피해량을 조절. 공격범위 작을수록 피해량 상승. ({minDamage}~{maxDamage})"
+      "text": "드래그로 사거리 조절. 범위가 작을수록 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
     },
     {
       "key": "RMB DRAG",
@@ -43,13 +43,13 @@
         "format": "per-distance",
         "property": "cost.perDistance"
       },
-      "text": "드래그 경로대로 돌진. 돌진 중 받는 피해 {movementDefensePercent}% 감소"
+      "text": "드래그 경로를 따라 돌진", "effects": [{"values": [{"type": "damage", "text": "돌진 중 받는 피해 {movementDefensePercent}% 감소"}]}]
     },
     {
       "key": "L-Shift",
       "name": "마음대로",
       "attack": "counter",
-      "text": "붓을 휘둘러 원형 공격 ({damage})"
+      "text": "붓을 휘둘러 원형 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -71,7 +71,8 @@
           "from": {
             "$ref": "attacks.lmb.damageRatio"
           },
-          "to": 3
+          "to": 3,
+          "step": 0.3333333333333333
         },
         "moduleValues": [
           {
@@ -209,9 +210,6 @@
       "id": "ability.hatsuhats.lmb",
       "input": "lmb",
       "attackId": "attack.hatsuhats.lmb",
-      "inputPolicy": {
-        "repeatWhileHeld": false
-      },
       "trigger": {
         "type": "trigger",
         "event": "input.press",

@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const {run,setClock}=require('./support/runtime-harness.cjs');
+setClock(1000);
+run(`Training.selectedCharacterId='bell';Training.start();var p=Training.player,t=Training.dummy;
+p.x=500;p.y=500;t.x=800;t.y=500;DebugMapService.walls=()=>[];
+var cursor={x:1100,y:500};Training.mouseWorld=()=>cursor;Training.aimAngle=()=>0;
+CounterStockService.acquire(p,5000,1000,1000);Training.use('counter')`);
+assert.equal(run('!!p.counterWindup'),false);
+run(`var ally=EntityService.create({id:'ally426',kind:'player',character:p.character,teamId:p.teamId,x:800,y:560,maxHealth:1000,radius:20});ally.health=200;p.health=200;
+cursor={x:800,y:500};Training.use('counter')`);
+assert.equal(run('p.counterWindup?.targetEntityId'),'ally426');
+setClock(1300);
+run('ally.y=650;CounterModuleService.update(p,1300,()=>-1)');
+assert.equal(run('ProjectileService.items[0]?.targetEntityId'),'ally426');
+for(let i=0;i<12;i++)run('ProjectileService.update(1)');
+assert.equal(run('ally.health'),400);
+assert.equal(run('p.health'),380);
+console.log('PASS Bell counter click radius, ally priority, lock and healing');

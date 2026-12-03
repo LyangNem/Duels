@@ -144,6 +144,48 @@ const InstalledAreaFieldService=Object.freeze({
     );
   },
 
+  clippedPathTimeline(timeline,range,limit){
+    return timeline&&range>0
+      ?{...timeline,revealRatio:(Number(timeline.revealRatio)||.1)*limit/range}
+      :timeline;
+  },
+
+  guardPathModule(module,limit){
+    const range=Number(module.range)||0;
+    if(!Number.isFinite(limit)||limit>=range)return module;
+    return {...module,range:limit,pathTimeline:this.clippedPathTimeline(module.pathTimeline,range,limit)};
+  },
+
+  clipGuardPath(source,pathId,limit){
+    if(!pathId||!Number.isFinite(limit)||limit<0)return false;
+    let matched=false;
+    for(const effect of Training.fx){
+      if(effect.sourceEntityId!==source.id||effect.guardPathId!==pathId||limit>effect.range)continue;
+      effect.guardPathLimit=Math.min(effect.guardPathLimit??Infinity,limit);
+      matched=true;
+    }
+    for(const state of source.actionState.values()){
+      if(state?.kind!==this.KIND||state.module?.guardPathId!==pathId||limit>state.module.range)continue;
+      state.module=this.guardPathModule(state.module,limit);
+      const effect=EffectSpawnService.keyed.get(state.areaEffectKey);
+      if(effect){
+        effect.range=state.module.range;
+        effect.pathTimeline=state.module.pathTimeline;
+        effect.rangeTransition=null;
+      }
+      matched=true;
+    }
+    for(const history of source._recentProjectilePathFields?.values()||[]){
+      for(const path of history){
+        if(path.module?.guardPathId===pathId){
+          path.module=this.guardPathModule(path.module,limit);
+          matched=true;
+        }
+      }
+    }
+    return matched;
+  },
+
   pathTimeline(state,now=performance.now()){
     const config=state?.module?.pathTimeline;
     if(!config||state?.phase!=='point')return null;
@@ -438,6 +480,8 @@ const InstalledAreaFieldService=Object.freeze({
     now
   ){
     if(!module||!target)return false;
+    if(Array.isArray(module.targetRelations)&&!module.targetRelations.includes(RelationService.relation(source,target)))return false;
+    if(Array.isArray(module.conditions)&&!module.conditions.every(condition=>TriggerConditionService.matches(condition,{source,target,attack:state.attack,now})))return false;
 
     if(module.type==='health.start-natural-regen'){
       if(!EntitySimulationAuthorityService.isLocal(target)||target.kind!=='player')return false;
@@ -494,7 +538,7 @@ const InstalledAreaFieldService=Object.freeze({
         );
       }
 
-      return CombatStatusApplicationService.apply({
+      const applied=CombatStatusApplicationService.apply({
         source,
         target,
         type,
@@ -516,6 +560,10 @@ const InstalledAreaFieldService=Object.freeze({
           preservePresentationOnRefresh:true
         }
       });
+      if(applied&&state.attack&&module.onAppliedEffects?.length){
+        AttackModuleService.statusPresentation(source,target,state.attack,state.execution,0,module.onAppliedEffects);
+      }
+      return applied;
     }
 
     if(module.type==='modifier.set'){
@@ -532,7 +580,8 @@ const InstalledAreaFieldService=Object.freeze({
           module,
           stat
         ),
-        Number.isFinite(Number(module.duration))
+        // An unset duration lasts until the field removes the modifier.
+        module.duration!=null&&Number.isFinite(Number(module.duration))
           ?Math.max(0,Number(module.duration)||0)
           :Infinity,
         {
@@ -579,11 +628,13 @@ const InstalledAreaFieldService=Object.freeze({
     source,
     state,
     target,
-    now
+    now,
+    targetReplaced=false
   ){
     let triggered=false;
 
     for(const module of this.triggerModules(state)){
+      if(targetReplaced&&(module.type==='status.apply'||module.type==='modifier.set'&&Number(module.value)<0))continue;
       triggered=
         this.applyTriggerModule(
           source,
@@ -661,10 +712,11 @@ const InstalledAreaFieldService=Object.freeze({
       return {triggered:false,hit:false};
     }
 
+    let targetReplaced=false;
     let triggered=false;
     let hit=false;
 
-    if(state.attack){
+    if(state.attack&&RelationService.relation(source,target)==='enemy'){
       const targetKey=this.targetKey(target);
       const alreadyDamagedInExecution=
         state.module?.skipIfExecutionAlreadyDamagedTarget===true&&
@@ -693,7 +745,7 @@ const InstalledAreaFieldService=Object.freeze({
       // Field hit effects use the current field centre, even after its owner moves.
       if(!state.execution)state.execution=AttackExecutionService.create(source,state.attack,Number(area?.angle)||0);
       if(state.execution&&area?.center){
-        state.execution.impactOrigin={mode:'point',x:Number(area.center.x)||0,y:Number(area.center.y)||0};
+        state.execution.impactOrigin={mode:'point',x:Number(area.center.x)||0,y:Number(area.center.y)||0,angle:Number(area.angle)||0};
       }
 
       const result=
@@ -734,7 +786,9 @@ const InstalledAreaFieldService=Object.freeze({
             resolved:0,
             finished:false
           },
-          Number(area?.angle)||0
+          Number(area?.angle)||0,
+          null,
+          result
         );
       }
 
@@ -780,6 +834,7 @@ const InstalledAreaFieldService=Object.freeze({
         };
       }
 
+      targetReplaced=result.targetReplaced===true;
       triggered=hit||triggered;
     }
 
@@ -788,7 +843,8 @@ const InstalledAreaFieldService=Object.freeze({
         source,
         state,
         target,
-        now
+        now,
+        targetReplaced
       )||triggered;
 
 
@@ -1083,6 +1139,11 @@ const InstalledAreaFieldService=Object.freeze({
         .targetAuthoritative(target)
     )return false;
 
+    const echo=state.module?.triggerWeaponEcho;
+    if(echo&&state.phase==='point'){
+      EffectSpawnService.spawnWeaponEcho(source,echo,echo.origin==='source'?source:{x:state.pointX,y:state.pointY},target);
+    }
+
     const descriptor=this.descriptor(state);
 
     const afterlife=
@@ -1257,6 +1318,18 @@ const InstalledAreaFieldService=Object.freeze({
         range=timeline.length;
       }
 
+      if(state.module?.guardPathId){
+        const pathEffect=Training.fx.find(effect=>
+          effect.sourceEntityId===state.guardPathSourceId&&
+          effect.guardPathId===state.module.guardPathId
+        );
+        if(pathEffect?.animationState){
+          const traveled=pathEffect.guardPathLimit??
+            pathEffect.range*pathEffect.animationState.previousProgress;
+          range=Math.min(range,Math.max(0,traveled-(timeline?.offset||0)));
+        }
+        if(range<=0)return null;
+      }
       return {
         source:{x,y},
         module:{
@@ -1660,6 +1733,15 @@ const InstalledAreaFieldService=Object.freeze({
       !Number.isFinite(Number(point.y))
     )return false;
 
+    if(module.guardPathId){
+      const pathEffect=Training.fx.find(effect=>
+        effect.sourceEntityId===source.id&&effect.guardPathId===module.guardPathId
+      );
+      const pathState=source.actionState.get(this.storageKey(module.guardPathId));
+      const limit=Math.min(pathEffect?.guardPathLimit??Infinity,pathState?.module?.range??Infinity);
+      module=this.guardPathModule(module,limit);
+    }
+
     const baseStateKey=this.baseKey(module);
 
     const placementBlockRadius=Math.max(
@@ -1763,6 +1845,7 @@ const InstalledAreaFieldService=Object.freeze({
       pointX:x,
       pointY:y,
       presentationUpdatedAt:now,
+      guardPathSourceId:module.guardPathId?source.id:null,
       startedAt:now,
       armedAt:now+Math.max(0,Number(module.armDelay)||0),
       endsAt:duration===Infinity?Infinity:now+duration,
@@ -2355,6 +2438,14 @@ const InstalledAreaFieldService=Object.freeze({
     return changed;
   },
 
+  updateChannelPoint(state,channel){
+    if(!state?.module?.followChannelKey||!channel)return;
+    const x=Number(channel.originX),y=Number(channel.originY),angle=Number(channel.angle);
+    if(Number.isFinite(x))state.pointX=x;
+    if(Number.isFinite(y))state.pointY=y;
+    if(Number.isFinite(angle)&&angle!==state.module.angle)state.module={...state.module,angle};
+  },
+
   updateState(
     source,
     state,
@@ -2397,6 +2488,9 @@ const InstalledAreaFieldService=Object.freeze({
       return true;
     }
 
+    if(state.module?.followChannelKey){
+      this.updateChannelPoint(state,ChannelAttackService.state(source,state.module.followChannelKey));
+    }
     this.refreshEndpoints(source,state);
     this.enforceContainment(source,state,now);
 

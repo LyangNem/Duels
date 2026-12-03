@@ -20,6 +20,7 @@ const WallOverlapAttackDeferService=Object.freeze({
   shouldDefer(entity,options={},now=performance.now()){
     if(options.wallDeferredCommit===true)return false;
     if(MovementAbilityService.deferAttacks(entity))return true;
+    if(BuffService.resolveRaw(entity,'wallPass')>0)return false;
     return (
       this.movingThroughWalls(entity,now)&&
       this.overlappingWall(entity)

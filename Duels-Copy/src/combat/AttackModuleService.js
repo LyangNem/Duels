@@ -165,6 +165,7 @@ const AttackModuleService=Object.freeze({
     return {
       speed:Math.max(0,Number(module.speed)||0),
       launchDelay:Math.max(0,Number(module.delay)||0),
+      selfArc:module.selfArc||null,
       targetPointTravelDuration:Math.max(
         0,
         Number(module.targetPointTravelDuration)||0
@@ -236,6 +237,7 @@ const AttackModuleService=Object.freeze({
           'projectile'
         ),
       damageOnTravel:module.damageOnTravel!==false,
+      collisionMode:String(module.collisionMode||'normal'),
       collisionTargets:
         module.collisionTargets===true,
       targetRelations:
@@ -362,6 +364,7 @@ const AttackModuleService=Object.freeze({
         0,
         Number(module.rehitInterval)||0
       ),
+      boundaryMode:String(module.boundaryMode||''),
       expireAtRange:
         module.expireAtRange!==false,
       rangeExtendOnHitRatio:
@@ -689,6 +692,21 @@ const AttackModuleService=Object.freeze({
     for(const module of spec.modules||[]){
       const type=this.type(module);
 
+      if(type==='delivery.target-volley'){
+        if(!EntitySimulationAuthorityService.isLocal(source))continue;
+        const attack=AbilityService.attackById(source.character,module.attackId);
+        if(!attack)continue;
+        const key='target-volley:'+module.attackId;
+        if(AttackExecutionService.hasEffect(volley?.execution,key))continue;
+        AttackExecutionService.markEffect(volley?.execution,key);
+        const targets=[...EntityService.items.values()].filter(target=>target?.alive&&!target.hidden&&
+          (module.targetRelations||['enemy']).includes(RelationService.relation(source,target))&&
+          (!Array.isArray(module.targetKinds)||module.targetKinds.includes(target.kind)));
+        const prepared=AugmentService.prepareAttack(source,attack,performance.now());
+        for(const target of targets)TriggeredAttackService.execute(source,prepared,Math.atan2(target.y-source.y,target.x-source.x),{targetPoint:{x:target.x,y:target.y},targetEntityId:target.id});
+        continue;
+      }
+
       if(type==='summon.cluster-spawn'){
         if(EntitySimulationAuthorityService.isLocal(source)){
           const key=`cluster-spawn:${String(module.summonKey||'')}`;
@@ -919,7 +937,7 @@ const AttackModuleService=Object.freeze({
           };
           const launch=()=>{
             if(!source?.alive)return;
-            ProjectileService.spawn({
+            const launched=ProjectileService.spawn({
               source,
               attack:spec,
               volley,
@@ -941,6 +959,10 @@ const AttackModuleService=Object.freeze({
               projectile:launchProjectile,
               behavior:ProjectileModuleService.config(spec)
             });
+            if(launched&&launchProjectile.selfArc&&targetDistance<.001){
+              launched.scriptedMotion={mode:'anchored-arc',targetEntityId:source.id,startedAt:performance.now(),duration:Math.max(1,Number(launchProjectile.selfArc.duration)||520),height:Math.max(0,Number(launchProjectile.selfArc.height)||96),finishReason:'target-point'};
+              launched.vx=0;launched.vy=0;launched.persistent=true;launched.expireAtRange=false;
+            }
           };
 
           if(projectile.launchDelay>0){
@@ -1018,7 +1040,7 @@ const AttackModuleService=Object.freeze({
               source,target,attack:spec,execution:volley?.execution||null,impact
             });
             if(result.hit&&result.authoritative!==false&&!result.duplicateExecutionHit){
-              AttackModuleService.onHit(source,target,spec,volley,angle,module);
+              AttackModuleService.onHit(source,target,spec,volley,angle,module,result);
               volley.hits++;
             }
           }
@@ -1106,11 +1128,12 @@ const AttackModuleService=Object.freeze({
           }
 
           const executeArea=()=>{
-            if(!source?.alive)return;
+            if(!source?.alive&&volley?.execution?.allowDefeatedSource!==true)return;
             const repeatProgress=
               repeatCount<=1
                 ?.5
                 :repeatIndex/(repeatCount-1);
+            if(source.attackPreview?.deliveryExecution===volley.execution)source.attackPreview=null;
             let commitBaseAngle=baseAngle;
             if(String(module.aimMode||'locked')==='live-source'){
               if(
@@ -1211,6 +1234,12 @@ const AttackModuleService=Object.freeze({
           if(areaDelay<=0){
             executeArea();
           }else{
+            if(module.previewDuringDelay===true&&repeatIndex===0&&EntitySimulationAuthorityService.isLocal(source)){
+              const preview=AttackPreviewService.fromAttack(source,spec,baseAngle,performance.now()+areaDelay,source.attackPreview,{includeDeliveryAreas:true});
+              preview.deliveryExecution=volley.execution;
+              preview.liveTracking={attackId:spec.id,preparedAttack:spec,aimMode:String(module.aimMode||'locked'),followSource:true,includeDeliveryAreas:true,angle:baseAngle};
+              source.attackPreview=preview;
+            }
             const interruptibleWindup=
               Math.max(
                 0,
@@ -1344,7 +1373,7 @@ const AttackModuleService=Object.freeze({
         // 실시간 조준형 연속 사격의 원격 재생은 최초 action angle로
         // 가짜 탄을 예약하지 않는다. 실제 탄별 각도 패킷이 생성한다.
         if(
-          aimMode==='live-source'&&
+          (aimMode==='live-source'||aimMode==='target-point'||aimMode==='live-target-point')&&
           volley?.execution?.networkReplay===true
         ){
           continue;
@@ -1419,6 +1448,10 @@ const AttackModuleService=Object.freeze({
             aimMode,
             shotIndex:index,
             originPoint:volleyOriginPoint,
+            originOffset:Array.isArray(module.originOffsets)?module.originOffsets[index]:null,
+            originOrientation:String(module.originOrientation||''),
+            originAngle:module.originOrientation==='last-movement'
+              ?MovementService.lastDirectionAngle(source):volleyBaseAngle,
             projectileOverride,
             perpendicularOffset:
               explicitPerpendicular!==null
@@ -1477,9 +1510,10 @@ const AttackModuleService=Object.freeze({
       AttackModuleService.type(module.damage.module)==='delivery.area'
         ?module.damage.module
         :null;
-    const rawArea=
-      topLevelArea||
-      nestedDamageArea;
+    const baseArea=topLevelArea||nestedDamageArea;
+    const rawArea=baseArea&&module.syncRangeFromAttack===true
+      ?{...baseArea,range:Math.max(0,Number(spec.range)||0),angleOffset:(Number(baseArea.angleOffset)||0)+(Number(module.angleOffset)||0)}
+      :baseArea;
     const attackCenter=
       module.position==='hit-target'&&hitTarget
         ?hitTarget
@@ -1612,6 +1646,7 @@ const AttackModuleService=Object.freeze({
           ?Math.max(0,Number(source.radius)||0)
           :Number(module.startDistance)||0,
       start:now+Math.max(0,Number(module.startDelay)||0),
+      ...(module.hidePresentation===true?{hidePresentation:true}:{}),
       dur:Math.max(
         GAME_DATA.frameMs,
         Number(module.duration)||
@@ -1621,6 +1656,14 @@ const AttackModuleService=Object.freeze({
       sourceEntityId:source.id,
       targetEntityId:module.target==='source'?String(source.id||''):String(module.targetEntityId||'')
     };
+
+    if(effect.damage?.guardPathField&&execution){
+      const paths=execution.guardPathFields??=new Map();
+      const pathKey=`${effect.damage.guardPathField}:${effectAngle}`;
+      const instanceId=InstalledAreaFieldService.nextId(source,effect.damage.guardPathField);
+      paths.set(pathKey,instanceId);
+      effect.guardPathId=instanceId;
+    }
 
     if(spec.presentation?.colorVariants?.length){
       const color=AttackPresentationColorService.variant(source,spec,module);
@@ -1632,11 +1675,21 @@ const AttackModuleService=Object.freeze({
       }
     }
 
+    if(module.syncRangeFromAttack===true){
+      effect.range=Math.max(0,Number(spec.range)||0);
+      if(Number(module.travelSpeed)>0)effect.dur=Math.max(GAME_DATA.frameMs,effect.range/Number(module.travelSpeed)*1000);
+      if(effect.damage?.module)effect.damage={...effect.damage,module:{...effect.damage.module,range:effect.range}};
+    }
     if(effect.damage){
+      if(Number.isFinite(Number(spec.resolvedChargeProgress)))effect.damage={...effect.damage,resolvedChargeProgress:Number(spec.resolvedChargeProgress)};
       effect.damage={
         ...effect.damage,
         attack:spec
       };
+      if(effect.damage.snapshotAttackScalars===true){
+        effect.damage.attackScalars={damageRatio:Number(spec.damageRatio)||0,
+          targetMaxHealthRatio:Number(this.module(spec,'damage.target-max-health-ratio')?.ratio)||0};
+      }
     }
 
     if(
@@ -1646,9 +1699,9 @@ const AttackModuleService=Object.freeze({
     ){
       effect.damage={
         ...effect.damage,
-        extraModules:execution.extraModules.map(
+        extraModules:[...(effect.damage.extraModules||[]),...execution.extraModules.map(
           extra=>EffectSpawnService.definitionSnapshot(extra)
-        )
+        )]
       };
     }
 
@@ -2052,7 +2105,7 @@ const AttackModuleService=Object.freeze({
     }
     return instance;
   },
-  onDeliveryResolved(source,spec,angle,execution,deliveryModule=null){
+  onDeliveryResolved(source,spec,angle,execution,deliveryModule=null,result={}){
     if(!source||!spec||!execution)return false;
     const deliveryIndex=(spec.modules||[]).indexOf(deliveryModule);
     const key=`delivery-resolved:${deliveryIndex}`;
@@ -2066,10 +2119,15 @@ const AttackModuleService=Object.freeze({
         !TriggerModuleService.matches(
           {type:'trigger',event:'attack.delivery-resolved',conditions:module.conditions},
           'attack.delivery-resolved',
-          {source,attack:spec,execution,angle,deliveryModule,now:performance.now()}
+          {source,attack:spec,execution,angle,deliveryModule,deliveryHitCount:result.hitCount,now:performance.now()}
         )
       )return;
       const type=this.type(module);
+      if(type==='status.apply'&&module.recipient==='source'&&module.status){
+        if(!EntitySimulationAuthorityService.isLocal(source))return;
+        changed=CombatStatusApplicationService.apply({source,target:source,type:String(module.status),duration:Math.max(0,Number(module.duration)||0),sourceId:source.id,data:{...(module.data||{}),sourceEntityId:source.id}})||changed;
+        return;
+      }
       if(type==='mode.set'){
         ModeStateService.set(
           source,
@@ -2095,7 +2153,8 @@ const AttackModuleService=Object.freeze({
   onProjectileShot(source,spec,perpendicularOffset){
     const side=Math.sign(Number(perpendicularOffset)||0);
     for(const module of spec?.modules||EMPTY_RUNTIME_ITEMS){
-      if(module.type==='mode.toggle'&&module.when==='on-projectile-shot'&&Number(module.perpendicularSide)===side)ModeStateService.toggle(source,module);
+      if(module.type==='mode.toggle'&&module.when==='on-projectile-shot'&&
+        (module.perpendicularSide===undefined||Number(module.perpendicularSide)===side))ModeStateService.toggle(source,module);
     }
   },
   onDelivery(source,spec,angle,execution){
@@ -2188,16 +2247,19 @@ const AttackModuleService=Object.freeze({
 
       if(type==='cooking.launch-ingredient'&&(!module.when||module.when==='after-attack')){CookingService.launchIngredient(source,execution);return;}
 
-      if(type==='cooking.consume-ingredient'&&(!module.when||module.when==='after-attack')){if(EntitySimulationAuthorityService.isLocal(source))CookingService.consumeIngredient(source,Math.max(1,Number(module.amount)||1));return;}
+      if(type==='cooking.consume-ingredient'&&(!module.when||module.when==='after-attack')){if(EntitySimulationAuthorityService.isLocal(source))CookingService.consumeIngredient(source,Math.max(0,Number(module.amount??1)||0));return;}
 
       if(type==='cooking.meal-commit'&&(!module.when||module.when==='after-attack')){CookingService.commitMealThrow(source,execution);return;}
+      if(type==='cooking.start'&&module.when==='after-attack'){if(execution?.networkReplay!==true)CookingService.startCooking(source);return;}
 
 
       if(
         type==='orbit.inventory.mine-wall'&&
         (!module.when||module.when==='after-attack')
       ){
-        OrbitInventoryService.mineWall(source,module,angle);
+        if(OrbitInventoryService.mineWall(source,module,angle)&&module.onAppliedEffects?.length){
+          this.statusPresentation(source,source,spec,execution,angle,module.onAppliedEffects);
+        }
         return;
       }
 
@@ -2261,6 +2323,7 @@ const AttackModuleService=Object.freeze({
             runtimeDistance,
             targetPoint,
             trajectory:this.module(spec,'trajectory.arc'),
+            targetEntityId:execution?.targetEntityId||null,
             executionSequence:
               Math.max(
                 0,
@@ -2362,7 +2425,8 @@ const AttackModuleService=Object.freeze({
             TriggeredAttackService.execute(
               sequenceSource,
               prepared,
-              stepAngle
+              stepAngle,
+              {originAttack:spec}
             );
           };
 
@@ -2544,6 +2608,24 @@ const AttackModuleService=Object.freeze({
         return;
       }
 
+      if(type==='field.area'&&module.anchorMode==='attack-path'&&EntitySimulationAuthorityService.isLocal(source)){
+        const now=performance.now(),range=Math.max(0,Number(spec.range)||0);
+        const field={...module,anchorMode:'point',range,angle:(Number(angle)||0)+(Number(module.angleOffset)||0)};
+        if(field.pathTimeline&&Number(module.revealSpeed)>0)field.pathTimeline={...field.pathTimeline,revealRatio:Math.max(.001,Math.min(.49,range/Number(module.revealSpeed)*1000/Math.max(1,Number(module.duration)||1)))};
+        const linked=AbilityService.attackById(source.character,String(module.attackId||''));
+        const attack=linked?AugmentService.prepareAttack(source,linked,now):(module.damageOnTrigger===false?null:spec);
+        const instanceId=execution?.guardPathFields?.get(`${module.stateKey}:${field.angle}`);
+        if(instanceId)field.guardPathId=instanceId;
+        const state=InstalledAreaFieldService.activatePoint(source,field,{x:source.x,y:source.y},{attack,execution,now,instanceId});
+        if(state&&module.retainRecentPath===true){
+          if(!(source._recentProjectilePathFields instanceof Map))source._recentProjectilePathFields=new Map();
+          const key=String(module.stateKey),history=source._recentProjectilePathFields.get(key)||[];
+          history.unshift({pointX:source.x,pointY:source.y,startedAt:now,module:{...state.module}});
+          history.length=Math.min(history.length,Math.max(1,Number(module.recentPathLimit)||3));
+          source._recentProjectilePathFields.set(key,history);
+        }
+        return;
+      }
       if(
         type==='field.area'&&
         module.anchorMode==='self'&&
@@ -3122,18 +3204,20 @@ const AttackModuleService=Object.freeze({
       AttackExecutionService.hasEffect(execution,key)
     )return false;
 
-    BuffService.set(
+    (module.stackGroup?BuffService.refresh:BuffService.set).call(BuffService,
       target,
       String(module.stat),
       Number(module.value)||0,
       String(
-        module.sourceId||
+        module.sourceId||(module.stackGroup?InstalledAreaFieldService.modifierSourceId(source,null,module,String(module.stat)):null)||
         `${source.id}:${spec.id}:${target.id}:${module.stat}`
       ),
       Number.isFinite(Number(module.duration))
         ?Math.max(0,Number(module.duration)||0)
         :Infinity,
       {
+        ...(module.data||{}),
+        sourceEntityId:source.id,
         tags:TagService.effectTags({
           type:'modifier.constant',
           value:Number(module.value)||0
@@ -3171,6 +3255,17 @@ const AttackModuleService=Object.freeze({
     });
 
     this.forEachModule(spec,execution,module=>{
+      if(this.type(module)==='resource.restore'&&module.when==='on-hit'&&module.recipient==='source'){
+        const relations=module.targetRelations;
+        if(Array.isArray(relations)&&!relations.includes(relation))return;
+        if(module.excludeTargetKinds?.includes(String(target.kind||'')))return;
+        if(!this.hitConditionMatches(source,target,spec,execution,attackAngle,module,{beforeHitStatuses}))return;
+        const key=`restore:${module.resource||'health'}:source`;
+        if(module.oncePerExecution!==false&&AttackExecutionService.hasEffect(execution,key))return;
+        ResourceRestoreEffectService.apply({source,target,module,defaultRecipient:'source',reason:'friendly-source-on-hit',now:performance.now()});
+        if(module.oncePerExecution!==false)AttackExecutionService.markEffect(execution,key);
+        applied=true;return;
+      }
       if(
         this.type(module)!=='modifier.set'||
         module.when!=='on-hit'||
@@ -3208,7 +3303,8 @@ const AttackModuleService=Object.freeze({
     spec,
     volley,
     attackAngle,
-    deliveryModule=null
+    deliveryModule=null,
+    hitResult=null
   ){
     const execution=volley?.execution;
     const relation=
@@ -3225,6 +3321,11 @@ const AttackModuleService=Object.freeze({
         Training.sessionMode!=='online'||
         EntitySimulationAuthorityService.isLocal(target)
       );
+
+    // Effect-only area attacks can deliver hostile effects without entering the damage pipeline.
+    if(!hitResult&&spec.effectsOnly===true&&relation==='enemy'&&EntitySimulationAuthorityService.isLocal(target)){
+      NaturalHealthRegenActivityService.mark(target);
+    }
 
     const beforeHitStatuses=new Map();
     const snapshotNow=performance.now();
@@ -3269,6 +3370,10 @@ const AttackModuleService=Object.freeze({
         )
       )return;
 
+      if(hitResult?.targetReplaced&&type==='status.apply')return;
+      if(source!==target&&(hitResult?.targetReplaced||CCService.isImmune(target))&&
+        (type==='movement.knockback'||type==='movement.neutralize-knockback'||type==='movement.pull'||type==='movement.projectile-tether'||
+          type==='modifier.set'&&Number(module.value)<0&&module.recipient==='target'))return;
       const hitPhase=String(deliveryModule?.phase||'');
       if(
         module?.when==='on-projectile-outbound-hit'&&
@@ -3289,17 +3394,11 @@ const AttackModuleService=Object.freeze({
         return;
       }
 
-      if(type==='cooking.stove-input'&&module.when==='on-hit'){
-        if(!EntitySimulationAuthorityService.isLocal(source)||!CookingService.isOwnStove(source,target))return;
-        CookingService.addStoveInput(source,Math.max(1,Number(module.amount)||1));
-        return;
-      }
-
       if(type==='cooking.consume-ingredient'&&module.when==='on-hit'){
         if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(source))return;
         const key=`cooking.consume-ingredient:${String(module.effectKey||module.stateKey||'default')}`;
         if(module.oncePerExecution&&AttackExecutionService.hasEffect(execution,key))return;
-        const used=CookingService.consumeIngredient(source,Math.max(1,Number(module.amount)||1));
+        const used=CookingService.consumeIngredient(source,Math.max(0,Number(module.amount??1)||0));
         if(used>0&&module.oncePerExecution)AttackExecutionService.markEffect(execution,key);
         return;
       }
@@ -3307,7 +3406,7 @@ const AttackModuleService=Object.freeze({
       if(type==='cooking.meal-heal'&&module.when==='on-hit'){
         if((relation!=='self'&&relation!=='ally')||String(target?.kind||'')!=='player')return;
         if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(target))return;
-        const mealCount=Math.max(0,Math.floor(Number(deliveryModule?.projectile?.cookingMealMeta?.count)||Number(execution?.cookingMealCount)||0));
+        const mealCount=Math.max(0,Number(deliveryModule?.projectile?.cookingMealMeta?.count)||Number(execution?.cookingMealCount)||0);
         CookingService.applyThrownMeal(source,target,mealCount);
         return;
       }
@@ -3454,6 +3553,13 @@ const AttackModuleService=Object.freeze({
               target.x-Number(impactCenter.x)
             );
           }
+        }else if(module.direction==='away-from-impact-axis'){
+          const origin=execution?.impactOrigin;
+          const axis=Number.isFinite(origin?.angle)?origin.angle:direction;
+          const x=Number.isFinite(origin?.x)?origin.x:source.x;
+          const y=Number.isFinite(origin?.y)?origin.y:source.y;
+          const side=(target.x-x)*(-Math.sin(axis))+(target.y-y)*Math.cos(axis);
+          direction=axis+(side<0?-Math.PI/2:Math.PI/2);
         }else if(module.direction==='toward-source'){
           direction=Math.atan2(
             source.y-target.y,
@@ -3620,6 +3726,7 @@ const AttackModuleService=Object.freeze({
         const recipient=recipientType==='source'?source:target;
 
         if(!recipient)return;
+        if(recipientType==='target'&&!EntitySimulationAuthorityService.isLocal(target))return;
         if(recipientType==='source'&&!sourceOnHitMayResolveLocally)return;
 
         const recipientKey=recipientType==='source'
@@ -3673,14 +3780,12 @@ const AttackModuleService=Object.freeze({
           )
         )return;
 
-        this.spawnAttackEffect(
-          source,
-          spec,
-          attackAngle,
-          execution,
-          module,
-          target
-        );
+        const present=()=>this.spawnAttackEffect(source,spec,attackAngle,execution,module,target);
+        const delay=Math.max(0,Number(module.delay)||0);
+        if(delay>0)SimulationScheduleService.scheduleContinuation({
+          source,at:performance.now()+delay,continue:present
+        });
+        else present();
 
         if(module.oncePerExecution===true){
           AttackExecutionService.markEffect(
@@ -3793,7 +3898,7 @@ const AttackModuleService=Object.freeze({
           module.when==='on-projectile-outbound-hit'||
           module.when==='on-projectile-return-hit'
         )&&
-        sourceOnHitMayResolveLocally
+        (sourceOnHitMayResolveLocally||(sourceAuthoritative&&relation!=='enemy'))
       ){
         const key=`source-move:${module.target?.stateKey||module.target||'hit-target'}`;
         if(module.oncePerExecution&&AttackExecutionService.hasEffect(execution,key))return;
@@ -3820,6 +3925,7 @@ const AttackModuleService=Object.freeze({
             moveAngle,
             {
               runtimeDistance:distance,
+              targetEntityId:target?.id||null,
               angle:moveAngle
             }
           );
@@ -3849,7 +3955,7 @@ const AttackModuleService=Object.freeze({
           module.oncePerExecution&&
           AttackExecutionService.hasEffect(execution,key)
         )return;
-        if(sourceOnHitMayResolveLocally){
+        if(module.scope==='team'?NetworkHitAuthorityService.targetAuthoritative(target):sourceOnHitMayResolveLocally){
           StackMarkService.apply(
             source,
             target,
@@ -3892,6 +3998,10 @@ const AttackModuleService=Object.freeze({
       }
 
       if(type==='status.clear'&&module.status){
+        if(module.status==='all'){
+          if(EntitySimulationAuthorityService.isLocal(target))CCService.clearAdverse(target);
+          return;
+        }
         const key=`status-clear:${module.status}:${target.id}`;
         if(
           module.oncePerExecution&&
@@ -3911,6 +4021,7 @@ const AttackModuleService=Object.freeze({
       }
 
       if(type==='status.apply'&&module.status){
+        if(module.when==='after-delivery')return;
         if(!this.progressConditionsMatch(source,target,module,{
           attack:spec,
           execution,

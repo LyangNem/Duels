@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict');
+const {run,setClock}=require('./support/runtime-harness.cjs');
+setClock(1000);
+run(`Training.selectedCharacterId='prill';Training.start();var p=Training.player,t=Training.dummy;
+p.x=500;p.y=500;t.x=620;t.y=800;t.healthPolicy.invulnerable=false;
+p.teamId='blue';var ally=EntityService.create({id:'ally',kind:'player',teamId:'blue',x:550,y:500,maxHealth:1000});
+DebugMapService.walls=()=>[];Training.aimAngle=()=>0;Training.use('rmb');ChannelAttackService.update(p,1000)`);
+assert.equal(run("BuffService.resolve(p,'damage',1000)"),0,'Prill cannot receive her active cleaning buff');
+assert.equal(run("BuffService.resolve(ally,'damage',1000)"),.35,'allies still receive the active cleaning buff');
+const update=ms=>{setClock(ms);run(`ChannelAttackService.update(p,${ms});EffectSpawnService.update(${ms})`);};
+update(1700);update(1760);
+assert.equal(run('t.health'),10000);
+run('t.y=500');update(1770);
+assert.equal(run('t.health'),9900,'entering the already revealed cleaning sweep should hit');
+update(1790);assert.equal(run('t.health'),9900,'same sweep must not hit twice');
+update(2400);update(2450);assert.equal(run('t.health'),9800,'next sweep can hit again');
+console.log('PASS Prill cleaning sweep entry, no duplicate and next tick');
+
+assert.equal(run("BuffService.resolve(p,'damage',2450)"),0);
+run("Training.use('rmb')");
+assert.equal(run("BuffService.resolve(p,'damage',2450)"),.35,'completed zone buffs its caster');
+assert.equal(run("BuffService.resolve(ally,'damage',2450)"),.35,'completed zone still buffs allies');
+console.log('PASS active cleaning buffs allies only, completed zone buffs both');

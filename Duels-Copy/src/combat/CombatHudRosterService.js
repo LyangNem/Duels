@@ -32,6 +32,13 @@ const CombatHudRosterService=Object.freeze({
   label(entity,pid=''){
     if(!entity)return '';
 
+    const roster=entity.tagRoster;
+    if(TagMatchService.roundActive&&roster&&!roster.seen.has(roster.slot)){
+      const mode=DisplaySettings.state.worldNameMode;
+      if(mode==='character')return '??';
+      const nickname=WorldNamePresentationService.nickname(entity);
+      return mode==='nickname'?nickname:`${nickname} • ??`;
+    }
     return WorldNamePresentationService.label(entity);
   },
   ensure(pid,entity=null){

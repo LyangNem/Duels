@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {run}=require('./support/runtime-harness.cjs');
+assert.equal(run('Object.keys(GAME_DATA.characters).length'),69);
+assert.equal(run("Object.hasOwn(GAME_DATA.characters,'kasha')"),false);
+assert.equal(fs.existsSync(path.join(__dirname,'../src/data/characters/kasha.js')),false);
+assert.equal(run('CharacterCardDataService.all().length'),69);
+for(const mode of run('CharacterSortService.modes'))assert.equal(run(`CharacterSortService.sorted(${JSON.stringify(mode)}).some(c=>c.id==='kasha')`),false);
+assert.equal(run(`MatchChoiceService.characterIds().includes('kasha')`),false);
+assert.equal(run(`CharacterBanUI.sortedCharacters().some(c=>c.id==='kasha')`),false);
+run(`Training.selectedCharacterId='kasha';Training.start()`);assert.notEqual(run('Training.player?.character?.id'),'kasha');
+console.log('PASS deleted character absent from registry/data/selection/sort/ban/random; stale training selection cannot start removed character');

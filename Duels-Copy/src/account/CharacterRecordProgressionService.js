@@ -645,7 +645,7 @@ const CharacterRecordProgressionService={
                     1
                   )
             )
-          :mode===MatchModeService.TEAM
+          :MatchModeService.isTeam(mode)
             ?(
                 won
                   ?values.win*3
@@ -1038,7 +1038,7 @@ const CharacterRecordProgressionService={
           this.showRecordCorrection(
             provisional.after,
             restored,
-            '레코드 정산 오류 · 점수 회수'
+            error?.code==='settlement-unconfirmed'?'레코드 서버 확인 실패 · 임시 점수 취소':'레코드 정산 오류 · 점수 회수'
           );
         }
       });

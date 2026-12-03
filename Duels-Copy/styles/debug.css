@@ -37,9 +37,9 @@
 #scr-between .aug-pick-card{
   box-sizing:border-box!important;
   flex:0 0 180px!important;
-  width:180px!important;
-  min-width:180px!important;
-  max-width:180px!important;
+  width:min(180px,100%)!important;
+  min-width:0!important;
+  max-width:100%!important;
   height:112px!important;
   min-height:112px!important;
   max-height:112px!important;
@@ -72,13 +72,6 @@
   font-size:11px!important;
   letter-spacing:1.4px!important;
   text-align:center!important;
-}
-#between-peer-augment-result,
-#start-aug-peer-info{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  gap:8px!important;
 }
 #between-peer-augment-result .augment-acquisition-result-card,
 #start-aug-peer-info .augment-acquisition-result-card{

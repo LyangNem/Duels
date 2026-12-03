@@ -22,25 +22,25 @@
       "key": "ALWAYS",
       "name": "피의 발자취",
       "showCost": false,
-      "text": "출혈된 적을 타격하면 최대 스테미나의 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"
+      "text": "출혈 중인 적을 맞히면 스테미나 회복", "effects": [{"values": [{"type": "stamina", "text": "최대 스테미나 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"}]}]
     },
     {
       "key": "LMB",
       "name": "작살",
       "attack": "lmb",
-      "text": "작살을 투척하여 출혈 ({damage})"
+      "text": "작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.lmb.modules.2.duration|seconds}초"}]}]
     },
     {
       "key": "RMB",
       "name": "녀석을 노려!",
       "attack": "rmb",
-      "text": "추진 작살을 투척. 적과 벽을 관통하여 출혈 ({damage})"
+      "text": "적과 벽을 관통하는 추진 작살 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "bleed", "text": "출혈 {v:attacks.rmb.modules.3.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
       "name": "출항이다!",
       "attack": "counter",
-      "text": "적과 벽을 관통하는 선체. 범위 내 적에게 피해 ({damage})"
+      "text": "적과 벽을 관통하는 선체 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -98,7 +98,7 @@
     },
     "rmb": {
       "id": "attack.hab.rmb",
-      "damageRatio": 1,
+      "damageRatio": 0.75,
       "cost": 500,
       "cd": 400,
       "range": 550,
@@ -340,7 +340,7 @@
           "type": "resource.restore",
           "resource": "stamina",
           "recipient": "source",
-          "maxResourceRatio": 0.5
+          "maxResourceRatio": 0.35
         },
         {
           "type": "effect.spawn",

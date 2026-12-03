@@ -71,25 +71,25 @@
       "key": "LMB",
       "name": "방패 스윙",
       "attack": "lmb",
-      "text": "방패를 휘둘러 공격하고 방패에 적중한 투사체를 방어 ({damage})"
+      "text": "방패를 휘둘러 공격하며 전방 공격 방어", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "돌진 백업",
       "attack": "rmb",
-      "text": "회피 직전 위치를 {memorySeconds}초간 기억 · 가장 최근 위치로 귀환"
+      "text": "회피 직전 위치를 {memorySeconds}초간 기억. 가장 최근 위치로 귀환"
     },
     {
       "key": "L-Shift",
       "name": "방패 올려치기",
       "attack": "counter",
-      "text": "직선 범위를 올려쳐 피해 ({damage})"
+      "text": "직선 범위 올려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "Space/LMB",
       "name": "방패 돌진",
       "attack": "shieldDash",
-      "text": "회피 후 {dashWindowSeconds}초 내 LMB 입력 시 전방으로 돌진하며 피해 및 넉백 ({damage})"
+      "text": "전방 돌진", "condition": "회피 후 {dashWindowSeconds}초 이내", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
     }
   ],
   "attacks": {
@@ -135,13 +135,13 @@
           },
           "halfAngle": 1.3,
           "duration": 180,
-          "onBlockExtend": 180,
           "visualState": {
             "effectStateKey": "lian-lmb-shield",
             "duration": 180,
             "color": "0,220,255"
           },
           "onBlock": {
+            "refreshGuardDuration": true,
             "modes": [
               {
                 "type": "mode.toggle",
@@ -160,7 +160,8 @@
                 ]
               }
             ]
-          }
+          },
+          "wallPolicy": "block"
         },
         {
           "type": "mode.toggle",
@@ -353,7 +354,7 @@
       "damageRatio": 3,
       "cost": 0,
       "cd": 300,
-      "range": 172.9,
+      "range": 242.06,
       "modules": [
         {
           "type": "delivery.area",
@@ -362,7 +363,7 @@
           "range": {
             "$ref": "attacks.counter.range"
           },
-          "halfWidth": 45,
+          "halfWidth": 63,
           "wallPolicy": "ignore"
         },
         {

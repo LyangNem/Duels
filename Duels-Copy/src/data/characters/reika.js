@@ -55,18 +55,19 @@
       "glow": 5
     }
   ],
+  "tooltipKeywords": ["가호"],
   "tooltipSkills": [
     {
       "key": "ALWAYS",
       "name": "가호 충전",
       "showCost": false,
-      "text": "시간이 지나거나 적을 타격해 가호 충전"
+      "text": "시간 경과 또는 적중으로 가호 충전"
     },
     {
       "key": "LMB",
       "name": "태양의 대검",
       "attack": "lmb",
-      "text": "대검 휘두르기 ({damage})"
+      "text": "대검 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
@@ -74,21 +75,21 @@
       "attack": "gahoWeapon",
       "linkedAttack": "gahoSlam",
       "secondaryAttack": "gahoLand",
-      "text": "가호 100% 이상 및 비활성 상태에서 사용. 공중으로 떠오르며 가호 활성화. 지정 지점으로 대검 투척 후 해당 지점으로 강하 ({damageSequence})"
+      "text": "공중으로 떠오르며 가호 활성화. 지정 지점에 대검 투척 후 강하", "condition": "가호 100% 이상, 가호 비활성", "effects": [{"label":"대검 투척","values":[{"type":"damage","text":"피해 {linkedDamage}"}]},{"label":"강하","values":[{"type":"damage","text":"피해 {secondaryDamage}"},{"type":"neutral","text":"넉백(약)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "반동제어불능!",
       "attack": "counter",
       "linkedAttack": "counterSpin",
-      "text": "전방으로 돌진하며 적중 시 정지. 정지 지점에서 대검으로 한 바퀴 회전하여 피해 ({linkedDamage})"
+      "text": "돌진해 적중하면 정지. 멈춘 자리에서 대검을 한 바퀴 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}]}]
     },
     {
       "key": "LMB PROTECTION",
       "name": "태양의 검격",
       "attack": "lmbBlessed",
       "linkedAttack": "lmbWave",
-      "text": "대검을 휘두르며 전방으로 화염 검기 소환. 적중 시 화염 ({damage}/{linkedDamage})"
+      "text": "대검을 휘두르며 화염 검기 소환", "condition": "가호 활성", "effects": [{"label":"대검","values":[{"type":"damage","text":"피해 {damage}"},{"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]},{"label":"검기","values":[{"type":"damage","text":"피해 {linkedDamage}"},{"type":"burn","text":"화염 {linkedBurnRate}/초 {v:attacks.lmbWave.modules.3.duration|seconds}초"}]}]
     }
   ],
   "triggers": [
@@ -484,7 +485,8 @@
                 "value": 1,
                 "duration": "movement"
               }
-            ]
+            ],
+            "evasionUntargetable": true
           }
         },
         {
@@ -537,7 +539,8 @@
               "value": 1,
               "duration": "movement"
             }
-          ]
+          ],
+          "evasionUntargetable": true
         },
         {
           "type": "mode.set",

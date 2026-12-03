@@ -22,34 +22,35 @@
       "key": "LMB",
       "name": "빗자루질",
       "attack": "lmbSwingLeft",
-      "text": "빗자루를 휘둘러 공격. {comboSeconds}초 내 재공격 시 콤보 유지 ({damage})"
+      "text": "빗자루 휘두르기. {comboSeconds}초 안에 재공격하면 콤보 유지", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB III",
       "name": "",
       "attack": "lmbSwingLeft",
       "secondaryAttack": "lmbThrust",
-      "text": "{comboMaxHits}타째에 전방을 찔러 피해 및 넉백 ({secondaryDamage})"
+      "text": "전방 찌르기", "condition": "콤보 {comboMaxHits}타", "effects": [{"values": [{"type": "damage", "text": "피해 {secondaryDamage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
     },
     {
       "key": "RMB",
       "name": "청소 구역",
       "attack": "rmb",
       "linkedAttack": "rmbTick",
-      "text": "자신 이동 제한 후 청소 구역 표시. {channelIntervalSeconds}초마다 총 {channelMaxTicks}회 피해 (타당 {linkedDamage})"
+      "text": "제자리에서 청소. 선딜레이 후 구역 안의 적에게 반복 피해.", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}/타, 최대 {channelMaxTicks}타"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "청소 완료",
       "attack": "rmb",
       "costText": "스테미나 0",
-      "text": "청소를 완료하고 청소 시간에 비례해 청소 구역 내 피해 증가 {modifierPercent}%"
+      "condition": "청소 중",
+      "text": "청소를 끝내고 강화 구역을 남김. 오래 청소할수록 구역이 오래 유지됨", "effects": [{"values": [{"type": "unique", "text": "공격 피해 +{modifierPercent}%"}]}]
     },
     {
       "key": "L-Shift",
       "name": "메이드의 관리",
       "attack": "counter",
-      "text": "공격 범위 내 적에게 피해. 적중 시 범위 내 아군 {modifierSeconds}초간 피해 증가 {modifierPercent}%"
+      "text": "주변 공격. 적중하면 범위 내 아군 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "공격 피해 +{modifierPercent}% {modifierSeconds}초"}]}]
     }
   ],
   "attacks": {
@@ -310,6 +311,7 @@
           "damage": {
             "attackId": "attack.prill.rmb-tick",
             "hitMode": "progressive-rect",
+            "activeRevealedArea": true,
             "oncePerExecution": true,
             "module": {
               "type": "delivery.area",
@@ -612,6 +614,8 @@
                 5
               ]
             },
+            "buffDuringChannel": true,
+            "channelBuffTargetRelations": ["ally"],
             "stopField": {
               "stateKey": "prill-cleaned-zone",
               "shape": "rect",

@@ -36,7 +36,23 @@ const TriggerConditionService=Object.freeze({
     const source=context.source||context.entity||null;
     const now=Number(context.now)||performance.now();
 
+    if(condition.type==='delivery.hit-count-lte')return Number.isFinite(context.deliveryHitCount)&&context.deliveryHitCount<=Number(condition.value);
+    if(condition.type==='target.nearest-enemy'){
+      const target=context.target,kinds=condition.targetKinds;
+      const eligible=e=>e?.alive&&e!==source&&RelationService.relation(source,e)==='enemy'&&
+        (!Array.isArray(kinds)||kinds.includes(e.kind));
+      if(!source||!eligible(target))return false;
+      let nearest=null,distance=Infinity;
+      for(const candidate of EntityService.items.values()){
+        if(!eligible(candidate))continue;
+        const d=(candidate.x-source.x)**2+(candidate.y-source.y)**2;
+        if(d<distance||(d===distance&&String(candidate.id)<String(nearest?.id))){nearest=candidate;distance=d;}
+      }
+      return nearest===target;
+    }
+    if(condition.type==='cause.source-is-self')return !!source&&!!context.cause?.source&&EntityService.owner(context.cause.source)===EntityService.owner(source);
     if(condition.type==='condition.any')return (condition.conditions||EMPTY_RUNTIME_ITEMS).some(item=>this.matches(item,context));
+    if(condition.type==='target.health-ratio-gte')return !!context.target&&Number(context.target.maxHealth)>0&&Number(context.target.health)/Number(context.target.maxHealth)>=Number(condition.value);
     if(condition.type==='target.health-ratio-lt-source'){
       const target=context.target;
       const snapshot=context.targetHealthSnapshots?.[String(target?.id||'')];
@@ -99,7 +115,8 @@ const TriggerConditionService=Object.freeze({
       return !!source&&CombatStatsService.current(source,now).canUseDodge===true;
     }
     if(condition.type==='combat.dodging'){
-      return !!source&&Math.max(0,Number(source.dodgeUntil)||0)>now;
+      const entity=condition.entity==='target'?context.target:source;
+      return !!entity&&Math.max(0,Number(entity.dodgeUntil)||0)>now;
     }
     if(condition.type==='combat.not-dodging'){
       return !!source&&Math.max(0,Number(source.dodgeUntil)||0)<=now;
@@ -136,7 +153,11 @@ const TriggerConditionService=Object.freeze({
       return !!source&&source?.[condition.property]===condition.value;
     }
     if(condition.type==='counter.ready'){
-      return CounterStockService.ready(source,now);
+      if(context.network===true&&context.confirmedCounterKind){
+        return !condition.kind||condition.kind===context.confirmedCounterKind;
+      }
+      return CounterStockService.ready(source,now)&&
+        (!condition.kind||CounterStockService.peekKind(source,now)===condition.kind);
     }
     if(condition.type==='cooldowns.ready'){
       return !!source&&(condition.attackIds||[]).every(
@@ -217,7 +238,6 @@ const TriggerConditionService=Object.freeze({
       }
       return true;
     }
-    if(condition.type==='cooking.own-stove')return CookingService.isOwnStove(source,context.target);
     if(condition.type==='target.status-active'){
       const target=context.target||null;
       if(!target)return false;
@@ -701,6 +721,13 @@ const TriggerConditionService=Object.freeze({
       }
       return (value===String(condition.value||''))!==(condition.invert===true);
     }
+    if(condition.type==='aim.point-distance-lte'||condition.type==='aim.point-distance-gt'){
+      const point=context.targetPoint;
+      if(!source||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
+      const distance=Math.hypot(point.x-source.x,point.y-source.y);
+      const limit=Math.max(0,Number(condition.value)||0);
+      return condition.type==='aim.point-distance-lte'?distance<=limit:distance>limit;
+    }
     if(condition.type==='aim.cardinal-is'){
       return CardinalDirectionService.resolve(
         Number(context.angle)||0
@@ -742,6 +769,10 @@ const TriggerConditionService=Object.freeze({
           false
         );
       return state?.active===true;
+    }
+    if(condition.type==='summon.carrying'||condition.type==='summon.not-carrying'){
+      const state=SummonDeployService.state(source,String(condition.stateKey||''),false);
+      return (state?.carrying===true)===(condition.type==='summon.carrying');
     }
     if(condition.type==='summon.inactive'){
       const state=

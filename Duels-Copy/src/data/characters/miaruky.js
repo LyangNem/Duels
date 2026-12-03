@@ -6,7 +6,6 @@
     classification: {style: 3, range: 0, role: 4},
     stats: {maxHealth: 1300, speed: 3.75, radius: 20, baseDamage: 100, difficulty: 3},
     desc: "공구함으로 회복지대를 생성하며 장기전을 이끄는 캐릭터",
-    worldGaugeModules: [{type:"range.circle",range:characterValue("attacks.lmbMelee.range"),visibility:"owner",color:characterValue("color"),alpha:0.42,lineWidth:1.5,dash:[5,5]}],
     worldEffectModules: [
   {
     "type": "effect.spawn",
@@ -58,16 +57,22 @@
     "rotationRadians": -6.283185307179586
   }
 ],
-    tooltipSkills: [
-      {key: "LMB RANGED", name: "공구 투척", attack: "lmbRanged", text: "원거리 시 공구를 꺼내 투척 ({damage})"},
-      {key: "LMB MELEE", name: "공구함 휘두르기", attack: "lmbMelee", text: "근접 시 공구함 휘두르기 ({damage})"},
+    worldGaugeModules: [{type:"range.circle",range:characterValue("attacks.lmbMelee.range"),visibility:"owner",color:characterValue("color"),alpha:0.42,lineWidth:1.5,dash:[5,5]}],
+    "tooltipKeywords": ["공구함 설치", "공구함 회수"],
+  tooltipSkills: [
+      {key: "LMB RANGED", name: "공구 투척", attack: "lmbRanged", "text": "공구 투척",
+      "condition": "원거리 공격",
+      "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "LMB MELEE", name: "공구함 휘두르기", attack: "lmbMelee", "text": "공구함 휘두르기",
+      "condition": "근거리 공격",
+      "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "RMB",
         name: "회복지대",
         attack: "rmb",
-        text: "공구함을 내려놓아 아군 체력 {v:attacks.toolboxDeployKnockback.modules.2.amount} 회복. 재사용 또는 평타 사용 시 회수"
+        "text": "공구함 설치. 스킬을 다시 쓰거나 평타로 회수", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.toolboxDeployKnockback.modules.2.amount}"}]}]
       },
-      {key: "L-Shift", name: "회복 반격", attack: "counter", text: "범위 내 아군 체력 {healAmount} 회복 및 적에게 피해 ({damage})"}
+      {key: "L-Shift", name: "회복 반격", attack: "counter", "text": "주변 원형 범위 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {healAmount}"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]}
     ],
     summonSpecs: [
       {
@@ -75,13 +80,14 @@
         stats: [
           {key: "HEALTH", text: "{maxHealth}"},
           {key: "MOVE SPEED", text: "{moveLabel}"},
-          {key: "ABILITY", text: "주변 아군에게 {regenerationLabel} 부여"},
+          {key: "ABILITY", text: "주변 아군에게 재생 {regenerationRate}/초 부여"},
           {key: "DEATH", text: "사망 시 {respawnSeconds}초간 재사용 불가"}
         ]
       }
     ],
     summons: {
       toolbox: {
+        worldEffectModules: [{"type":"effect.spawn","renderType":"weaponImage","style":"toolbox","scale":1.65,"alpha":1}],
         id: "summon.miaruky.toolbox",
         name: "공구함",
         maxHealth: 400,
@@ -120,8 +126,8 @@
     attacks: {
       lmbMelee: {
         id: "attack.miaruky.lmb.melee",
-        damageRatio: 2,
-        cost: 200,
+        damageRatio: 1.5,
+        cost: 150,
         cd: 450,
         attackDelayGroup: "miaruky-primary",
         attackDelay: 450,
@@ -134,20 +140,20 @@
             halfAngle: 1.309,
             contactType: "melee"
           },
-{"type": "mode.toggle", "when": "on-delivery", "stateKey": "miaruky-toolbox-motion", "values": ["a", "b"], "step": 1}
+{"type":"mode.toggle","when":"on-delivery","stateKey":"miaruky-toolbox-motion","values":["a","b"]}
 ],
         tags: ["평타"]
       },
       lmbRanged: {
         id: "attack.miaruky.lmb.ranged",
-        damageRatio: 1.5,
-        cost: 200,
+        damageRatio: 1,
+        cost: 150,
         cd: 450,
         attackDelayGroup: "miaruky-primary",
         attackDelay: 450,
         range: 700,
         modules: [{type: "delivery.projectile", speed: 18, radius: 15},
-{"type": "mode.set", "when": "on-delivery", "stateKey": "miaruky-weapon-image", "value": "wrench"},
+{"type":"mode.set","when":"on-delivery","stateKey":"miaruky-weapon-image","value":"wrench"},
 {"type":"mode.toggle","when":"on-delivery","stateKey":"miaruky-image-life","values":["a","b"],"step":1}
 ],
         tags: ["평타"]

@@ -52,7 +52,8 @@ const SustainedBuffModeService=Object.freeze({
       lastUpdatedAt:now,
       expiresAt:maxDuration>0?now+maxDuration:Infinity,
       resource:String(module.resource||'stamina'),
-      drainPerSecond:Math.max(0,Number(module.drainPerSecond)||0),
+      drainPerSecond:Math.max(0,Number(module.drainPerSecond)||0)*
+        AugmentService.attackCostMultiplier(entity,AbilityService.attackById(entity.character,module.attackId)||{tags:['스킬'],modules:[]},now),
       cooldownAttackId:String(module.cooldownAttackId||module.attackId||''),
       cooldownOnStop:Math.max(0,Number(module.cooldownOnStop)||0),
       buffs
@@ -112,10 +113,10 @@ const SustainedBuffModeService=Object.freeze({
       const resource=String(state.resource||'stamina');
       let paid=true;
       if(resource==='stamina'){
-        const available=Math.max(0,Number(entity.stamina)||0);
+        const available=StaminaService.nominalBudget(entity,now);
         const spend=Math.min(available,request);
         if(spend>0)StaminaService.spend(entity,spend,now);
-        paid=spend+1e-6>=request&&entity.stamina>1e-6;
+        paid=spend+1e-6>=request&&StaminaService.nominalBudget(entity,now)>1e-6;
       }
       if(!paid){
         this.stop(entity,state.stateKey,now);
@@ -135,3 +136,7 @@ const SustainedBuffModeService=Object.freeze({
     return changed;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(30,entity=>SustainedBuffModeService.clear(entity));
+}

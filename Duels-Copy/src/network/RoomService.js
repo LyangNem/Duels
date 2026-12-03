@@ -1,11 +1,12 @@
 
 
 const RoomService={
-  maxChoiceCount:25,
-  maxPlayers:4,peer:null,hostConnection:null,connections:new Map(),members:new Map(),localPid:null,code:'',isHost:false,serverMatchId:'',
-  settings:{winsRequired:5,characterCount:15,augmentCount:5,gameMode:'normal'},
-  teamOrder:['red','blue','yellow','green'],matchMode:null,
+  maxChoiceCount:30,
+  maxPlayers:6,peer:null,hostConnection:null,connections:new Map(),members:new Map(),localPid:null,code:'',isHost:false,serverMatchId:'',
+  settings:{winsRequired:5,characterCount:10,augmentCount:5,respawnCount:0,gameMode:'normal'},
+  teamOrder:Object.keys(RoomTeams),matchMode:null,
   duelPhase:'room',activeMatchPids:new Set(),duelSelections:new Map(),characterReady:new Set(),startAugmentChoices:new Map(),startAugments:new Map(),matchAugments:new Map(),
+  tagRosters:new Map(),
   betweenReady:new Set(),betweenSelections:new Map(),
   bannedCharacters:new Set(),characterBanProposal:null,_characterBanProposalSequence:0,characterBanNotice:null,_characterBanNoticeSequence:0,_lastCharacterBanNoticeId:0,
   roundScores:new Map(),resolvedRoundTokens:new Set(),currentRound:1,roundToken:0,currentMapId:null,currentSpawnOrder:[],_betweenPacket:null,
@@ -30,22 +31,23 @@ const RoomService={
   },
   savedRoomSettings(mode=null){
     const data=this.roomSettingsStore();
-    const gameMode=(mode||data.gameMode)==='augment'?'augment':'normal';
+    const requested=mode||data.gameMode;
+    const gameMode=['augment','tag'].includes(requested)?requested:'normal';
     const saved=data.modes?.[gameMode]||{};
     const bounded=(value,fallback,max,min=0)=>Number.isFinite(Number(value))?Math.max(min,Math.min(max,Math.floor(Number(value)))):fallback;
-    return {gameMode,winsRequired:bounded(saved.winsRequired,5,8,1),characterCount:bounded(saved.characterCount,gameMode==='normal'?15:7,25),augmentCount:bounded(saved.augmentCount,5,25)};
+    return {gameMode,winsRequired:bounded(saved.winsRequired,gameMode==='tag'?3:5,gameMode==='tag'?5:8,1),characterCount:bounded(saved.characterCount,10,this.maxChoiceCount),augmentCount:bounded(saved.augmentCount,5,this.maxChoiceCount),respawnCount:gameMode==='tag'?0:bounded(saved.respawnCount,0,8)};
   },
   saveRoomSettings(){
     const data=this.roomSettingsStore();
     data.gameMode=this.settings.gameMode;
-    data.modes={...(data.modes||{}),[this.settings.gameMode]:{winsRequired:this.settings.winsRequired,characterCount:this.settings.characterCount,augmentCount:this.settings.augmentCount}};
+    data.modes={...(data.modes||{}),[this.settings.gameMode]:{winsRequired:this.settings.winsRequired,characterCount:this.settings.characterCount,augmentCount:this.settings.augmentCount,respawnCount:this.settings.respawnCount}};
     try{localStorage.setItem('duels-room-settings-v1',JSON.stringify(data))}catch(_){}
   },
   reset(){
     RoomConnectionService.dispose(this);this.roomInstance='';
     this.members.clear();this.localPid=null;this.code='';this.isHost=false;this.serverMatchId='';
     this.settings=this.savedRoomSettings();
-    this.matchMode=null;this.duelPhase='room';this.activeMatchPids.clear();this.duelSelections.clear();this.characterReady.clear();
+    this.matchMode=null;this.duelPhase='room';this.activeMatchPids.clear();this.duelSelections.clear();this.tagRosters.clear();this.characterReady.clear();
     this.startAugmentChoices.clear();this.startAugments.clear();this.matchAugments.clear();
     this.betweenReady.clear();this.betweenSelections.clear();this.bannedCharacters.clear();this.characterBanProposal=null;this._characterBanProposalSequence=0;this.characterBanNotice=null;this._characterBanNoticeSequence=0;this._lastCharacterBanNoticeId=0;this.roundScores.clear();this.resolvedRoundTokens.clear();CharacterRecordProgressionService.reset();this.characterPreviewSelections.clear();this.augmentPreviewSelections.clear();
     this.currentRound=1;this.roundToken=0;this.currentMapId=null;this.currentSpawnOrder=[];this._betweenPacket=null;
@@ -364,6 +366,7 @@ const RoomService={
       currentSpawnOrder:[...this.currentSpawnOrder],
       roundScores:this.scoreObject(),
       duelSelections:this.selectionObject(),
+      tagRosters:Object.fromEntries(this.tagRosters),
       characterReady:[...this.characterReady],
       startAugmentChoices:Object.fromEntries(
         [...this.startAugmentChoices].map(
@@ -469,6 +472,7 @@ const RoomService={
     delete incomingSettings.total;
 
 
+    this.tagRosters=new Map(Object.entries(payload?.tagRosters||{}));
     this.settings={
       ...this.settings,
       ...incomingSettings
@@ -668,63 +672,37 @@ const RoomService={
     if(this.duelPhase!=='room')return '현재는 게임을 시작할 수 없습니다.';
     if(this.characterBanProposal)return '캐릭터 금지 제안의 동의를 기다리는 중입니다.';
 
-    const members=[...this.members.values()].filter(
-      member=>member&&member.connected!==false&&member.departed!==true&&!member.spectator
-    );
+    const members=MatchModeService.participants(this.members);
     if(members.length<2)return '상대 플레이어가 참가해야 시작할 수 있습니다.';
+    if(members.length>this.maxPlayers)return `참가 인원은 최대 ${this.maxPlayers}명입니다.`;
+    if(members.some(member=>!member.host&&member.ready!==true))
+      return '참가자의 준비 완료를 기다리는 중입니다.';
 
-    const waiting=members.filter(member=>!member.host&&!member.ready);
-    if(waiting.length)return '참가자의 준비 완료를 기다리는 중입니다.';
-
-    if(!MatchModeService.resolve(members)){
-      return '현재 팀 구성으로 게임을 시작할 수 없습니다.';
-    }
-
+    const available=Object.keys(GAME_DATA.characters).filter(id=>!this.isCharacterBanned(id)).length;
+    if(this.settings.gameMode==='tag'&&available<3)
+      return '태그전에는 선택 가능한 캐릭터가 3명 이상 필요합니다.';
+    if(!available)return '선택 가능한 캐릭터가 없습니다. 캐릭터 금지를 해제하세요.';
+    if(!MatchModeService.resolve(members))return '서로 다른 팀이 두 팀 이상 있어야 합니다.';
     return '';
   },
-  matchEntryTrigger(){
-    return {
-      type:'trigger',
-      event:'room.start-request',
-      conditions:[
-        {type:'room.members-count-between',min:2,max:4},
-        {type:'room.non-host-ready'},
-        {type:'room.match-format-valid'}
-      ]
-    };
-  },
   requestGameStart(){
-    if(!this.isHost||this.duelPhase!=='room')return false;
-    if(this.characterBanProposal){
-      RoomUI.setStatus(
-        '캐릭터 금지 제안의 동의를 기다리는 중입니다.'
-      );
+    if(!this.isHost)return false;
+    const reason=this.startBlockReason();
+    if(reason){
+      RoomUI.setStatus(reason,'err');
       return false;
     }
-
-    let started=false;
-    TriggerDispatchService.execute(
-      this.matchEntryTrigger(),
-      'room.start-request',
-      {room:this,source:this},
-      ()=>{
-        this.matchMode=
-          MatchModeService.resolve(this.members);
-        if(!this.matchMode)return;
-        this.beginDuelSelect();
-        started=true;
-      }
-    );
-    if(started)return true;
-
-    const reason=this.startBlockReason();
-    if(reason)RoomUI.setStatus(reason,'err');
-    return false;
+    this.matchMode=MatchModeService.resolve(this.members);
+    return this.beginDuelSelect();
+  },
+  allParticipantsReady(ready){
+    const pids=this.matchPids();
+    return pids.length>=2&&pids.every(pid=>ready.has(pid));
   },
   resetMatchRuntimeForSelection({
     participants=null
   }={}){
-    this.duelSelections.clear();
+    this.duelSelections.clear();this.tagRosters.clear();
     this.characterReady.clear();
     this.startAugmentChoices.clear();
     this.startAugments.clear();
@@ -800,8 +778,16 @@ const RoomService={
       participants
     });
 
+    if(this.settings.gameMode==='augment'){
+      for(const pid of this.matchPids()){
+        this.startAugmentChoices.set(pid,MatchChoiceService.augmentOptions(this.settings.augmentCount));
+      }
+    }
+
     const packet={
       type:'duel-select',
+      gameMode:this.settings.gameMode,
+      choicesByPid:Object.fromEntries(this.startAugmentChoices),
       mode:this.matchMode,
       serverMatchId:this.serverMatchId,
       members:this.matchPids().map(pid=>{
@@ -830,124 +816,43 @@ const RoomService={
         this.members.get(otherPid)?.departed!==true
     );
   },
-  submitCharacterPreview(characterId){
-    const id=String(characterId||'');
-    const previewPhase=
-      this.duelPhase==='select'||
-      this.duelPhase==='between';
+  submitCharacterPreview(selection){
+    if(!['select','between'].includes(this.duelPhase)||!this.localPid||
+       !this.alliedCharacterPreviewPids(this.localPid).length)return false;
 
-    if(
-      !previewPhase||
-      !this.localPid||
-      (
-        id&&
-        (
-          !GAME_DATA.characters[id]||
-          this.isCharacterBanned(id)
-        )
-      )
-    )return false;
-
-    // 아군이 없는 1대1/개인 FFA에서는 추가 패킷을 만들지 않는다.
-    if(
-      !this.alliedCharacterPreviewPids(
-        this.localPid
-      ).length
-    ){
-      return false;
-    }
-
-    if(this.isHost){
-      return this.receiveCharacterPreview(
-        this.localPid,
-        id
-      );
-    }
-
-    return NetworkPayloadCodec.send(
-      this.hostConnection,
-      {
-        type:'duel-character-preview',
-        characterId:id
-      }
-    );
+    const roster=Array.isArray(selection)?[...selection]:undefined;
+    const characterId=roster?.[0]||String(roster?'':selection||'');
+    if(this.isHost)return this.receiveCharacterPreview(this.localPid,characterId,roster);
+    return NetworkPayloadCodec.send(this.hostConnection,{
+      type:'duel-character-preview',characterId,roster,phase:this.duelPhase
+    });
   },
-  receiveCharacterPreview(pid,characterId){
-    const id=String(characterId||'');
-    const member=this.members.get(pid);
-    const previewPhase=
-      this.duelPhase==='select'||
-      this.duelPhase==='between';
+  receiveCharacterPreview(pid,characterId,roster,phase=this.duelPhase){
+    if(!this.isHost||phase!==this.duelPhase||!['select','between'].includes(phase)||
+       !this.activeMatchPids.has(pid))return false;
 
-    if(
-      !this.isHost||
-      !previewPhase||
-      !this.activeMatchPids.has(pid)||
-      !member||
-      (
-        id&&
-        (
-          !GAME_DATA.characters[id]||
-          this.isCharacterBanned(id)
-        )
-      )
-    )return false;
-
-    if(id){
-      this.characterPreviewSelections.set(
-        pid,
-        id
-      );
-    }else{
-      this.characterPreviewSelections.delete(
-        pid
-      );
+    const allies=this.alliedCharacterPreviewPids(pid);
+    if(!allies.length)return false;
+    const tag=this.settings.gameMode==='tag';
+    if(roster!==undefined&&(!tag||!Array.isArray(roster)))return false;
+    const ids=roster??(characterId?[characterId]:[]);
+    if(ids.length>(tag?3:1)||new Set(ids).size!==ids.length||
+       ids.some(id=>typeof id!=='string'||!Object.hasOwn(GAME_DATA.characters,id)||this.isCharacterBanned(id)))return false;
+    if(phase==='between'){
+      const current=tag?this.tagRosters.get(pid)||[]:[this.duelSelections.get(pid)];
+      const options=this._betweenPacket?.charChoices||[];
+      if(ids.some(id=>!current.includes(id)&&!options.includes(id)))return false;
     }
 
     const packet={
-      type:'duel-character-preview',
-      pid,
-      characterId:id,
-      team:member.team,
-      name:
-        PlayerDisplayNameService.resolve(
-          pid,
-          member.profile
-        )
+      type:'duel-character-preview',pid,phase,characterId:ids[0]||'',roster:tag?[...ids]:undefined
     };
-
-    // 호스트 자신이 같은 팀이면 로컬 UI에도 즉시 적용한다.
-    if(
-      this.localPid!==pid&&
-      this.members.get(this.localPid)?.team===
-        member.team
-    ){
-      OnlineDuelService
-        .updateCharacterPreview(packet);
-    }
-
-    for(
-      const allyPid of
-      this.alliedCharacterPreviewPids(pid)
-    ){
+    if(allies.includes(this.localPid))OnlineDuelService.updateCharacterPreview(packet);
+    for(const allyPid of allies){
       if(allyPid===this.localPid)continue;
-
-      const connection=
-        this.connections.get(allyPid);
-      if(!connection?.open)continue;
-
-      NetworkPayloadCodec.send(
-        connection,
-        packet
-      );
+      const connection=this.connections.get(allyPid);
+      if(connection?.open)NetworkPayloadCodec.send(connection,packet);
     }
-
-    // 클릭한 본인의 UI에도 닉네임 배지를 같은 단일 렌더 경로로 적용.
-    if(pid===this.localPid){
-      OnlineDuelService
-        .updateCharacterPreview(packet);
-    }
-
     return true;
   },
   submitAugmentPreview(augmentId){
@@ -1055,12 +960,13 @@ const RoomService={
 
     return true;
   },
-  submitCharacter(characterId){
+  submitCharacter(characterId,roster=null,augmentId=null){
+    if(this.settings.gameMode==='tag'&&!TagMatchService.validRoster(roster))return false;
     const id=String(characterId||'');if(!GAME_DATA.characters[id]||this.isCharacterBanned(id)||!this.localPid)return false;
-    if(this.isHost)this.receiveCharacterReady(this.localPid,id);else NetworkPayloadCodec.send(this.hostConnection,{type:'duel-character-ready',characterId:id});
-    return true;
+    if(this.isHost)return this.receiveCharacterReady(this.localPid,id,roster,augmentId);
+    return NetworkPayloadCodec.send(this.hostConnection,{type:'duel-character-ready',characterId:id,roster,augmentId});
   },
-  receiveCharacterReady(pid,characterId){
+  receiveCharacterReady(pid,characterId,roster=null,augmentId=null){
     if(
       !this.isHost||
       this.duelPhase!=='select'||
@@ -1068,41 +974,33 @@ const RoomService={
       !GAME_DATA.characters[characterId]||
       this.isCharacterBanned(characterId)
     )return false;
+    if(this.characterReady.has(pid))return false;
+    const choices=this.startAugmentChoices.get(pid)||[];
+    if(augmentId&&(this.settings.gameMode!=='augment'||!choices.includes(augmentId)))return false;
+    if(this.settings.gameMode==='tag'){
+      if(!TagMatchService.validRoster(roster)||roster[0]!==characterId)return false;
+      this.tagRosters.set(pid,[...roster]);
+      this.receiveCharacterPreview(pid,characterId,roster);
+    }
     this.duelSelections.set(pid,characterId);
-    this.characterPreviewSelections.set(
-      pid,
-      characterId
-    );
+    this.startAugments.set(pid,augmentId||null);
     this.characterReady.add(pid);
     const statePacket={type:'duel-character-state',ready:[...this.characterReady],selections:this.selectionObject()};
     this.sendToPeers(statePacket);
     OnlineDuelService.updateCharacterReadyState(statePacket);
-    if(
-      this.matchPids().length>=2&&
-      this.characterReady.size===this.matchPids().length
-    )this.beginStartAugments();
+    if(this.allParticipantsReady(this.characterReady))this.beginStartAugments();
     return true;
   },
   beginStartAugments(){
     this.duelPhase='start-augment';
-    const choicesByPid={};
-    for(const pid of this.matchPids()){
-      const choices=this.settings.gameMode==='augment'?MatchChoiceService.augmentOptions(10):[];
-      this.startAugmentChoices.set(pid,choices);
-      choicesByPid[pid]=choices;
-    }
     const packet={
       type:'duel-start-augment',
       gameMode:this.settings.gameMode,
-      choicesByPid,
       selections:this.selectionObject(),
     };
     this.sendToPeers(packet);
     OnlineDuelService.showStartAugment(packet);
-    if(this.settings.gameMode!=='augment'){
-      for(const pid of this.matchPids())this.startAugments.set(pid,null);
-      this.beginStartCountdown();
-    }
+    this.beginStartCountdown();
   },
   cancelMatchReady(stage){
     if(!this.localPid)return false;
@@ -1117,6 +1015,7 @@ const RoomService={
     if(stage==='character'){
       if(this.duelPhase!=='select'||!this.characterReady.has(pid))return false;
       this.characterReady.delete(pid);
+      this.startAugments.delete(pid);
       packet={type:'duel-character-state',ready:[...this.characterReady],selections:this.selectionObject()};
     }else if(stage==='start'){
       if(this.duelPhase!=='start-augment'||!this.startAugments.has(pid))return false;
@@ -1172,13 +1071,13 @@ const RoomService={
     this.sendToPeers(statePacket);
     OnlineDuelService.updateStartAugmentReadyState(statePacket);
 
-    if(this.startAugments.size===this.matchPids().length){
+    if(this.allParticipantsReady(this.startAugments)){
       this.beginStartCountdown();
     }
     return true;
   },
   beginStartCountdown(){
-    if(!this.isHost||this.duelPhase!=='start-augment')return false;
+    if(!this.isHost||this.duelPhase!=='start-augment'||!this.allParticipantsReady(this.startAugments))return false;
     this.duelPhase='start-countdown';
     const readyEpoch=this._startReadyEpoch=(this._startReadyEpoch||0)+1;
 
@@ -1272,6 +1171,7 @@ const RoomService={
       type,
       mode:this.matchMode,
       selections:this.selectionObject(),
+      tagRosters:this.settings.gameMode==='tag'?Object.fromEntries(this.tagRosters):undefined,
       teams:this.teamObject(),
       augments:this.augmentObject(),
       scores:this.scoreObject(),
@@ -1526,13 +1426,16 @@ const RoomService={
       this.currentMapId||
       'open';
 
+    if(this.settings.gameMode==='tag')TagMatchService.capturePreviousRound();
     const packet={
       type:'duel-between',
+      previousRoundUsed:this.settings.gameMode==='tag'?Object.fromEntries(TagMatchService.previousRoundUsed):undefined,
       mode:this.matchMode,
       mapId:this.currentMapId,
       winnerPid,
       loserPid:losers[0]||null,
       loserPids:losers,
+      tagRosters:this.settings.gameMode==='tag'?Object.fromEntries(this.tagRosters):undefined,
       charChoices,
       augChoices:
         augChoicesByPid[losers[0]]||[],
@@ -1558,6 +1461,7 @@ const RoomService={
 
     const packet={
       type:'duel-between-ready',
+      roster:payload?.roster,
       characterId:payload?.characterId||null,
       augmentId:payload?.augmentId||null
     };
@@ -1576,7 +1480,11 @@ const RoomService={
 
     const between=this._betweenPacket||{};
     const currentCharacter=this.duelSelections.get(pid);
-    const requestedCharacter=payload?.characterId||null;
+    const roster=this.settings.gameMode==='tag'?payload?.roster:null;
+    if(this.settings.gameMode==='tag'&&!TagMatchService.validRoster(
+      roster,[...(this.tagRosters.get(pid)||[]),...(between.charChoices||[])]
+    ))return false;
+    const requestedCharacter=roster?.[0]||payload?.characterId||null;
     const augmentMode=this.settings.gameMode==='augment';
     const requestedAugment=
       augmentMode
@@ -1590,7 +1498,7 @@ const RoomService={
         !GAME_DATA.characters[requestedCharacter]||
         this.isCharacterBanned(requestedCharacter)
       )return false;
-      if(Array.isArray(between.charChoices)&&between.charChoices.length&&!between.charChoices.includes(requestedCharacter))return false;
+      if(!roster&&requestedCharacter!==currentCharacter&&Array.isArray(between.charChoices)&&between.charChoices.length&&!between.charChoices.includes(requestedCharacter))return false;
       nextCharacter=requestedCharacter;
     }
 
@@ -1624,6 +1532,7 @@ const RoomService={
 
     this.betweenReady.add(pid);
     this.betweenSelections.set(pid,{
+      roster:roster?[...roster]:undefined,
       characterId:requestedCharacter||null,
       resolvedCharacterId:nextCharacter,
       augmentId:
@@ -1645,7 +1554,7 @@ const RoomService={
     this.sendToPeers(statePacket);
     OnlineDuelService.updateBetweenState(statePacket);
 
-    if(this.betweenReady.size===this.matchPids().length)this.beginBetweenCountdown();
+    if(this.allParticipantsReady(this.betweenReady))this.beginBetweenCountdown();
     return true;
   },
   beginBetweenCountdown(){
@@ -1681,6 +1590,7 @@ const RoomService={
         this._betweenCountdownTimer=0;
 
         for(const [pid,value] of this.betweenSelections){
+          if(value.roster)this.tagRosters.set(pid,value.roster);
           if(this.settings.gameMode==='augment'&&value?.augmentId){
             this.matchAugments.set(pid,[...(this.matchAugments.get(pid)||[]),value.augmentId]);
           }
@@ -1716,9 +1626,11 @@ const RoomService={
 
     return {
       type:'duel-spectator-start',
+      teamRespawns:Object.fromEntries(OnlineDuelService.roundTeamRespawns),
       spectatorActivation:true,
       mode:this.matchMode,
       selections:this.selectionObject(),
+      tagRosters:this.settings.gameMode==='tag'?Object.fromEntries(this.tagRosters):undefined,
       teams:this.teamObject(),
       augments:this.augmentObject(),
       scores:this.scoreObject(),
@@ -2025,7 +1937,9 @@ const RoomService={
     ){
       return this.receiveCharacterPreview(
         pid,
-        payload.characterId
+        payload.characterId,
+        payload.roster,
+        payload.phase
       );
     }
 
@@ -2049,7 +1963,7 @@ const RoomService={
 
 
     if(payload.type==='duel-character-ready'){
-      return this.receiveCharacterReady(pid,String(payload.characterId||''));
+      return this.receiveCharacterReady(pid,String(payload.characterId||''),payload.roster,payload.augmentId);
     }
 
     if(payload.type==='duel-ready-cancel')return this.receiveMatchReadyCancel(pid,String(payload.stage||''));
@@ -2431,9 +2345,7 @@ const RoomService={
       }
     );
 
-    connection.on('close',close);
-    connection.on('error',close);
-    RoomConnectionService.watchChannel(connection,current,close);
+    RoomConnectionService.watchChannel(connection,current,close,()=>this.duelPhase==='playing');
   },
   showJoin(){
     RoomUI.showJoin();
@@ -2474,6 +2386,8 @@ const RoomService={
       !payload||
       typeof payload!=='object'
     )return false;
+
+    if(payload.type==='duel-round-respawn')return OnlineDuelService.applyRoundRespawn(payload);
 
     const localMember=
       this.localMember();
@@ -2692,9 +2606,17 @@ const RoomService={
     }
 
     if(payload.type==='duel-select'){
+      if(['normal','augment','tag'].includes(payload.gameMode))this.settings.gameMode=payload.gameMode;
+      for(const {pid,team} of payload.members||[]){
+        const member=this.members.get(pid);
+        if(member)member.team=team;
+      }
       this.duelPhase='select';
       this.serverMatchId=String(payload?.serverMatchId||this.serverMatchId||'');
-      this.resetMatchRuntimeForSelection();
+      this.resetMatchRuntimeForSelection({
+        participants:Array.isArray(payload.members)?payload.members.map(member=>member.pid):null
+      });
+      this.startAugmentChoices=new Map(Object.entries(payload.choicesByPid||{}));
       OnlineDuelService.showSelect(payload);
       return true;
     }
@@ -2703,31 +2625,7 @@ const RoomService={
       payload.type===
         'duel-character-preview'
     ){
-      const pid=String(payload.pid||'');
-      const characterId=
-        String(payload.characterId||'');
-
-      if(pid){
-        if(
-          characterId&&
-          GAME_DATA.characters[
-            characterId
-          ]
-        ){
-          this.characterPreviewSelections.set(
-            pid,
-            characterId
-          );
-        }else if(!characterId){
-          this.characterPreviewSelections.delete(
-            pid
-          );
-        }
-
-        OnlineDuelService
-          .updateCharacterPreview(payload);
-      }
-      return true;
+      return OnlineDuelService.updateCharacterPreview(payload);
     }
 
     if(
@@ -2926,6 +2824,7 @@ const RoomService={
     }
 
     if(payload.type==='duel-between'){
+      if(payload.tagRosters)this.tagRosters=new Map(Object.entries(payload.tagRosters));
       this.duelPhase='between';
       this.currentMapId=
         payload.mapId||
@@ -3071,8 +2970,8 @@ const RoomService={
       try{connection.close()}catch(_){}
       this.beginHostMigration();
     };
-    connection.on('close',disconnected);connection.on('error',disconnected);
-    RoomConnectionService.watchChannel(connection,current,disconnected);return true;
+    RoomConnectionService.watchChannel(connection,current,disconnected,()=>this.duelPhase==='playing');
+    return true;
   },
   join(code){
     const normalized=String(code||'').trim();
@@ -3211,7 +3110,7 @@ const RoomService={
         .updateCharacterReadyState(packet);
 
       if(
-        this.characterReady.size===pids.length
+        this.allParticipantsReady(this.characterReady)
       ){
         this.beginStartAugments();
       }
@@ -3239,7 +3138,7 @@ const RoomService={
         .updateStartAugmentReadyState(state);
 
       if(
-        this.startAugments.size===pids.length
+        this.allParticipantsReady(this.startAugments)
       ){
         this.beginStartCountdown();
       }
@@ -3293,7 +3192,7 @@ const RoomService={
       );
 
       if(
-        this.betweenReady.size===pids.length
+        this.allParticipantsReady(this.betweenReady)
       ){
         this.beginBetweenCountdown();
       }
@@ -3381,16 +3280,18 @@ const RoomService={
   },
   setSettings(next){
     if(!this.isHost||this.duelPhase!=='room')return false;
-    const nextMode=(next.gameMode??this.settings.gameMode)==='augment'?'augment':'normal';
+    const requested=next.gameMode??this.settings.gameMode;
+    const nextMode=['augment','tag'].includes(requested)?requested:'normal';
     if(nextMode!==this.settings.gameMode){
       this.saveRoomSettings();
       this.settings=this.savedRoomSettings(nextMode);
     }
     this.settings={
       gameMode:nextMode,
-      winsRequired:Math.max(1,Math.min(8,Number(next.winsRequired??next.total??this.settings.winsRequired)||this.settings.winsRequired)),
+      winsRequired:Math.max(1,Math.min(nextMode==='tag'?5:8,Number(next.winsRequired??next.total??this.settings.winsRequired)||this.settings.winsRequired)),
       characterCount:Math.max(0,Math.min(this.maxChoiceCount,Number(next.characterCount??this.settings.characterCount)||0)),
-      augmentCount:Math.max(0,Math.min(this.maxChoiceCount,Number(next.augmentCount??this.settings.augmentCount)||0))
+      augmentCount:Math.max(0,Math.min(this.maxChoiceCount,Number(next.augmentCount??this.settings.augmentCount)||0)),
+      respawnCount:nextMode==='tag'?0:Math.max(0,Math.min(8,Math.floor(Number(next.respawnCount??this.settings.respawnCount)||0)))
     };
     this.saveRoomSettings();
     this.broadcast();

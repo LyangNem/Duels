@@ -574,18 +574,22 @@ const ProgressStateService=Object.freeze({
     this.syncThresholdModifiers(entity,state);
     return before-state.value;
   },
+  gaugeVisible(entity,state){
+    return state?.kind===this.KIND&&state.presentation?.type==='arc-gauge'&&
+      (typeof IdeaModuleService==='undefined'||!IdeaModuleService.gaugeComplete(entity,state.stateKey));
+  },
   hasGauge(entity){
     if(!entity?.actionState)return false;
     if(!duels3CanViewTeamGauge(entity))return false;
     for(const state of entity.actionState.values()){
-      if(state?.kind===this.KIND&&state.presentation?.type==='arc-gauge'&&(Number(state.value)||0)>0)return true;
+      if(this.gaugeVisible(entity,state)&&(Number(state.value)||0)>0)return true;
     }
     return false;
   },
   draw(ctx,entity,now=performance.now()){
     if(!ctx||!entity?.actionState||!duels3CanViewTeamGauge(entity))return false;
     for(const state of entity.actionState.values()){
-      if(state?.kind!==this.KIND||state.presentation?.type!=='arc-gauge')continue;
+      if(!this.gaugeVisible(entity,state))continue;
       const cycleSize=Math.max(0,Number(state.presentation?.cycleSize)||0);
       const rawValue=Math.max(0,Number(state.value)||0);
       const ratio=cycleSize>0
@@ -787,3 +791,7 @@ const ProgressStateService=Object.freeze({
     return false;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(90,entity=>ProgressStateService.clearAll(entity));
+}

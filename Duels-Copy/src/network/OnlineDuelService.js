@@ -12,7 +12,7 @@ const OnlineDuelService={
   actionSequence:0,lastRemoteActionSequence:0,lastRemoteActionSequences:new Map(),
   lastRemoteCounterResolveSequence:0,lastRemoteCounterResolveSequences:new Map(),
   localAugments:[],remoteAugments:[],remoteAugmentsByPid:new Map(),
-  round:1,scores:{},winsRequired:5,roundToken:0,roundResolving:false,pendingDeathAt:0,_deadPids:new Set(),_deathOrder:[],
+  round:1,scores:{},winsRequired:5,roundToken:0,roundResolving:false,pendingDeathAt:0,_deadPids:new Set(),roundTeamRespawns:new Map(),_deathOrder:[],
   _deathPresentations:new Map(),_confirmedDeathPids:new Set(),_processedConfirmedDeathEffects:new Set(),localDefeatPresentation:null,lastConfirmedDeath:null,
   handledRoundResults:new Set(),
   startAugmentSelected:null,betweenCharacterId:null,betweenAugmentId:null,
@@ -34,12 +34,9 @@ const OnlineDuelService={
       this.characterPreviewGrid();
     if(!grid)return false;
 
-    for(
-      const card of
-      grid.querySelectorAll(
-        ':scope > .char-card'
-      )
-    ){
+    const current=RoomService.duelPhase==='between'?document.getElementById('between-current-grid'):null;
+    const allyCards=RoomService.duelPhase==='between'?document.getElementById('between-ally-rosters')?.querySelectorAll('.char-card'):null;
+    for(const card of [...grid.children,...(current?.children||[]),...(allyCards||[])]){
       card.classList.remove(
         'team-preview-selected'
       );
@@ -59,59 +56,83 @@ const OnlineDuelService={
 
     this.clearCharacterPreviewPresentation();
 
-    const localMember=
-      RoomService.localMember();
-    if(!localMember?.team)return false;
+    const dock=document.getElementById('ally-character-picks');
+    dock?.replaceChildren();
+    if(dock)dock.hidden=true;
 
     const byCharacter=new Map();
+    const tag=RoomService.settings.gameMode==='tag';
+    const current=RoomService.duelPhase==='between'?document.getElementById('between-current-grid'):null;
+    const cards=[...grid.children,...(current?.children||[])];
+    const previousAllyCards=RoomService.duelPhase==='between'
+      ?[...(document.getElementById('between-ally-rosters')?.querySelectorAll('.char-card')||[])]
+      :[];
+    const previousEntries=new Map();
+    for(const pid of RoomService.alliedCharacterPreviewPids(RoomService.localPid)){
+      const member=RoomService.members.get(pid);
+      const previous=RoomService.duelPhase==='between'?this._betweenPacket:null;
+      const previousId=previous?.selections?.[pid]||(previous?RoomService.duelSelections.get(pid):null);
+      const previousIds=previous?.tagRosters?.[pid]||
+        (previous&&tag?RoomService.tagRosters.get(pid):null)||(previousId?[previousId]:[]);
+      const ids=RoomService.characterPreviewSelections.get(pid)||previousIds;
+      previousIds.forEach((id,slot)=>{
+        const card=previousAllyCards.find(node=>node.dataset.id===id&&node.dataset.allyPid===pid);
+        if(card)previousEntries.set(card,[{pid,member,slot,selected:ids.includes(id)}]);
+      });
+      if(!tag&&!ids.length)continue;
 
-    for(
-      const [pid,characterId] of
-      RoomService.characterPreviewSelections
-    ){
-      const member=
-        RoomService.members.get(pid);
-
-      if(
-        pid===RoomService.localPid||
-        !member||
-        member.team!==localMember.team||
-        member.departed===true||
-        !GAME_DATA.characters[characterId]||
-        RoomService.isCharacterBanned(characterId)
-      )continue;
-
-      if(!byCharacter.has(characterId)){
-        byCharacter.set(
-          characterId,
-          []
-        );
-      }
-      byCharacter.get(characterId).push(
-        {
-          pid,
-          member
+      const name=PlayerDisplayNameService.resolve(pid,member.profile);
+      const row=document.createElement('div');
+      row.className='ally-character-pick-row';
+      row.style.setProperty('--ally-pick-color',RoomTeams[member.team]?.color||'#4af');
+      const label=document.createElement('div');
+      label.className='ally-character-pick-label';
+      label.textContent=`아군 · ${name}`;
+      const picks=document.createElement('div');
+      picks.className='ally-character-pick-list';
+      const slots=tag?[ids[0],ids[1],ids[2]]:ids;
+      for(const [slot,id] of slots.entries()){
+        const character=GAME_DATA.characters[id];
+        if(character&&!RoomService.isCharacterBanned(id)){
+          if(!byCharacter.has(id))byCharacter.set(id,[]);
+          byCharacter.get(id).push({pid,member,slot});
         }
-      );
+        const card=character&&(cards.find(node=>node.dataset.id===id)||
+          previousAllyCards.find(node=>node.dataset.id===id&&node.dataset.allyPid===pid));
+        const pick=document.createElement(card?'button':'span');
+        pick.className='ally-character-pick-name';
+        if(card){
+          pick.type='button';
+          pick.onclick=()=>{
+            const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            card.scrollIntoView({block:'center',inline:'nearest',behavior:reducedMotion?'auto':'smooth'});
+            const color=RoomTeams[member.team]?.color||'#4af';
+            card.animate?.([
+              {outline:`3px solid ${color}`,outlineOffset:'2px'},
+              {outline:'3px solid transparent',outlineOffset:'2px'}
+            ],{duration:reducedMotion?1:1100});
+          };
+        }
+        pick.textContent=tag?`${slot+1}. ${character?.name||'미선택'}`:character?.name||'';
+        picks.appendChild(pick);
+      }
+      row.append(label,picks);
+      dock?.appendChild(row);
+    }
+    if(dock)dock.hidden=!dock.children.length;
+
+    for(const card of cards){
+      const entries=byCharacter.get(card.dataset.id);
+      if(entries?.length)previousEntries.set(card,entries);
     }
 
-    for(
-      const [characterId,entries] of
-      byCharacter
-    ){
-      const card=grid.querySelector(
-        `.char-card[data-id="${CSS.escape(characterId)}"]`
-      );
-      if(!card)continue;
-
+    for(const [card,entries] of previousEntries){
       const team=
         RoomTeams[entries[0]?.member?.team];
       const color=
         team?.color||'#4af';
 
-      card.classList.add(
-        'team-preview-selected'
-      );
+      card.classList.toggle('team-preview-selected',entries.some(entry=>entry.selected!==false));
       card.style.setProperty(
         '--team-preview-color',
         color
@@ -123,17 +144,12 @@ const OnlineDuelService={
         'team-preview-badges';
 
       for(
-        const {pid,member} of entries
+        const {pid,member,slot} of entries
       ){
-        const badge=
-          document.createElement('span');
-        badge.className=
-          'team-preview-badge';
-        badge.textContent=
-          PlayerDisplayNameService.resolve(
-            pid,
-            member.profile
-          );
+        const badge=document.createElement('span');
+        badge.className='team-preview-badge';
+        const name=PlayerDisplayNameService.resolve(pid,member.profile);
+        badge.textContent=tag?`${slot+1} ${name}`:name;
         badge.style.setProperty(
           '--team-preview-color',
           color
@@ -147,34 +163,14 @@ const OnlineDuelService={
     return true;
   },
   updateCharacterPreview(payload){
-    if(
-      RoomService.duelPhase!=='select'&&
-      RoomService.duelPhase!=='between'&&
-      this.selecting!==true
-    )return false;
-
+    const phase=RoomService.duelPhase;
+    if(!['select','between'].includes(phase)||(payload?.phase&&payload.phase!==phase))return false;
     const pid=String(payload?.pid||'');
-    const characterId=
-      String(
-        payload?.characterId||''
-      );
+    if(!RoomService.alliedCharacterPreviewPids(RoomService.localPid).includes(pid))return false;
 
-    if(pid){
-      if(
-        characterId&&
-        GAME_DATA.characters[characterId]
-      ){
-        RoomService.characterPreviewSelections
-          .set(
-            pid,
-            characterId
-          );
-      }else if(!characterId){
-        RoomService.characterPreviewSelections
-          .delete(pid);
-      }
-    }
-
+    const ids=Array.isArray(payload.roster)?payload.roster:payload.characterId?[payload.characterId]:[];
+    if(ids.length)RoomService.characterPreviewSelections.set(pid,[...ids]);
+    else RoomService.characterPreviewSelections.delete(pid);
     return this.renderCharacterPreviews();
   },
   clearAugmentPreviewPresentation(){
@@ -325,9 +321,37 @@ const OnlineDuelService={
     if(roundOverlay)roundOverlay.style.display='none';
 
     RoomService.characterPreviewSelections.clear();
+    TagMatchService.selection=[];
+    this.startAugmentSelected=null;
+    this.startAugmentNoPickWarned=false;
     Training.showSelect('online');
+    this.renderInitialAugments();
     this.updateCharacterReadyState({ready:[],selections:{}});
     this.renderCharacterPreviews();
+  },
+  renderInitialAugments(){
+    const grid=document.getElementById('initial-augment-grid');
+    const panel=document.getElementById('initial-augment-panel');
+    const options=RoomService.startAugmentChoices.get(RoomService.localPid)||[];
+    if(!grid||!panel)return;
+    panel.hidden=RoomService.settings.gameMode!=='augment'||!options.length;
+    grid.replaceChildren();
+    if(panel.hidden)return;
+    for(const id of options){
+      const card=AugmentSelectionCardViewService.create(id,{interactive:true});
+      if(!card)continue;
+
+      card.onclick=()=>{
+        if(RoomService.duelPhase!=='select'||RoomService.characterReady.has(RoomService.localPid))return;
+        grid.querySelectorAll('.aug-pick-card').forEach(node=>node.classList.remove('sel'));
+        const selected=this.startAugmentSelected!==id;
+        card.classList.toggle('sel',selected);
+        this.startAugmentSelected=selected?id:null;
+        this.startAugmentNoPickWarned=false;
+      };
+
+      grid.appendChild(card);
+    }
   },
   updateCharacterReadyState(payload){
     if(
@@ -348,11 +372,10 @@ const OnlineDuelService={
             pid,
             charId
           );
-          RoomService.characterPreviewSelections
-            .set(
-              pid,
-              charId
-            );
+          if(RoomService.settings.gameMode!=='tag'&&
+             RoomService.alliedCharacterPreviewPids(RoomService.localPid).includes(pid)){
+            RoomService.characterPreviewSelections.set(pid,[charId]);
+          }
         }
       }
     }
@@ -398,6 +421,8 @@ const OnlineDuelService={
     }
 
     document.querySelectorAll('#char-grid .char-card').forEach(card=>card.classList.toggle('selection-locked',localReady));
+    document.querySelectorAll('#initial-augment-grid .aug-pick-card').forEach(card=>card.classList.toggle('locked',localReady));
+    if(!localReady)this.startAugmentNoPickWarned=false;
     const randomButton=document.getElementById('random-btn');if(randomButton)randomButton.disabled=localReady;
     this.renderCharacterPreviews();
     return true;
@@ -405,11 +430,21 @@ const OnlineDuelService={
   confirmCharacter(){
     if(!this.selecting)return false;
     if(RoomService.characterReady.has(RoomService.localPid))return RoomService.cancelMatchReady('character');
-    const characterId=Training.selectedCharacterId;
+    const roster=RoomService.settings.gameMode==='tag'?[...TagMatchService.selection]:null;
+    if(roster&&!TagMatchService.validRoster(roster)){UiStatusService.set('sel-status','캐릭터 3명을 선택하세요.','err');return false;}
+    const characterId=roster?.[0]||Training.selectedCharacterId;
     if(!GAME_DATA.characters[characterId]){UiStatusService.set('sel-status','캐릭터를 선택해주세요!','err');return false}
-    RoomService.submitCharacter(characterId);
+    const augmentMode=RoomService.settings.gameMode==='augment';
+    const hasOptions=(RoomService.startAugmentChoices.get(RoomService.localPid)||[]).length>0;
+    if(augmentMode&&hasOptions&&!this.startAugmentSelected&&!this.startAugmentNoPickWarned){
+      this.startAugmentNoPickWarned=true;
+      UiStatusService.set('sel-status','증강 없이 시작하려면 선택 완료를 다시 누르세요.','err');
+      return false;
+    }
+    if(!RoomService.submitCharacter(characterId,roster,augmentMode?this.startAugmentSelected:null))return false;
     const confirm=document.getElementById('confirm-btn');
     if(confirm){confirm.disabled=false;confirm.textContent='준비 취소';confirm.classList.add('ready-cancel')}
+    document.querySelectorAll('#initial-augment-grid .aug-pick-card').forEach(card=>card.classList.add('locked'));
     const randomButton=document.getElementById('random-btn');
     if(randomButton)randomButton.disabled=true;
     document.querySelectorAll('#char-grid .char-card').forEach(card=>card.classList.add('selection-locked'));
@@ -435,18 +470,7 @@ const OnlineDuelService={
       }
     }
 
-    const startCharacterRow=document.getElementById('start-aug-char-row');
-    if(startCharacterRow){
-      startCharacterRow.style.removeProperty('grid-template-columns');
-      startCharacterRow.style.removeProperty('width');
-      startCharacterRow.style.removeProperty('display');
-      startCharacterRow.style.removeProperty('flex-wrap');
-      [...startCharacterRow.children].forEach(card=>{
-        card.style.removeProperty('flex');
-        card.style.removeProperty('width');
-        card.style.removeProperty('max-width');
-      });
-    }
+    document.getElementById('start-aug-char-row')?.classList.remove('tag-countdown-stack');
 
     const startTitle=document.getElementById('start-aug-title');
     const startSubtitle=document.getElementById('start-aug-subtitle');
@@ -467,8 +491,6 @@ const OnlineDuelService={
 
     const charRow=document.getElementById('start-aug-char-row');
     if(charRow){
-      charRow.innerHTML='';
-
       const renderChar=(charId,cls,label,pid)=>{
         const char=GAME_DATA.characters[charId];
         if(!char)return;
@@ -500,21 +522,14 @@ const OnlineDuelService={
                 :'#67a'
             );
 
+        const ownerProfile=CharacterRecordLiveRefreshService.profileFor(pid,{isGuest:true});
+
         card.innerHTML=`
-          <div class="char-tooltip">${CharacterDescriptionService.html(char)}</div>
+          <div class="char-tooltip">${CharacterDescriptionService.html(char,{recordPoints:CharacterRecordService.points(char.id,ownerProfile)})}</div>
           <div class="char-icon" style="${CharacterCardColorService.inlineIconStyle(char)}"></div>
           <div class="char-name" style="${CharacterCardColorService.inlineNameStyle(char)}">${CharacterCardColorService.inlineNameHtml(char)}</div>
           <div style="font-size:9px;color:${labelColor};letter-spacing:2px;margin-bottom:4px;">${label}</div>
           <div class="char-stats">${statsHtml}</div>`;
-
-        const ownerProfile=
-          RoomService.members.get(pid)?.profile||
-          (
-            pid===RoomService.localPid
-              ?PlayerProfileService.snapshot()
-              :null
-          )||
-          AccountState.current;
 
         card.dataset.masteryPid=pid||'';
         card._recordAccountData=
@@ -529,7 +544,7 @@ const OnlineDuelService={
         }
         CharacterCardPortraitService.attach(card,char);
 
-charRow.appendChild(card);
+        return card;
       };
 
       const localPid=RoomService.localPid||'P1';
@@ -537,60 +552,14 @@ charRow.appendChild(card);
         Object.keys(payload?.selections||{})
           .sort((a,b)=>a.localeCompare(b));
 
-      for(const pid of participantPids){
-        const charId=
-          RoomService.duelSelections.get(pid)||
-          payload?.selections?.[pid]||
-          null;
-        if(!charId)continue;
-
-        renderChar(
-          charId,
-          pid===localPid?'me':'peer',
-          pid===localPid
-            ?`${PlayerDisplayNameService.resolve(pid)} · 나`
-            :PlayerDisplayNameService.resolve(pid),
-          pid
-        );
-      }
+      this.renderCountdownTeams(charRow,participantPids,pid=>{
+        const charId=RoomService.duelSelections.get(pid)||payload.selections[pid];
+        const name=PlayerDisplayNameService.resolve(pid);
+        return renderChar(charId,pid===localPid?'me':'peer',pid===localPid?`${name} · 나`:name,pid);
+      });
     }
 
-    const options=normalMode?[]:payload?.choicesByPid?.[RoomService.localPid]||[];
-    const grid=document.getElementById('start-aug-grid');
-    if(grid){
-      grid.style.display=normalMode?'none':'';
-      grid.innerHTML='';
-
-      for(const id of options){
-        const augment=AugmentDataService.get(id);
-        if(!augment)continue;
-
-        const rarityColor=AugmentRarityPresentation.color(augment.rarity);
-        const card=document.createElement('div');
-        card.className='start-aug-item';
-        card.dataset.id=augment.id;
-        card.dataset.rarity=augment.rarity||'common';
-
-        card.innerHTML=`
-          <div class="start-aug-emoji">${augment.emoji||'◆'}</div>
-          <div class="start-aug-name" style="color:${rarityColor}">${augment.name}</div>
-          <div class="start-aug-rarity" style="color:${rarityColor}">${AugmentRarityPresentation.label(augment.rarity)}</div>
-          <div class="start-aug-desc"></div>`;
-
-        const desc=card.querySelector('.start-aug-desc');
-        if(desc)desc.innerHTML=augment.desc||'';
-
-        card.onclick=()=>{
-          if(this.startAugmentReady)return;
-          grid.querySelectorAll('.start-aug-item').forEach(node=>node.classList.remove('sel'));
-          card.classList.add('sel');
-          this.startAugmentSelected=augment.id;
-          this.startAugmentNoPickWarned=false;
-        };
-
-        grid.appendChild(card);
-      }
-    }
+    document.getElementById('start-aug-grid')?.replaceChildren();
 
     requestAnimationFrame(()=>{
       const startCharRow=document.getElementById(
@@ -600,20 +569,9 @@ charRow.appendChild(card);
         'start-aug-grid'
       );
 
-      MatchSelectionLayoutService.apply(
-        startCharRow,
-        startCharRow?.children.length||0,
-        160
-      );
-      MatchSelectionLayoutService.applyHorizontalRow(
-        startAugGrid,
-        180,
-        5
-      );
-
       SelectionEntranceAnimationService.animate(
         startCharRow,
-        ':scope > .start-aug-char-card'
+        '.start-aug-char-card'
       );
       SelectionEntranceAnimationService.animate(
         startAugGrid,
@@ -798,6 +756,9 @@ charRow.appendChild(card);
     }
   },
   showStartAugmentCountdown(payload){
+    document.getElementById('start-aug-char-row')?.classList.toggle(
+      'tag-countdown-stack',RoomService.settings.gameMode==='tag'
+    );
     const seconds=
       Math.max(
         0,
@@ -832,8 +793,7 @@ charRow.appendChild(card);
 
     if(peerInfo){
       peerInfo.replaceChildren();
-      peerInfo.style.cssText=
-        'display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px;margin-bottom:12px;';
+      peerInfo.style.display='flex';
 
       const remotePids=RoomService.settings.gameMode!=='augment'?[]:
         RoomService.matchPids().filter(
@@ -895,7 +855,7 @@ charRow.appendChild(card);
           ?'대기 중'
           :(
             ffa||
-            this.mode===MatchModeService.TEAM
+            MatchModeService.isTeam(this.mode)
           )
             ?'모든 플레이어 선택 완료!'
             :'양쪽 선택 완료!';
@@ -966,6 +926,7 @@ charRow.appendChild(card);
     this.roundResolving=false;
     this.pendingDeathAt=0;
     this._deadPids=new Set();
+    this.roundTeamRespawns=new Map(Object.entries(payload.teamRespawns||{}));
     this._deathOrder.length=0;
     this._deathPresentations.clear();
     this._confirmedDeathPids.clear();
@@ -978,7 +939,6 @@ charRow.appendChild(card);
       ?.replaceChildren();
     this.localDefeatPresentation=null;
     this.lastConfirmedDeath=null;
-    this._deathRoundToken=0;
     this._reportedLocalDeathToken=0;
 
     this.remotePlayer=null;
@@ -1114,6 +1074,10 @@ charRow.appendChild(card);
       );
     if(overlay)overlay.style.display='none';
 
+    TagMatchService.hudSignature=null;
+    TagMatchService.previousRoundUsed.clear();
+    TagMatchService.roundActive=!!payload.tagRosters;
+    if(payload.tagRosters)RoomService.tagRosters=new Map(Object.entries(payload.tagRosters));
     Training.startOnline({
       mode:this.mode,
       localPid,
@@ -1124,6 +1088,13 @@ charRow.appendChild(card);
         :participants.map(item=>item.pid)
     });
 
+    if(TagMatchService.roundActive){
+      for(const {pid} of participants){
+        const entity=pid===localPid&&!spectatorOnly?Training.player:Training.remotePlayers.get(pid);
+        TagMatchService.initialize(entity,RoomService.tagRosters.get(pid));
+      }
+      TagMatchService.renderHud();
+    }
     this.remotePlayers=
       Training.remotePlayers;
     this.remotePlayer=
@@ -1348,6 +1319,7 @@ charRow.appendChild(card);
 
     return {
       type:'duel-state',
+      tag:TagMatchService.snapshot(player,now),
       worldDestruction:includeCombatSnapshot?WorldDestructionService.snapshot():undefined,
       sequence:++this.packetSequence,
       roundToken:this.roundToken,
@@ -1358,10 +1330,13 @@ charRow.appendChild(card);
       maxHealth:player.maxHealth,
       shield:ShieldService.current(player),
       stamina:player.stamina,
+      staminaSpentTotal:StaminaService.spentTotal(player),
       maxStamina:player.maxStamina,
       commandOverclockActive:
         player._commandOverclock?.active===true,
       alive:player.alive,
+      roundRespawns:player.roundRespawns||0,
+      spawnProtectionRemaining:Math.max(0,(player.spawnProtectionUntil||0)-now),
       recordPoints:
         CharacterRecordService.points(
           player.character?.id,
@@ -1413,6 +1388,9 @@ charRow.appendChild(card);
         Training.player===player
           ?Training.aimAngle()
           :0,
+      weaponMovementAngle:typeof ModeGearPresentationService!=='undefined'?ModeGearPresentationService.synchronizedMovementAngle(player):undefined,
+      lastMovementInputAngle:player.lastMovementInputAngle!=null&&Number.isFinite(Number(player.lastMovementInputAngle))
+        ?Number(player.lastMovementInputAngle):null,
       aimTargetPoint:
         Training.player===player
           ?{
@@ -1573,13 +1551,17 @@ charRow.appendChild(card);
   },
   sendProjectileImpactConfirmed(
     projectile,
-    reason='target'
+    reason='target',
+    {terminalCommit=false}={}
   ){
     if(
       !this.active||
       this.roundResolving||
       !projectile
     )return false;
+
+    if(projectile.behavior?.impact?.authoritativeTerminal===true&&
+       EntitySimulationAuthorityService.isLocal(projectile.source)&&!terminalCommit)return false;
 
     if(reason==='target'&&projectile.behavior?.impact?.requireSuccessfulHit===true&&
       projectile.hadHit!==true)return false;
@@ -1590,8 +1572,11 @@ charRow.appendChild(card);
       );
     if(!ownerPid)return false;
 
+    if(projectile.behavior?.impact?.authoritativeTerminal&&!terminalCommit)projectile.terminalReported=true;
     RoomService.sendGameplay({
       type:'duel-projectile-impact-confirmed',
+      terminalCommit,
+      terminalTravel:Math.max(0,Number(projectile.travel)||0),
       roundToken:this.roundToken,
       sentAt:Date.now(),
       projectileOwnerPid:String(ownerPid),
@@ -1612,6 +1597,7 @@ charRow.appendChild(card);
             )||0
           )
         ),
+      fuseRemaining:ProjectileImpactService.remainingFuse(projectile),
       reason:String(reason||'target'),
       hitTargetIds:projectile.behavior?.impact?.excludeHitTargets===true
         ?[...new Set([...(projectile.volley?.execution?.hitTargets||[]),
@@ -1643,6 +1629,7 @@ charRow.appendChild(card);
 
     RoomService.sendGameplay({
       type:'duel-projectile-guard-resolved',
+      terminalTravel:blockMetadata.terminalTravel,
       attackId:String(blockMetadata.attackId||''),executionSequence:Number(blockMetadata.executionSequence)||0,defenderPid:String(blockMetadata.defenderPid||''),
       roundToken:this.roundToken,
       sentAt:Date.now(),
@@ -1670,7 +1657,9 @@ charRow.appendChild(card);
     attackerPid,
     attackId,
     executionSequence,
-    impactType
+    impactType,
+    guardPathId,
+    guardPathRange
   }={}){
     if(!this.active||this.roundResolving)return false;
 
@@ -1685,7 +1674,9 @@ charRow.appendChild(card);
         0,
         Math.floor(Number(executionSequence)||0)
       ),
-      impactType:String(impactType||'')
+      impactType:String(impactType||''),
+      guardPathId,
+      guardPathRange
     });
     return true;
   },
@@ -1720,7 +1711,8 @@ charRow.appendChild(card);
         result?.skipAttackWindup===true,
       resolvedAttackId:String(result?.attackId||''),
       targetEntityId:String(result?.targetEntityId||''),
-      cookingMealCount:Math.max(0,Math.floor(Number(result?.cookingMealCount)||0)),
+      confirmedCounterKind:String(result?.confirmedCounterKind||''),
+      cookingMealCount:Math.max(0,Number(result?.cookingMealCount)||0),
       executionSequence:
         Number.isFinite(Number(result?.executionSequence))
           ?Math.max(
@@ -1766,7 +1758,8 @@ charRow.appendChild(card);
     angle=0,
     perpendicularOffset=0,
     sourceX=0,
-    sourceY=0
+    sourceY=0,
+    targetPoint=null
   }={}){
     if(
       !this.active||
@@ -1800,7 +1793,9 @@ charRow.appendChild(card);
       perpendicularOffset:
         Number(perpendicularOffset)||0,
       sourceX:Number(sourceX)||0,
-      sourceY:Number(sourceY)||0
+      sourceY:Number(sourceY)||0,
+      targetPoint:targetPoint&&Number.isFinite(targetPoint.x)&&Number.isFinite(targetPoint.y)
+        ?{x:targetPoint.x,y:targetPoint.y}:null
     });
     return true;
   },
@@ -1891,7 +1886,8 @@ charRow.appendChild(card);
   },
   sendJustDodgeConfirmed(
     startedAt,
-    confirmedAt=performance.now()
+    confirmedAt=performance.now(),
+    cause=null
   ){
     if(
       !this.active||
@@ -1900,6 +1896,7 @@ charRow.appendChild(card);
 
     RoomService.sendGameplay({
       type:'duel-just-dodge-confirmed',
+      cause: cause?.source?{sourcePid:OnlineParticipantEntityService.pid(EntityService.owner(cause.source))||'',attackId:String(cause.attack?.id||'')}:null,
       roundToken:this.roundToken,
       sentAt:Date.now(),
       startedAt:
@@ -1946,6 +1943,10 @@ charRow.appendChild(card);
     }
 
     remote.lastDamageSourcePid=null;
+    const causeSource=OnlineParticipantEntityService.entity(payload.cause?.sourcePid);
+    const cause=causeSource?{source:causeSource,attack:AbilityService.attackById(causeSource.character,String(payload.cause?.attackId||''))}:null;
+    CharacterTriggerEffectService.observe('enemy-just-dodge',remote,
+      {now:performance.now(),cause},String(payload.startedAt??payload.confirmedAt));
     return true;
   },
   sendCounterResolve(angle,attack=null){
@@ -2017,6 +2018,8 @@ charRow.appendChild(card);
       this.remotePlayers.get(pid)||
       Training.remotePlayers.get(pid);
 
+    if(payload.type==='duel-tag-switch')return TagMatchService.receive(remote,payload);
+
     if(payload.type==='duel-attack-snapshot'){
       if(!remote)return false;
       this.reconcileRemoteAction(pid,remote,payload);
@@ -2024,7 +2027,7 @@ charRow.appendChild(card);
     }
 
     if(payload.type==='duel-effect-event'){
-      return GameplayEffectEventSyncService.apply(payload);
+      return GameplayEffectEventSyncService.apply(payload,pid);
     }
 
     if(payload.type==='duel-field-clear'){
@@ -2082,7 +2085,22 @@ charRow.appendChild(card);
 
     if(payload.type==='duel-attack-guard-resolved'){
       const attacker=OnlineParticipantEntityService.entity(String(payload.attackerPid||''));
+      if(attacker&&pid===payload.defenderPid&&payload.impactType==='effect-animation'){
+        InstalledAreaFieldService.clipGuardPath(attacker,payload.guardPathId,payload.guardPathRange);
+      }
       if(attacker?.character?.reactiveEquipment)ReactiveEquipmentService.blocked(attacker,String(payload.defenderPid||''),`${attacker.id}:${payload.attackId}:execution:${payload.executionSequence}`);
+      return true;
+    }
+
+    if(payload.type==='duel-projectile-path-clear'){
+      const owner=OnlineParticipantEntityService.entity(payload.projectileOwnerPid);
+      if(!owner||!payload.projectileKey||!Number.isFinite(payload.terminalTravel))return false;
+      if(pid===payload.projectileOwnerPid||payload.projectileOwnerPid===this.localPid){
+        // Only the shooter's own endpoint limits other simulations. A peer's clear
+        // says it has finished checking its own guards and targets.
+        ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,
+          pid===payload.projectileOwnerPid?payload.terminalTravel:null);
+      }
       return true;
     }
 
@@ -2111,14 +2129,27 @@ charRow.appendChild(card);
           :null;
 
       if(!ownerPid||!point)return false;
+      const impactOwner=OnlineParticipantEntityService.entity(ownerPid);
+      if(!impactOwner)return false;
+      const attackId=String(payload.attackId||'');
+      const terminalAttack=ProjectileImpactService.attackById(impactOwner,attackId);
+      const terminal=terminalAttack&&ProjectileModuleService.config(terminalAttack)?.impact?.authoritativeTerminal===true;
+      const terminalCommit=payload.terminalCommit===true;
+      if(terminal&&(!projectileKey||
+         (terminalCommit?pid!==ownerPid:pid===ownerPid||reason!=='target'||!Number.isFinite(payload.terminalTravel))))return false;
+
+      if(terminal&&!terminalCommit&&ownerPid!==this.localPid){
+        ProjectileImpactService.observeTerminal(impactOwner,projectileKey,pid,payload.terminalTravel);
+        return true;
+      }
 
       const dedupeKey=
-        `${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
+        `${this.roundToken}:${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
           0,
           Math.floor(
             Number(payload.executionSequence)||0
           )
-        )}:${reason}`;
+        )}:${reason}`+(terminal?(terminalCommit?":commit":":report:"+pid):"");
 
       this._confirmedProjectileImpacts=
         this._confirmedProjectileImpacts||
@@ -2160,7 +2191,11 @@ charRow.appendChild(card);
           )
           :null;
 
+      // A remote contact is a candidate. Keep the live shot until its own simulation
+      // has checked for local collisions through the candidate distance.
+      if(terminal&&!terminalCommit&&projectile)projectile={...projectile};
       if(projectile){
+        if(typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining))projectile.impactFuseRemaining=Math.max(0,payload.fuseRemaining);
         if(projectile.behavior?.impact?.excludeHitTargets===true&&Array.isArray(payload.hitTargetIds)){
           projectile.trajectoryHitAt=projectile.trajectoryHitAt||new Map();
           for(const id of payload.hitTargetIds)projectile.trajectoryHitAt.set(String(id),performance.now());
@@ -2174,7 +2209,9 @@ charRow.appendChild(card);
         projectile.y=point.y;
         projectile.prevX=point.x;
         projectile.prevY=point.y;
-        if(
+        if(Number.isFinite(payload.terminalTravel)&&terminal){
+          projectile.travel=Math.max(0,payload.terminalTravel);
+        }else if(
           projectile.origin&&
           Number.isFinite(Number(projectile.origin.x))&&
           Number.isFinite(Number(projectile.origin.y))
@@ -2195,9 +2232,14 @@ charRow.appendChild(card);
         if(reason==='target')projectile.hadHit=true;
         ProjectileImpactService.resolve(
           projectile,
-          reason
+          reason,
+          {committed:terminalCommit}
         );
 
+        if(terminal&&!terminalCommit){
+          ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
+          return true;
+        }
         const confirmedArrival=
           TargetPointProjectileService.arrival(projectile);
         if(
@@ -2205,11 +2247,11 @@ charRow.appendChild(card);
           confirmedArrival?.linger?.atTarget===true
         ){
           if(!projectile.stationaryArrival){
-            TargetPointProjectileService.beginLinger(
-              projectile,
-              performance.now(),
-              'target'
-            );
+            if(!TargetPointProjectileService.beginLinger(projectile,performance.now(),'target')){
+              ProjectileService.finish(projectile,projectile.hadHit===true,'expired');
+              if(index>=0)ProjectileService.items.splice(index,1);
+              return true;
+            }
           }else{
             projectile.arrivalReason='target';
             projectile.stationaryArrival.arrivalReason='target';
@@ -2238,13 +2280,7 @@ charRow.appendChild(card);
         return true;
       }
 
-      const attackId=
-        String(payload.attackId||'');
-      const baseAttack=
-        AbilityService.attackById(
-          owner.character,
-          attackId
-        );
+      const baseAttack=terminalAttack;
       if(!baseAttack)return false;
 
       const attack=
@@ -2280,7 +2316,9 @@ charRow.appendChild(card);
       }
 
       const carrier={
+        impactFuseRemaining:typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining)?Math.max(0,payload.fuseRemaining):undefined,
         hadHit:reason==='target',
+        travel:Number.isFinite(payload.terminalTravel)?payload.terminalTravel:undefined,
         source:owner,
         attack,
         x:point.x,
@@ -2301,14 +2339,24 @@ charRow.appendChild(card);
 
       ProjectileImpactService.resolve(
         carrier,
-        reason
+        reason,
+        {committed:terminalCommit}
       );
+      if(terminal&&!terminalCommit){
+        ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
+        return true;
+      }
       const delivery=AttackModuleService.module(attack,'delivery.projectile');
       if(reason==='target'&&delivery?.arrival?.linger?.atTarget===true){
         const restored=ProjectileService.spawn({...carrier,projectile:{...delivery,networkSpawnCompensation:false},
           behavior:ProjectileModuleService.config(attack),angle:Number(payload.angle)||0});
+        restored.impactFuseRemaining=carrier.impactFuseRemaining;
         restored.impactResolved=true;
-        TargetPointProjectileService.beginLinger(restored,performance.now(),'target');
+        if(!TargetPointProjectileService.beginLinger(restored,performance.now(),'target')){
+          ProjectileService.finish(restored,restored.hadHit===true,'expired');
+          const index=ProjectileService.items.indexOf(restored);
+          if(index>=0)ProjectileService.items.splice(index,1);
+        }
       }
       return true;
     }
@@ -2327,6 +2375,11 @@ charRow.appendChild(card);
       if(owner.character?.reactiveEquipment)ReactiveEquipmentService.blocked(owner,String(payload.defenderPid||''),Number(payload.executionSequence)>0?`${owner.id}:${payload.attackId}:execution:${payload.executionSequence}`:`${owner.id}:${payload.attackId}:projectile:${payload.projectileKey}`);
 
       if(payload.outcome==='remove'){
+        if(Number.isFinite(payload.terminalTravel)){
+          if(pid!==payload.defenderPid)return false;
+          ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,payload.terminalTravel,{blocked:true});
+          return true;
+        }
         ProjectileImpactService.correctGuardPath(owner,payload.projectileKey,payload.impactPoint);
       }
 
@@ -2608,6 +2661,9 @@ charRow.appendChild(card);
           Math.cos(angle)*offset;
         const spawnX=sourceX+px;
         const spawnY=sourceY+py;
+        const targetPoint=(delayedVolley?.aimMode==='target-point'||delayedVolley?.aimMode==='live-target-point')&&payload.targetPoint&&
+          Number.isFinite(payload.targetPoint.x)&&Number.isFinite(payload.targetPoint.y)
+          ?{x:payload.targetPoint.x,y:payload.targetPoint.y}:null;
 
         ProjectileService.spawn({
           source:remote,
@@ -2616,6 +2672,8 @@ charRow.appendChild(card);
           volley,
           x:spawnX,
           y:spawnY,
+          targetPoint,
+          targetDistance:targetPoint?Math.hypot(targetPoint.x-spawnX,targetPoint.y-spawnY):null,
           origin:{
             x:spawnX,
             y:spawnY
@@ -2810,6 +2868,13 @@ charRow.appendChild(card);
     }
 
     if(payload.type==='duel-state'){
+      if(!remote||remote.pendingRoundRespawn)return false;
+      const life=Number(payload.roundRespawns)||0;
+      if(life!==(remote.roundRespawns||0)){
+        if(!this.spectatorOnly||!Number.isInteger(life)||life<(remote.roundRespawns||0)||life>this.roundRespawnLimit())return false;
+        remote.roundRespawns=life;
+        remote._networkStateReady=false;
+      }
       const sequence=Math.max(
         0,
         Math.floor(Number(payload.sequence)||0)
@@ -2832,6 +2897,7 @@ charRow.appendChild(card);
         }
       }
 
+      if(TagMatchService.roundActive&&remote.tagRoster&&!TagMatchService.receive(remote,payload))return false;
       if(Number(payload.roundToken)===Number(this.roundToken)&&payload.worldDestruction){
         WorldDestructionService.applySnapshot(payload.worldDestruction);
       }
@@ -2941,6 +3007,7 @@ charRow.appendChild(card);
         );
       }
       remote.alive=payload.alive!==false;
+      StaminaService.receiveSpentTotal(remote,payload.staminaSpentTotal,performance.now());
       remote._recordPoints=
         Math.max(
           0,
@@ -2950,6 +3017,12 @@ charRow.appendChild(card);
         );
       if(Number.isFinite(Number(payload.aimAngle))){
         remote._remoteAimAngle=Number(payload.aimAngle);
+      }
+      if(typeof payload.weaponMovementAngle==='number'&&Number.isFinite(payload.weaponMovementAngle)){
+        remote._remoteWeaponMovementAngle=payload.weaponMovementAngle;
+      }
+      if(payload.lastMovementInputAngle!=null&&Number.isFinite(Number(payload.lastMovementInputAngle))){
+        remote.lastMovementInputAngle=Number(payload.lastMovementInputAngle);
       }
       if(
         payload.aimTargetPoint&&
@@ -3076,6 +3149,7 @@ charRow.appendChild(card);
           payload.dodgeInfinite===true,
           now
         );
+      remote.spawnProtectionUntil=now+Math.max(0,Math.min(3000,Number(payload.spawnProtectionRemaining)||0));
       remote.invincibleUntil=
         NetworkTimeValueService.restoreDeadline(
           payload.invincibleRemaining,
@@ -3337,7 +3411,8 @@ charRow.appendChild(card);
               payload.skipAttackWindup===true,
             resolvedAttackId:String(payload.resolvedAttackId||''),
             targetEntityId:String(payload.targetEntityId||''),
-            cookingMealCount:Math.max(0,Math.floor(Number(payload.cookingMealCount)||0)),
+            confirmedCounterKind:payload.slot==='counter'?String(payload.confirmedCounterKind||''):'',
+            cookingMealCount:Math.max(0,Number(payload.cookingMealCount)||0),
             executionSequence:
               Number.isFinite(Number(payload.executionSequence))
                 ?Math.max(
@@ -3638,46 +3713,26 @@ charRow.appendChild(card);
       }
 
       this._confirmedDeathPids.add(pid);
-      const info=
-        this._deathPresentations.get(pid)||
-        {};
-
-      const victimEntity=
-        OnlineParticipantEntityService.entity(
-          pid
-        );
-      const resolvedSourcePid=
-        info.sourcePid||
-        OnlineKillAttributionService.sourceFor(
-          pid,
-          roundToken
-        )||
-        victimEntity?.lastDamageSourcePid||
-        null;
-
-      const packet={
-        type:'duel-death-confirmed',
-        roundToken,
-        deadPid:pid,
-        sourcePid:resolvedSourcePid,
-        killerPid:resolvedSourcePid,
-        deathX:Number(info.deathX),
-        deathY:Number(info.deathY),
-        koOrigin:info.koOrigin||null,
-        koTarget:info.koTarget||null,
-        direction:
-          Number.isFinite(Number(info.direction))
-            ?Number(info.direction)
-            :null,
-        silent:info.silent===true
-      };
-
-      RoomService.sendToPeers(packet);
-      this.receiveConfirmedDeath(packet);
+      this.publishConfirmedDeath(pid,roundToken,this._deathPresentations.get(pid));
       count++;
     }
 
     return count;
+  },
+  publishConfirmedDeath(pid,roundToken,info={}){
+    const victim=OnlineParticipantEntityService.entity(pid);
+    const killerPid=info.killerPid||info.sourcePid||
+      OnlineKillAttributionService.sourceFor(pid,roundToken)||victim?.lastDamageSourcePid||null;
+    const packet={
+      type:'duel-death-confirmed',roundToken,deadPid:pid,sourcePid:killerPid,killerPid,
+      roundRespawns:victim?.roundRespawns||0,
+      deathX:Number(info.deathX),deathY:Number(info.deathY),
+      koOrigin:info.koOrigin||null,koTarget:info.koTarget||null,
+      direction:Number.isFinite(Number(info.direction))?Number(info.direction):null,
+      silent:info.silent===true
+    };
+    RoomService.sendToPeers(packet);
+    this.receiveConfirmedDeath(packet);
   },
   receiveConfirmedDeath(payload){
     if(
@@ -3743,7 +3798,8 @@ charRow.appendChild(card);
     const effectKey=
       KillRewardService.key(
         payload.roundToken,
-        deadPid
+        deadPid,
+        payload.roundRespawns
       );
 
     if(
@@ -3805,7 +3861,7 @@ charRow.appendChild(card);
     if(this._reportedLocalDeathToken===this.roundToken)return false;
 
     this._reportedLocalDeathToken=this.roundToken;
-    const deathInfo=this.deathInfoPayload();
+    const deathInfo={...this.deathInfoPayload(),roundRespawns:Training.player?.roundRespawns||0};
     const killerPid=
       deathInfo.sourcePid||
       deathInfo.killerPid||
@@ -3865,6 +3921,50 @@ charRow.appendChild(card);
 
     return true;
   },
+  roundRespawnLimit(){
+    return RoomService.settings.gameMode==='tag'?0:Math.max(0,Math.min(8,Math.floor(Number(RoomService.settings.respawnCount)||0)));
+  },
+  applyRoundRespawn({pid,roundToken,roundRespawns,teamRespawns}){
+    if(!this.active||this.roundResolving||roundToken!==this.roundToken)return false;
+    const entity=OnlineParticipantEntityService.entity(pid);
+    if(!entity||entity.pendingRoundRespawn||roundRespawns!==(entity.roundRespawns||0)+1||roundRespawns>this.roundRespawnLimit())return false;
+    const team=RoomService.members.get(pid)?.team||pid;
+    const teamUsed=this.roundTeamRespawns.get(team)||0;
+    if(!Number.isInteger(teamRespawns)||teamRespawns<=teamUsed||teamRespawns>this.roundRespawnLimit())return false;
+    this.roundTeamRespawns.set(team,teamRespawns);
+    Training.renderAugHud();
+    entity.pendingRoundRespawn=true;
+    entity.alive=false;
+    entity.hidden=true;
+    entity.health=0;
+    const delayMs=3000;
+    if(entity===Training.player)Training.playerRespawnAt=performance.now()+delayMs;
+    setTimeout(()=>{
+      if(!this.active||this.roundResolving||roundToken!==this.roundToken||
+         OnlineParticipantEntityService.entity(pid)!==entity||!RoomService.activeMatchPids.has(pid))return;
+      this.finishRoundRespawn(pid,entity,roundRespawns);
+    },delayMs);
+    return true;
+  },
+  finishRoundRespawn(pid,entity,roundRespawns){
+    entity.pendingRoundRespawn=false;
+    EntityRespawnService.revive(entity);
+    entity.spawnProtectionUntil=performance.now()+3000;
+    entity.roundRespawns=roundRespawns;
+    OnlineKillAttributionService.byVictim.delete(OnlineKillAttributionService.key(this.roundToken,pid));
+    entity.netTargetX=entity.netCollisionX=entity.netAuthoritativeX=entity.x;
+    entity.netTargetY=entity.netCollisionY=entity.netAuthoritativeY=entity.y;
+    this.remoteStateSamples.delete(pid);
+    if(pid===this.localPid){
+      this._reportedLocalDeathToken=0;
+      this.lastStateSentAt=0;
+      Training.respawning=false;
+      Training.spectating=false;
+      Training.playerRespawnAt=0;
+      Training.spectator.followPid=null;
+    }
+    return true;
+  },
   hostReportDeath(
     pid,
     roundToken=this.roundToken,
@@ -3875,15 +3975,23 @@ charRow.appendChild(card);
     const token=Math.max(1,Number(roundToken)||this.roundToken||1);
     if(token!==this.roundToken||RoomService.resolvedRoundTokens.has(token))return false;
 
-    if(this._deathRoundToken!==token){
-      this._deathRoundToken=token;
-      this._deadPids=new Set();
-      this._deathOrder.length=0;
+    const entity=OnlineParticipantEntityService.entity(pid);
+    if(entity?.pendingRoundRespawn)return false;
+    const used=entity?.roundRespawns||0;
+    if((Number(deathInfo?.roundRespawns)||0)!==used||this._deadPids.has(pid))return false;
+    const team=RoomService.members.get(pid)?.team||pid;
+    const teamUsed=this.roundTeamRespawns.get(team)||0;
+    if(teamUsed<this.roundRespawnLimit()){
+      const packet={type:'duel-round-respawn',pid,roundToken:token,
+        roundRespawns:used+1,teamRespawns:teamUsed+1};
+      if(this.applyRoundRespawn(packet)){
+        RoomService.sendToPeers(packet);
+        this.publishConfirmedDeath(pid,token,deathInfo||{});
+        return true;
+      }
     }
 
-    if(!this._deadPids.has(pid)){
-      this._deathOrder.push(pid);
-    }
+    this._deathOrder.push(pid);
     this._deadPids.add(pid);
 
     if(deathInfo&&typeof deathInfo==='object'){
@@ -3926,6 +4034,7 @@ charRow.appendChild(card);
   isRoundParticipantAlive(pid){
     if(!pid)return false;
     if(this._deadPids.has(pid))return false;
+    if(this.roundRespawnLimit()>0)return RoomService.activeMatchPids.has(pid);
 
     const entity=
       OnlineParticipantEntityService.entity(
@@ -4169,7 +4278,7 @@ charRow.appendChild(card);
     );
 
     if(
-      this.mode===MatchModeService.TEAM||
+      MatchModeService.isTeam(this.mode)||
       this.mode===MatchModeService.FFA
     ){
       const descriptor=
@@ -4205,7 +4314,7 @@ charRow.appendChild(card);
         {
           winnerTeamId:descriptor.teamId,
           teamVictory:
-            this.mode===MatchModeService.TEAM||
+            MatchModeService.isTeam(this.mode)||
             descriptor.teamVictory,
           placements:ffaPlacementData?.placements||null,
           ffaTeamCount:ffaPlacementData?.teamCount||0
@@ -4295,6 +4404,7 @@ charRow.appendChild(card);
     }
 
     this.handledRoundResults.add(token);
+    if(payload.winnerPid||payload.winnerTeamId)TagMatchService.revealAll();
     this.roundToken=token;
 
     // 라운드 결과 표시 중에도 기존 게임 세션과 조작 권한을 유지한다.
@@ -4517,11 +4627,14 @@ charRow.appendChild(card);
     const overlay=document.getElementById('round-result-overlay');
     if(overlay)overlay.style.display='none';
 
+    TagMatchService.capturePreviousRound(payload.previousRoundUsed);
     Training.stopSessionOnly();
 
     this.active=false;
+    TagMatchService.renderHud();
     this.roundResolving=false;
     this.betweenCharacterId=null;
+    TagMatchService.selection=[...(payload.tagRosters?.[RoomService.localPid]||[])];
     this.betweenAugmentId=null;
     this.betweenReady=false;
     this.betweenNoAugWarned=false;
@@ -4580,7 +4693,7 @@ charRow.appendChild(card);
       status.className='status';
     }
     if(charStatus){
-      charStatus.textContent='미선택 시 현재 캐릭터 유지';
+      charStatus.textContent='';
       charStatus.className='status';
     }
 this.betweenReadyPids=new Set();
@@ -4611,47 +4724,104 @@ this.betweenReadyPids=new Set();
       charGrid.style.display='';
       charGrid.replaceChildren();
 
-      for(const characterId of payload.charChoices||[]){
+      const tagChoices=payload.tagRosters?.[RoomService.localPid];
+      const rosterPanel=document.getElementById('between-current-roster');
+      const currentGrid=document.getElementById('between-current-grid');
+      const allyRosters=document.getElementById('between-ally-rosters');
+      document.getElementById('between-roster-rows')?.classList.toggle('tag-roster-rows',!!tagChoices);
+      allyRosters?.replaceChildren();
+      const currentId=payload.selections?.[RoomService.localPid]||RoomService.duelSelections.get(RoomService.localPid);
+      const currentIds=tagChoices||[currentId].filter(id=>GAME_DATA.characters[id]);
+      if(rosterPanel)rosterPanel.hidden=!currentIds.length;
+      currentGrid?.replaceChildren();
+      const tagPicks=[];
+      const renderTagSelections=()=>{
+        TagMatchService.renderSelection(charGrid);
+        TagMatchService.renderSelection(currentGrid);
+      };
+      const selectCharacter=id=>{
+        this.betweenCharacterId=id;
+        for(const card of [...charGrid.children,...(currentGrid?.children||[])]){
+          card.classList.toggle('sel',card.dataset.id===(id||currentId));
+        }
+        RoomService.submitCharacterPreview(id||currentId);
+      };
+      const createCard=(characterId,parent,interactive=true,pid=RoomService.localPid)=>{
         const character=GAME_DATA.characters[characterId];
         if(
           !character||
-          RoomService.isCharacterBanned(characterId)
-        )continue;
+          (interactive&&RoomService.isCharacterBanned(characterId))
+        )return;
 
         const card=CharacterCardViewService.create(
           character,
-          {account:AccountState.current}
+          {account:pid===RoomService.localPid?AccountState.current:RoomService.members.get(pid)?.profile}
         );
-        if(!card)continue;
+        if(!card)return;
 
-        card.addEventListener('click',event=>{
+        if(interactive)card.addEventListener('click',event=>{
           event.preventDefault();
           if(
             spectatorOnly||
             this.betweenReady
           )return;
 
-          if(this.betweenCharacterId===characterId){
-            card.classList.remove('sel');
-            this.betweenCharacterId=null;
-            RoomService.submitCharacterPreview(
-              null
-            );
-          }else{
-            charGrid.querySelectorAll('.char-card').forEach(
-              node=>node.classList.remove('sel')
-            );
-            card.classList.add('sel');
-            this.betweenCharacterId=characterId;
-            RoomService.submitCharacterPreview(
-              characterId
-            );
+          if(tagChoices){
+            if(RoomService.duelPhase!=='between')return;
+            TagMatchService.pickBetween(characterId,tagPicks,tagChoices);
+            renderTagSelections();
+            RoomService.submitCharacterPreview(TagMatchService.selection);
+            return;
           }
+          selectCharacter(this.betweenCharacterId===characterId?null:characterId);
         });
 
-        charGrid.appendChild(card);
+        parent.appendChild(card);
+        return card;
+      };
+
+      for(const id of payload.charChoices||[])createCard(id,charGrid);
+      if(currentGrid){
+        for(const id of currentIds)createCard(id,currentGrid);
+        if(!tagChoices)for(const card of currentGrid.children)card.classList.add('sel');
       }
 
+      if(allyRosters&&!spectatorOnly){
+        for(const pid of RoomService.alliedCharacterPreviewPids(RoomService.localPid)){
+          const ids=payload.tagRosters?.[pid]||[payload.selections?.[pid]||RoomService.duelSelections.get(pid)];
+          const row=document.createElement('div');
+          row.className='between-roster-cards between-ally-roster';
+          for(const id of ids){
+            const card=createCard(id,row,false,pid);
+            if(!card)continue;
+            card.dataset.allyPid=pid;
+          }
+          if(row.children.length)allyRosters.appendChild(row);
+        }
+      }
+
+      if(tagChoices)renderTagSelections();
+
+      const random=document.getElementById('between-random-btn');
+      if(random){
+        const pool=[...new Set([...charGrid.children,...(tagChoices&&currentGrid?currentGrid.children:[])]
+          .map(card=>card.dataset.id))];
+        random.dataset.available=String(!spectatorOnly&&pool.length>=(tagChoices?3:1));
+        random.disabled=random.dataset.available!=='true';
+        random.onclick=()=>{
+          if(random.disabled||this.betweenReady||RoomService.duelPhase!=='between')return;
+          const available=[...pool];
+          const pick=()=>available.splice(Math.floor(Math.random()*available.length),1)[0];
+          if(tagChoices){
+            tagPicks.splice(0,tagPicks.length,pick(),pick(),pick());
+            TagMatchService.selection=[...tagPicks];
+            renderTagSelections();
+            RoomService.submitCharacterPreview(TagMatchService.selection);
+          }else{
+            selectCharacter(pick());
+          }
+        };
+      }
       this.renderCharacterPreviews();
     }
     const localPid=RoomService.localPid;
@@ -4677,6 +4847,8 @@ this.betweenReadyPids=new Set();
       [];
 
     const normalBetween=(payload.gameMode||RoomService.settings.gameMode)!=='augment';
+    const selection=document.getElementById('between-left-column');
+    selection?.classList.toggle('between-with-augments',!normalBetween);
     const choiceOrder=normalBetween?[]:[
       ...loserPids
     ];
@@ -4731,14 +4903,12 @@ this.betweenReadyPids=new Set();
                   node=>node.classList.remove('sel')
                 );
 
-              card.classList.add('sel');
-              this.betweenAugmentId=
-                augmentId;
+              const selected=this.betweenAugmentId!==augmentId;
+              card.classList.toggle('sel',selected);
+              this.betweenAugmentId=selected?augmentId:null;
               this.betweenNoAugWarned=false;
 
-              RoomService.submitAugmentPreview(
-                augmentId
-              );
+              RoomService.submitAugmentPreview(this.betweenAugmentId);
             }
           );
         }
@@ -4822,29 +4992,10 @@ this.betweenReadyPids=new Set();
       }
     }
     requestAnimationFrame(()=>{
-      MatchSelectionLayoutService.apply(
-        charGrid,
-        charGrid?.children.length||0,
-        160
-      );
-      SelectionEntranceAnimationService.animate(
-        charGrid,
-        ':scope > .char-card'
-      );
-      for(
-        const row of
-        augmentGrid?.querySelectorAll(
-          '.between-aug-option-row'
-        )||[]
-      ){
-        MatchSelectionLayoutService
-          .applyHorizontalRow(
-            row,
-            180,
-            5
-          );
+      const rows=[charGrid,document.getElementById('between-current-grid')].filter(Boolean);
+      for(const row of rows){
+        SelectionEntranceAnimationService.animate(row,':scope > .char-card');
       }
-
       SelectionEntranceAnimationService.animate(
         augmentGrid,
         '.aug-pick-card'
@@ -4858,6 +5009,8 @@ this.betweenReadyPids=new Set();
         if(RoomService.duelPhase==='between-countdown')return;
         if(this.betweenReady){RoomService.cancelMatchReady('between');return;}
 
+        const roster=payload.tagRosters?[...TagMatchService.selection]:null;
+        if(roster&&!TagMatchService.validRoster(roster)){UiStatusService.set('between-status','캐릭터 3명을 선택하세요.','err');return;}
         const choices=localAugChoices;
         if(
           isLoser&&
@@ -4874,9 +5027,11 @@ this.betweenReadyPids=new Set();
         }
 
         this.betweenReady=true;
+        const random=document.getElementById('between-random-btn');
+        if(random)random.disabled=true;
         readyButton.disabled=false;readyButton.textContent='준비 취소';readyButton.classList.add('ready-cancel');
 
-        document.querySelectorAll('#between-char-grid .char-card').forEach(
+    document.querySelectorAll(':is(#between-char-grid,#between-current-grid) .char-card').forEach(
           card=>card.classList.add('selection-locked')
         );
         document.querySelectorAll('.aug-pick-card').forEach(
@@ -4901,7 +5056,8 @@ this.betweenReadyPids=new Set();
         }
 
         RoomService.submitBetween({
-          characterId:this.betweenCharacterId,
+          roster,
+          characterId:roster?.[0]||this.betweenCharacterId,
           augmentId:isLoser?this.betweenAugmentId:null
         });
       };
@@ -4925,10 +5081,11 @@ this.betweenReadyPids=new Set();
     card.dataset.id=character.id;
     card.dataset.charTooltip='true';
 
+    const ownerProfile=CharacterRecordLiveRefreshService.profileFor(ownerPid,{isGuest:true});
     const tooltip=document.createElement('div');
     tooltip.className='char-tooltip';
     tooltip.innerHTML=
-      CharacterDescriptionService.html(character);
+      CharacterDescriptionService.html(character,{recordPoints:CharacterRecordService.points(character.id,ownerProfile)});
 
     const icon=document.createElement('div');
     icon.className='char-icon';
@@ -4973,16 +5130,6 @@ this.betweenReadyPids=new Set();
       role,
       statsNode
     );
-
-    const ownerProfile=
-      ownerPid===RoomService.localPid
-        ?PlayerProfileService.snapshot(
-          AccountState.current
-        )
-        :(
-          RoomService.members.get(ownerPid)?.profile||
-          AccountState.current
-        );
 
     card.dataset.masteryPid=ownerPid||'';
     card._recordAccountData=ownerProfile;
@@ -5032,9 +5179,8 @@ this.betweenReadyPids=new Set();
         .join('|');
 
     if(
-      row.dataset.renderSignature===
-        signature&&
-      row.children.length===pids.length
+      row.dataset.renderSignature===signature&&
+      row.querySelectorAll('.char-card').length===pids.length
     ){
       return true;
     }
@@ -5042,27 +5188,32 @@ this.betweenReadyPids=new Set();
     row.replaceChildren();
     row.dataset.renderSignature=signature;
 
-    for(const pid of pids){
-      const characterId=
-        resolvedId(pid);
-      const card=
-        this.createBetweenResultCharacterCard(
-          characterId,
-          pid===RoomService.localPid
-            ?`${PlayerDisplayNameService.resolve(pid)} · 나`
-            :PlayerDisplayNameService.resolve(pid),
-          pid===RoomService.localPid
-            ?'me'
-            :'peer',
-          pid
-        );
-      if(card){
-        card.dataset.pid=pid;
-        row.appendChild(card);
-      }
-    }
+    row.classList.toggle('tag-countdown-stack',RoomService.settings.gameMode==='tag');
+    this.renderCountdownTeams(row,pids,pid=>{
+      const local=pid===RoomService.localPid;
+      const name=PlayerDisplayNameService.resolve(pid);
+      return this.createBetweenResultCharacterCard(resolvedId(pid),local?`${name} · 나`:name,local?'me':'peer',pid);
+    });
 
     return row.children.length>0;
+  },
+
+  renderCountdownTeams(row,pids,createCard){
+    row.replaceChildren();
+    const teams=[...this.teamGroups(pids).values()];
+    row.style.setProperty('--countdown-players',String(Math.max(1,pids.length)));
+    const grouped=teams.some(members=>members.length>1);
+    for(const members of grouped?teams:[pids]){
+      const target=grouped?document.createElement('div'):row;
+      if(grouped)target.className='countdown-team';
+      for(const pid of members){
+        const card=createCard(pid);
+        if(!card)continue;
+        card.dataset.pid=pid;
+        target.appendChild(card);
+      }
+      if(grouped&&target.children.length)row.appendChild(target);
+    }
   },
 
   setBetweenReadyResultVisible(visible){
@@ -5077,6 +5228,7 @@ this.betweenReadyPids=new Set();
     );
 
     result?.classList.toggle('show',!!visible);
+    document.getElementById('between-layout-shell')?.classList.toggle('between-countdown',!!visible);
 
     if(charPanel){
       if(visible){
@@ -5166,10 +5318,12 @@ this.betweenReadyPids=new Set();
 
     this.betweenReadyPids=ready;
     this.betweenReady=ready.has(RoomService.localPid);
+    const random=document.getElementById('between-random-btn');
+    if(random)random.disabled=this.betweenReady||random.dataset.available!=='true';
     const localSpectator=this.spectatorOnly||RoomService.localMember()?.spectator;
     const localReadyButton=document.getElementById('between-ready-btn');
     if(localReadyButton){localReadyButton.disabled=!!localSpectator;localReadyButton.textContent=localSpectator?'대기 중':this.betweenReady?'준비 취소':'준비 완료';localReadyButton.classList.toggle('ready-cancel',!localSpectator&&this.betweenReady);}
-    document.querySelectorAll('#between-char-grid .char-card').forEach(card=>card.classList.toggle('selection-locked',this.betweenReady));
+    document.querySelectorAll(':is(#between-char-grid,#between-current-grid) .char-card').forEach(card=>card.classList.toggle('selection-locked',this.betweenReady));
     document.querySelectorAll('#between-aug-grid .aug-pick-card').forEach(card=>{card.style.pointerEvents=this.betweenReady?'none':'';});
     if(payload?.phase==='between'){
       this.setBetweenReadyResultVisible(false);
@@ -5178,6 +5332,14 @@ this.betweenReadyPids=new Set();
     this.betweenStateSelections={
       ...selections
     };
+    for(const pid of RoomService.alliedCharacterPreviewPids(RoomService.localPid)){
+      const selection=selections[pid];
+      if(!selection||!ready.has(pid))continue;
+      const ids=selection.roster||(selection.resolvedCharacterId?[selection.resolvedCharacterId]:[]);
+      if(ids.length)RoomService.characterPreviewSelections.set(pid,[...ids]);
+    }
+    this.renderCharacterPreviews();
+
 
     const localPid=
       RoomService.localPid;
@@ -5307,7 +5469,7 @@ this.betweenReadyPids=new Set();
 
     document
       .querySelectorAll(
-        '#between-char-grid .char-card'
+        ':is(#between-char-grid,#between-current-grid) .char-card'
       )
       .forEach(
         card=>
@@ -5364,6 +5526,8 @@ this.betweenReadyPids=new Set();
       .preserveAcrossMatchTransition();
 
     this.active=false;
+    TagMatchService.roundActive=false;
+    TagMatchService.renderHud();
     this.selecting=false;
     this.spectatorOnly=false;
     this.remotePlayer=null;
@@ -5423,6 +5587,9 @@ this.betweenReadyPids=new Set();
         )||null
         :null;
 
+    for(const record of Training.player?._terminalProjectileImpacts?.values()||[]){
+      if(record.waiting.delete(pid))ProjectileImpactService.settleTerminal(record);
+    }
     this.remoteAugmentsByPid.delete(pid);
     CombatHudRosterService.rows
       .get(pid)?.root?.remove();
@@ -5450,7 +5617,6 @@ this.betweenReadyPids=new Set();
       Training.syncHud();
     }
 
-    MatchSelectionLayoutService.refresh();
     this.updateRoundScore();
     return true;
   },
@@ -5584,6 +5750,8 @@ this.betweenReadyPids=new Set();
     OnlineAugmentInventorySyncService.reset();
     OnlineDebugControlSyncService.reset();
     this.active=false;
+    TagMatchService.roundActive=false;
+    TagMatchService.renderHud();
     this.selecting=false;
     this.spectatorOnly=false;
     this.remotePlayer=null;

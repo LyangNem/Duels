@@ -1320,10 +1320,9 @@ const OrbitInventoryService=Object.freeze({
       changed=true;
     }
 
-    if(entity.actionState?.has('atsuteo-rmb-chain')){
-      entity.actionState.delete(
-        'atsuteo-rmb-chain'
-      );
+    for(const [key,state] of entity.actionState||[]){
+      if(state?.kind!=='orbit-recast')continue;
+      entity.actionState.delete(key);
       changed=true;
     }
 
@@ -1372,18 +1371,10 @@ const OrbitInventoryService=Object.freeze({
     );
     if(!state)return false;
 
-    const recast=
-      entity.actionState?.get(
-        'atsuteo-rmb-chain'
-      );
-    if(
-      recast?.kind==='orbit-recast'&&
-      Number(recast.expiresAt||0)>0&&
-      now>=Number(recast.expiresAt||0)
-    ){
-      entity.actionState.delete(
-        'atsuteo-rmb-chain'
-      );
+    for(const [key,recast] of entity.actionState||[]){
+      if(recast?.kind==='orbit-recast'&&recast.expiresAt>0&&now>=recast.expiresAt){
+        entity.actionState.delete(key);
+      }
     }
 
     const points=this.points(
@@ -1546,3 +1537,8 @@ const OrbitInventoryService=Object.freeze({
     return height+WorldGaugeBarPresentationService.gap;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.keepInSlot(OrbitInventoryService.KIND);
+  CharacterExitActionService.register(10,entity=>OrbitInventoryService.clear(entity,{preserveInventory:true}));
+}

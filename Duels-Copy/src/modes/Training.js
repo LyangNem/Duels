@@ -241,10 +241,12 @@ const Training={
     const overscanRatio=Math.max(0,Number(GAME_DATA.cameraFollow.edgeOverscanRatio)||0);
     const overscanX=GAME_DATA.canvas.width*overscanRatio;
     const overscanY=GAME_DATA.canvas.height*overscanRatio;
-    const minCameraX=-overscanX;
-    const maxCameraX=Math.max(minCameraX,WorldBoundsService.width()-GAME_DATA.canvas.width+overscanX);
-    const minCameraY=-overscanY;
-    const maxCameraY=Math.max(minCameraY,WorldBoundsService.height()-GAME_DATA.canvas.height+overscanY);
+    const viewZoom=Math.max(.01,CameraFovService.scale(performance.now())*this.spectatorZoom());
+    const extraX=GAME_DATA.canvas.width*(1/viewZoom-1)/2,extraY=GAME_DATA.canvas.height*(1/viewZoom-1)/2;
+    const minCameraX=extraX-overscanX;
+    const maxCameraX=Math.max(minCameraX,WorldBoundsService.width()-GAME_DATA.canvas.width-extraX+overscanX);
+    const minCameraY=extraY-overscanY;
+    const maxCameraY=Math.max(minCameraY,WorldBoundsService.height()-GAME_DATA.canvas.height-extraY+overscanY);
     const targetX=Math.max(
       minCameraX,
       Math.min(
@@ -428,7 +430,10 @@ const Training={
 
       const label=document.createElement('div');
       label.className='aug-player-label';
-      label.textContent=
+      if(!isTraining)label.style.color=TeamColorPresentationService.colorForPid(pid,'#d8e6f0');
+      const nickname=document.createElement('span');
+      nickname.className='aug-player-nickname';
+      nickname.textContent=
         this.sessionMode==='online'
           ?PlayerDisplayNameService.resolve(
             pid,
@@ -442,6 +447,7 @@ const Training={
                 '나'
               )
           );
+      label.appendChild(nickname);
       row.appendChild(label);
 
       const isLocal=
@@ -457,9 +463,7 @@ const Training={
         slot=null,
         known=true,
         active=false,
-        dead=false,
-        health=0,
-        stamina=0
+        dead=false
       }={})=>{
         const slotCharacter=
           GAME_DATA.characters[characterId]||
@@ -468,7 +472,7 @@ const Training={
         const charIcon=
           document.createElement('div');
         charIcon.className=
-          `aug-icon training-char-icon${isLocal?'':' peer-char-icon'}${known?'':' unknown'}`;
+          `aug-icon training-char-icon${isLocal?'':' peer-char-icon'}${slot!==null?' tag-slot-icon':''}${known?'':' unknown'}${active?' active':''}${dead?' dead':''}`;
         charIcon.dataset.pid=pid;
 
         if(known&&slotCharacter){
@@ -532,14 +536,39 @@ const Training={
         }
 
 
+        if(slot!==null)TagMatchService.attachMeters(charIcon,slot);
         row.appendChild(charIcon);
         return charIcon;
       };
 
-      appendCharacterIcon({
-        characterId:character.id,
-        known:true
-      });
+      if(TagMatchService.roundActive&&entity?.tagRoster){
+        const roster=entity.tagRoster;
+        const isAlly=!this.onlineConfig?.spectatorOnly&&this.player&&
+          RelationService.relation(this.player,entity)==='ally';
+        roster.members.forEach((member,slot)=>appendCharacterIcon({
+          characterId:member.id,slot,known:isLocal||isAlly||roster.seen.has(slot),
+          active:roster.slot===slot,dead:member.defeated
+        }));
+      }else{
+        appendCharacterIcon({characterId:character.id});
+      }
+
+      const respawnLimit=isTraining?0:OnlineDuelService.roundRespawnLimit();
+      const team=RoomService.members.get(pid)?.team||pid;
+      if(respawnLimit>0){
+        const spent=OnlineDuelService.roundTeamRespawns.get(team)||0;
+        const lives=document.createElement('span');
+        lives.className='team-respawn-dots';
+        lives.title=`팀 부활 ${Math.max(0,respawnLimit-spent)} / ${respawnLimit}`;
+        lives.setAttribute('aria-label',lives.title);
+        lives.style.setProperty('--respawn-team-color',TeamColorPresentationService.colorForPid(pid,'#4af'));
+        for(let index=0;index<respawnLimit;index++){
+          const dot=document.createElement('span');
+          dot.className=index>=respawnLimit-spent?'spent':'';
+          lives.appendChild(dot);
+        }
+        label.appendChild(lives);
+      }
 
       const augments=(entity?.augments||participantConfig.get(pid)?.augments||[]);
 
@@ -581,6 +610,8 @@ const Training={
 
   showSelect(mode='training'){
     this.sessionMode=mode==='online'?'online':'training';
+    const initialAugmentPanel=document.getElementById('initial-augment-panel');
+    if(initialAugmentPanel)initialAugmentPanel.hidden=true;
 
     document.querySelectorAll('.screen').forEach(screen=>{
       screen.classList.add('hidden');
@@ -667,6 +698,17 @@ const Training={
     if(!available.length)return false;
 
     const grid=document.getElementById('char-grid');
+    const tag=this.sessionMode==='online'&&RoomService.settings.gameMode==='tag';
+    if(tag){
+      if(available.length<3)return false;
+      const pool=[...available];
+      TagMatchService.selection=Array.from({length:3},()=>
+        pool.splice(Math.floor(Math.random()*pool.length),1)[0]?.id
+      ).filter(Boolean);
+      TagMatchService.renderSelection(grid);
+      RoomService.submitCharacterPreview(TagMatchService.selection);
+      return true;
+    }
     const pick=available[Math.floor(Math.random()*available.length)];
     this.selectedCharacterId=pick.id;
 
@@ -698,6 +740,7 @@ const Training={
         grid
       );
       for(const card of existing){ const character=CharacterCardDataService.get(card.dataset.id); const banned=this.sessionMode==='online'&&RoomService.isCharacterBanned(card.dataset.id); card.classList.toggle('sel',!banned&&card.dataset.id===this.selectedCharacterId); card.classList.remove('selection-locked','character-banned'); if(character)CharacterRecordService.applyCardStyle(card,character.id,AccountState.current); CharacterCardInteractionService.bind(card,{account:AccountState.current}); CharacterBanPresentationService.apply(card,card.dataset.id); } CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+      TagMatchService.renderSelection(grid);
       if(this.sessionMode==='online'){
         requestAnimationFrame(()=>
           OnlineDuelService
@@ -732,6 +775,11 @@ const Training={
           )
         )return;
 
+        if(this.sessionMode==='online'&&RoomService.settings.gameMode==='tag'){
+          TagMatchService.pick(char.id,grid);
+          RoomService.submitCharacterPreview(TagMatchService.selection);
+          return;
+        }
         this.selectedCharacterId=char.id;
         for(
           const other of
@@ -752,6 +800,7 @@ const Training={
       fragment.appendChild(card);
     }
     grid.appendChild(fragment); CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+    TagMatchService.renderSelection(grid);
     if(this.sessionMode==='online'){
       requestAnimationFrame(()=>
         OnlineDuelService
@@ -1313,13 +1362,13 @@ const Training={
 
     const canvasX=cssX*sx;
     const canvasY=cssY*sy;
-    const zoom=this.spectatorZoom();
+    const zoom=CameraFovService.scale(performance.now())*this.spectatorZoom();
     const rawX=
-      cam.x+
+      cam.x-ScreenShakeService.offset(performance.now()).x+
       canvas.width/2+
       (canvasX-canvas.width/2)/zoom;
     const rawY=
-      cam.y+
+      cam.y-ScreenShakeService.offset(performance.now()).y+
       canvas.height/2+
       (canvasY-canvas.height/2)/zoom;
     if(allowOutsideWorld){out.x=rawX;out.y=rawY;return out;}
@@ -1506,6 +1555,7 @@ const Training={
         result
       }
     );
+    if(activated)player.spawnProtectionUntil=0;
     if(
       activated&&
       (
@@ -1567,6 +1617,7 @@ const Training={
       }
     );
 
+    if(activated)player.spawnProtectionUntil=0;
     if(
       activated&&
       result.executed===true&&
@@ -1627,6 +1678,7 @@ const Training={
         result
       }
     );
+    if(activated)player.spawnProtectionUntil=0;
     if(activated&&this.sessionMode==='online'&&OnlineDuelService.active){
       OnlineDuelService.sendAbilityRelease(slot,resolvedAngle,releaseData,result);
     }
@@ -1692,6 +1744,7 @@ const Training={
       }
     );
 
+    if(activated)p.spawnProtectionUntil=0;
     if(
       activated&&
       this.sessionMode==='online'&&
@@ -1965,7 +2018,6 @@ const Training={
       if(!this.respawning){
         this.respawning=true;
         this.spectating=true;
-        this.playerRespawnAt=0;
         this.clampSpectatorPoint(p.x,p.y);
       }
 
@@ -2809,7 +2861,7 @@ const Training={
           :b.renderRgb;
       const rangeFade=travelRatio<AttackVisualStyle.fadeStart
         ?1
-        :Math.max(0,1-(travelRatio-AttackVisualStyle.fadeStart)/(1-AttackVisualStyle.fadeStart));
+        :AttackVisualStyle.fadeOpacity(1-(travelRatio-AttackVisualStyle.fadeStart)/(1-AttackVisualStyle.fadeStart));
       const alpha=
         (b.persistent?.88:rangeFade)*
         visual.alpha;
@@ -3175,7 +3227,7 @@ const Training={
       if(style?.kind==='range-projectile'){
         const echoes=ProjectileVisualPositionService.afterimages(b,visual,style.afterimage,now);
         for(const echo of echoes){
-          const life=Math.max(0,1-(now-echo.at)/Math.max(1,Number(style.afterimage?.duration)||200));
+          const life=AttackVisualStyle.fadeOpacity(1-(now-echo.at)/Math.max(1,Number(style.afterimage?.duration)||200));
           if(now===echo.at)continue;
           ctx.save();
           ctx.beginPath();
@@ -3260,32 +3312,15 @@ const Training={
 
         ctx.save();
 
-        ctx.beginPath();
-        ctx.arc(visual.x,visual.y,radius*visual.scale,0,Math.PI*2);
-        ctx.fillStyle=`rgba(${b.renderRgb},${returningAlpha*(Number(style.fillAlpha)||.28)})`;
-        ctx.strokeStyle=`rgba(${ColorService.rgbString(style.strokeColor,b.renderRgb)},${returningStrokeAlpha*pulse})`;
-        ctx.lineWidth=Math.max(1,Number(style.strokeWidth)||3);
-        TrainingWorldDrawService.drawProjectileOutlineGlow(ctx);
-        ctx.fill();
-        ctx.stroke();
-
-        if(!stationaryNumbered){
-          const half=radius*.5;
-          const paletteColor=AttackPresentationColorService.variant(b.source,b.attack,{presentation:style});
-          const crossColor=ColorService.rgbString(ColorService.brighten(paletteColor||b.source?.character?.color||b.source?.color||b.renderRgb));
-          ctx.strokeStyle=`rgba(${crossColor},${returningStrokeAlpha*.85})`;
-          ctx.lineWidth=Math.max(.5,radius/6*visual.scale);
-
-          ctx.beginPath();
-          ctx.moveTo(visual.x-half*visual.scale,visual.y);
-          ctx.lineTo(visual.x+half*visual.scale,visual.y);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(visual.x,visual.y-half*visual.scale);
-          ctx.lineTo(visual.x,visual.y+half*visual.scale);
-          ctx.stroke();
-        }
+        const paletteColor=AttackPresentationColorService.variant(b.source,b.attack,{presentation:style});
+        const crossColor=ColorService.rgbString(ColorService.brighten(paletteColor||b.source?.character?.color||b.source?.color||b.renderRgb));
+        TrainingWorldDrawService.drawAnchorProjectile(ctx,{
+          x:visual.x,y:visual.y,radius,scale:visual.scale,
+          rgb:ColorService.rgbString(style.strokeColor,b.renderRgb),fillRgb:b.renderRgb,crossColor,
+          fillAlpha:returningAlpha*(Number(style.fillAlpha)||.28),
+          strokeAlpha:returningStrokeAlpha*pulse,crossAlpha:returningStrokeAlpha*.85,
+          lineWidth:Math.max(1,Number(style.strokeWidth)||3),cross:!stationaryNumbered
+        });
 
         if(stationaryNumbered){
           const ordinal=
@@ -3475,7 +3510,7 @@ const Training={
       }
       if(f.type==='pathCarrier'){if(!f.summonStateKey)PathCarrierService.draw(ctx,f,now);continue;}
       if(f.animationState&&(!f.type||f.type==='effectShape')){
-        const alpha=Math.max(0,1-progress);
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const scale=Number(f.scale)||1;
         ctx.save();
         ctx.translate(Number(f.x)||0,Number(f.y)||0);
@@ -3497,7 +3532,7 @@ const Training={
       }
 
       if(f.type==='temporalRewind'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const ring=ColorService.rgbString(f.ringColor||f.color,'180,210,255');
         const fill=ColorService.rgbString(f.fillColor,'69,122,255');
         const stroke=ColorService.rgbString(f.strokeColor,'130,170,255');
@@ -3512,7 +3547,7 @@ const Training={
       }
 
       if(f.type==='arcSweep'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const rgb=ColorService.rgbString(
           f.color,
           '200,216,240'
@@ -3711,6 +3746,7 @@ const Training={
       }
 
       if(f.type==='progressRect'){
+        if(f.hidePresentation===true)continue;
         const angle=Number(f.angle)||0;
         const range=EffectSpawnService.presentationRange(f,now);
         const halfWidth=Math.max(
@@ -3730,7 +3766,7 @@ const Training={
         let offset=0;
         let a=f.holdVisibleUntilEnd===true
           ?(now<f.start+f.dur?1:0)
-          :Math.max(0,1-progress);
+          :AttackVisualStyle.fadeOpacity(1-progress);
         let length=f.fullLength===true
           ?range
           :range*Math.min(1,progress*growthSpeed);
@@ -3738,7 +3774,8 @@ const Training={
           const revealEnd=Math.max(.001,Math.min(.49,Number(timeline.revealRatio)||.10));
           const fadeStart=Math.max(revealEnd,Math.min(.999,Number(timeline.fadeStart)||.75));
           if(progress<revealEnd){
-            length=range*(progress/revealEnd);
+            length=f.hideDuringReveal===true?0:range*(progress/revealEnd);
+            if(f.hideDuringReveal===true)continue;
             a=1;
           }else if(progress<fadeStart){
             length=range;
@@ -3749,12 +3786,12 @@ const Training={
               // 페이드아웃 잔향은 마지막 형태를 유지한 채 투명도만 감소한다.
               offset=0;
               length=range;
-              a=1-fadeProgress;
+              a=AttackVisualStyle.fadeOpacity(1-fadeProgress);
             }else{
               // 기존 progressRect 사용처의 축소 종료 연출은 그대로 유지한다.
               offset=range*fadeProgress;
               length=range*(1-fadeProgress);
-              a=1-fadeProgress;
+              a=AttackVisualStyle.fadeOpacity(1-fadeProgress);
             }
           }
         }
@@ -3911,7 +3948,7 @@ const Training={
       }
 
       if(f.type==='shieldSwing'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const rgb=ColorService.rgbString(
           f.color,
           '255,119,0'
@@ -3974,7 +4011,7 @@ const Training={
         continue;
       }
       if(f.type==='shieldDash'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const rr=Math.max(0,Number(f.range)||0)*progress;
         const angle=Number(f.angle)||0;
         const ex=f.x+Math.cos(angle)*rr;
@@ -3995,7 +4032,7 @@ const Training={
       }
 
       if(f.type==='taperedArea'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const angle=Number(f.angle)||0;
         const range=Math.max(0,Number(f.range)||0);
         const startHalfWidth=Math.max(
@@ -4074,7 +4111,7 @@ const Training={
       }
 
       if(f.type==='beamLine'){
-        const baseAlpha=Math.max(0,1-progress);
+        const baseAlpha=AttackVisualStyle.fadeOpacity(1-progress);
         const beamSource=
           EntityService.items.get(
             String(f.sourceEntityId||'')
@@ -4272,7 +4309,7 @@ const Training={
       }
 
       if(f.type==='shieldUppercut'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const angle=Number(f.angle)||0;
         const len=Math.max(0,Number(f.range)||0);
         const halfWidth=Math.max(0,Number(f.halfWidth)||0);
@@ -4296,7 +4333,7 @@ const Training={
       }
 
       if(f.type==='parry'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const radius=Math.max(1,Number(f.maxRadius)||40)*progress;
         ctx.save();
 
@@ -4336,7 +4373,7 @@ const Training={
       }
 
       if(f.type==='backup'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const rgb=ColorService.rgbString(f.color,'255,119,0');
         ctx.save();
         ctx.beginPath();
@@ -4447,7 +4484,7 @@ const Training={
           );
         const lifeAlpha=
           f.fadeOut===true
-            ?baseAlpha*(1-progress)
+            ?baseAlpha*AttackVisualStyle.fadeOpacity(1-progress)
             :baseAlpha;
         const pulse=
           .65+.35*Math.sin(now*.006);
@@ -4484,7 +4521,7 @@ const Training={
         );
         const alpha=
           f.fadeOut===true
-            ?baseAlpha*(1-progress)
+            ?baseAlpha*AttackVisualStyle.fadeOpacity(1-progress)
             :baseAlpha;
         const rgb=ColorService.rgbString(f.color,'255,119,0');
         ctx.save();
@@ -4555,11 +4592,11 @@ const Training={
         }
 
         const lifeAlpha=f.fadeOut===true
-          ?Math.max(0,1-progress)
+          ?AttackVisualStyle.fadeOpacity(1-progress)
           :(
             progress<.9
               ?1
-              :Math.max(0,(1-progress)/.1)
+              :AttackVisualStyle.fadeOpacity((1-progress)/.1)
           );
         const rgb=ColorService.rgbString(
           f.color||source.color,
@@ -4622,7 +4659,7 @@ const Training={
         const lifeAlpha=
           progress<.9
             ?1
-            :Math.max(0,(1-progress)/.1);
+            :AttackVisualStyle.fadeOpacity((1-progress)/.1);
         const pulse=.78+.22*Math.sin(now*.012);
         const rgb=ColorService.rgbString(
           f.color,
@@ -4666,11 +4703,11 @@ const Training={
       }
 
       if(f.type==='dmgNum'){
-        ctx.save();ctx.globalAlpha=1-progress;ctx.fillStyle=f.col||'#ff6060';ctx.font=`bold ${f.size||19}px Pretendard`;ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y-progress*22);ctx.restore();continue;
+        ctx.save();ctx.globalAlpha=AttackVisualStyle.fadeOpacity(1-progress);ctx.fillStyle=f.col||'#ff6060';ctx.font=`bold ${f.size||19}px Pretendard`;ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y-progress*22);ctx.restore();continue;
       }
       if(f.type==='justDodgeText'){
         ctx.save();
-        ctx.globalAlpha=1-progress;
+        ctx.globalAlpha=AttackVisualStyle.fadeOpacity(1-progress);
         ctx.font='bold 20px Pretendard';
         ctx.textAlign='center';
         const gradient=ctx.createLinearGradient(f.x-34,f.y,f.x+34,f.y);
@@ -4684,7 +4721,7 @@ const Training={
       }
       if(f.type==='koImpact'){
         ctx.save();
-        const alpha=1-progress;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
 
         const radius=20+progress*115;
         ctx.beginPath();
@@ -4754,7 +4791,7 @@ const Training={
       }
 
       if(f.type==='healPulse'){
-        const alpha=1-progress;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const radius=Math.max(1,Number(f.maxR)||32);
         const rgb=ColorService.rgbString(
           f.color||f.col||f.strokeColor,
@@ -4786,7 +4823,7 @@ const Training={
         const radius=Math.max(4,40*(1-progress));
         const strokeColor=ColorService.rgbString(f.color,'150,150,160');
         const fillColor=ColorService.rgbString(f.fillColor,'100,100,110');
-        const alpha=1-progress;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         ctx.save();
         ctx.beginPath();
         ctx.arc(f.x,f.y,radius,0,Math.PI*2);
@@ -4812,7 +4849,7 @@ const Training={
         const radius=Math.max(4,Math.max(0,Number(f.range)||Number(f.maxR)||0)*(1-progress));
         const color=ColorService.rgbString(f.color,'255,180,80');
         const outerColor=ColorService.rgbString(f.outerColor,'200,200,210');
-        const alpha=1-progress;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const outerRadius=Math.max(0,Number(f.range)||Number(f.maxR)||0);
         ctx.beginPath();
         ctx.arc(f.x,f.y,radius,0,Math.PI*2);
@@ -4834,7 +4871,7 @@ const Training={
         const endRadius=Number.isFinite(Number(f.maxR))?Math.max(startRadius,Number(f.maxR)):42;
         const radius=startRadius+(endRadius-startRadius)*progress;
         const rgb=ColorService.rgbString(f.color,'255,215,80');
-        const alpha=(1-progress)*Math.max(0,Math.min(1,Number.isFinite(Number(f.strokeAlpha))?Number(f.strokeAlpha):1));
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress)*Math.max(0,Math.min(1,Number.isFinite(Number(f.strokeAlpha))?Number(f.strokeAlpha):1));
         ctx.beginPath();
         ctx.arc(f.x,f.y,radius,0,Math.PI*2);
         ctx.strokeStyle=`rgba(${rgb},${alpha})`;
@@ -4843,7 +4880,7 @@ const Training={
         continue;
       }
       if(f.type==='areaWallCutOutline'){
-        const alpha=Math.max(0,Math.min(1,1-progress));
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const segments=Array.isArray(f.segments)?f.segments:[];
         if(segments.length){
           const rgb=ColorService.rgbString(f.color,'255,255,255');
@@ -4869,14 +4906,14 @@ const Training={
         continue;
       }
       if(f.type==='botDrill'){
-        const alpha=1-progress,cos=Math.cos(f.angle),sin=Math.sin(f.angle),w=f.width;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress),cos=Math.cos(f.angle),sin=Math.sin(f.angle),w=f.width;
         ctx.beginPath();ctx.moveTo(f.x-sin*(-w),f.y+cos*(-w));ctx.lineTo(f.x+cos*f.len-sin*(-w),f.y+sin*f.len+cos*(-w));ctx.lineTo(f.x+cos*f.len-sin*w,f.y+sin*f.len+cos*w);ctx.lineTo(f.x-sin*w,f.y+cos*w);ctx.closePath();
         const fillAlpha=Math.max(0,Math.min(1,Number.isFinite(Number(f.fillAlpha))?Number(f.fillAlpha):AttackVisualStyle.fillAlpha));
         const strokeAlpha=Math.max(0,Math.min(1,Number.isFinite(Number(f.strokeAlpha))?Number(f.strokeAlpha):AttackVisualStyle.strokeAlpha));
         ctx.fillStyle=`rgba(${f.color},${alpha*fillAlpha})`;ctx.fill();ctx.strokeStyle=`rgba(${f.color},${alpha*strokeAlpha})`;ctx.lineWidth=AttackVisualStyle.strokeWidth;ctx.stroke();continue;
       }
       if(f.type==='botSwing'){
-        const alpha=1-progress;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const points=Array.isArray(f.points)?f.points:[];
         ctx.beginPath();
         if(points.length>=3){
@@ -4912,7 +4949,7 @@ const Training={
       }
       if(f.type==='underMove'){
         const variant=String(f.variant||'pulse');
-        const lifeAlpha=variant==='pulse'?1-progress:Math.min(1,(1-progress)*2.2);
+        const lifeAlpha=AttackVisualStyle.fadeOpacity(variant==='pulse'?1-progress:Math.min(1,(1-progress)*2.2));
         const pulse=.78+.22*Math.sin(now/120);
         const baseRange=Math.max(1,Number(f.range)||33);
         const radius=variant==='pulse'?baseRange*progress:baseRange;
@@ -4953,7 +4990,7 @@ const Training={
           growthSpeed:Number.isFinite(Number(f.growthSpeed))?Number(f.growthSpeed):2.2,
           outlineSegments:Math.max(8,Math.floor(Number(f.outlineSegments)||96))
         };
-        const alpha=Math.max(0,Math.min(1,1-progress));
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const maxR=Math.max(0,Number(f.range)||Number(f.maxR)||0);
         const tipRatio=Math.max(0,Math.min(1,Number(f.tipRatio??style.tipRatio)));
         const tipR=maxR*tipRatio;
@@ -5010,7 +5047,7 @@ const Training={
 
       if(f.type==='slowZoneAppear'){
         const pulse=.5+.5*Math.sin(now*.004);
-        const alpha=Math.max(0,Math.min(1,1-progress));
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
         const radius=Math.max(
           1,
           Number(f.r)||Number(f.range)||150
@@ -5193,7 +5230,7 @@ const Training={
               )
             )
           );
-        const alpha=Math.max(0,Math.min(1,1-rulerProgress));
+        const alpha=AttackVisualStyle.fadeOpacity(1-rulerProgress);
         RuliRulerPresentationService.drawStrike(
           ctx,
           f,
@@ -5682,7 +5719,7 @@ const Training={
       }
 
       if(f.type==='effectShape'){
-        const a=Math.max(0,1-progress);
+        const a=AttackVisualStyle.fadeOpacity(1-progress);
         const rgb=ColorService.rgbString(
           f.color||f.strokeColor,
           '200,216,240'
@@ -5809,7 +5846,7 @@ const Training={
         const cx=entity?.x??f.x;
         const cy=entity?.y??f.y;
         const radius=Math.max(34,(f.maxR||f.r||30)+12);
-        const alpha=.95*(1-progress);
+        const alpha=.95*AttackVisualStyle.fadeOpacity(1-progress);
         const rgb=ColorService.rgbString(
           f.color||f.col||f.strokeColor,
           '255,215,0'
@@ -5834,7 +5871,7 @@ const Training={
 
       if(f.type==='counter'){
         const color=ColorService.rgbString(f.color);
-        const alpha=1-progress;
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress);
 
         ctx.save();
         ctx.beginPath();
@@ -5853,7 +5890,7 @@ const Training={
       }
 
       if(f.type==='dash-line'){
-        const alpha=(1-progress)*(Number(f.alpha)||.4);
+        const alpha=AttackVisualStyle.fadeOpacity(1-progress)*(Number(f.alpha)||.4);
 
         ctx.save();
         ctx.beginPath();
@@ -5963,12 +6000,15 @@ const Training={
           now
         );
         StatusPresentation.draw(ctx,e,now);
+        let tagY=e.y+e.radius+4;
         if(this.sessionMode==='training'&&this.settings.showCooldown){
+          tagY+=4+WorldGaugeBarPresentationService.gap;
           const config=GAME_DATA.trainingBots[e.botType];
           const slot=config?.cycle[e.attackIndex%config.cycle.length];
           const cdMax=this.botCadenceMs(e.botType,config?.intervals?.[slot]||1000);
           const ratio=e.phaseTimer>0?Math.min(1,e.phaseTimer/cdMax):0,cy=e.y+e.radius+4;ctx.fillStyle='#222';ctx.fillRect(e.x-e.radius,cy,bw,4);ctx.fillStyle=ratio>.3?'#fa6':'#f44';ctx.fillRect(e.x-e.radius,cy,bw*(1-ratio),4)
         }
+        WorldGaugeModuleService.drawStackMarks(ctx,e,e.x-bw/2,tagY,bw,now);
       }else if(e.kind==='dummy'){
         TrainingWorldDrawService.drawEntity(ctx,this,e,'더미',TrainingWorldDrawService.emptyOptions,now);
       }else if(e.kind==='summon'){
@@ -6006,6 +6046,8 @@ const Training={
       ctx,
       this.player
     );
+
+    AbilityTargetRangePresentationService.draw(ctx,this.player);
 
     // 디라가 음식을 보유 중이면 자기 자신을 포함한 아군별 음식 지정 가능 범위를 표시한다.
     CookingService.drawMealTargetRanges(
@@ -6072,63 +6114,7 @@ const Training={
         this.spectatorFollowEntity();
 
       if(followed){
-        const viewWidth=
-          GAME_DATA.canvas.width;
-        const viewHeight=
-          GAME_DATA.canvas.height;
-        const overscanRatio=
-          Math.max(
-            0,
-            Number(
-              GAME_DATA.cameraFollow
-                .edgeOverscanRatio
-            )||0
-          );
-        const overscanX=
-          viewWidth*overscanRatio;
-        const overscanY=
-          viewHeight*overscanRatio;
-        const minViewX=-overscanX;
-        const maxViewX=Math.max(
-          minViewX,
-          WorldBoundsService.width()-
-            viewWidth+
-            overscanX
-        );
-        const minViewY=-overscanY;
-        const maxViewY=Math.max(
-          minViewY,
-          WorldBoundsService.height()-
-            viewHeight+
-            overscanY
-        );
-        const viewX=Math.max(
-          minViewX,
-          Math.min(
-            maxViewX,
-            followed.x-viewWidth/2
-          )
-        );
-        const viewY=Math.max(
-          minViewY,
-          Math.min(
-            maxViewY,
-            followed.y-viewHeight/2
-          )
-        );
-
-        ctx.save();
-        ctx.strokeStyle=
-          'rgba(190,196,204,.78)';
-        ctx.lineWidth=2;
-        ctx.setLineDash([]);
-        ctx.strokeRect(
-          viewX,
-          viewY,
-          viewWidth,
-          viewHeight
-        );
-        ctx.restore();
+        TrainingWorldDrawService.drawSpectatedViewport(ctx,followed,now);
       }
     }
 
@@ -6400,13 +6386,7 @@ const Training={
       );
     }
 
-    ctx.strokeStyle='rgba(255,255,255,.12)';
-    ctx.strokeRect(
-      mx+cam.x*sx,
-      my+cam.y*sy,
-      c.width*sx,
-      c.height*sy
-    );
+    TrainingWorldDrawService.drawMinimapViewport(ctx,mx,my,sx,sy);
 
     if(this.player?.alive&&visibleOnMinimap(this.player)){
       ctx.beginPath();
@@ -6509,6 +6489,7 @@ const Training={
     ctx.restore();
   },
   syncHud(){
+    TagMatchService.renderHud();
     const p=this.player;
 
     if(!this.hudRefs){

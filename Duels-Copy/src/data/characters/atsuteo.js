@@ -1,10 +1,13 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"prospector-pick","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"atsuteo-weapon-action","motionMs":380,"motion":{"rotation":1.1,"travelX":0.24},"rotationStateKey":"atsuteo-weapon-spin","rotationMs":450,"rotationRadians":6.283185307179586}
+  ],
     id: "atsuteo",
     name: "아츠테오",
     englishName: "Atsuteo",
     title: "광석 전문가",
     color: "#735800",
-    classification: {style: 5, range: 0, role: 1},
+    classification: {style: 2, range: 0, role: 1},
     stats: {maxHealth: 1300, speed: 4, radius: 20, baseDamage: 150, difficulty: 3},
     desc: "찾아낸 광석으로 적을 공격하는 탐사자 캐릭터",
     orbitInventory: {
@@ -25,10 +28,10 @@
       palette: ["#735800"]
     },
     tooltipSkills: [
-      {key: "ALWAYS", name: "떠오르는 원석", attack: "oreHit", showCost: false, text: "채굴한 원석이 주변을 회전하며 피해 ({damage})"},
-      {key: "LMB", name: "곡괭이", attack: "lmb", text: "곡괭이를 휘둘러 피해. 벽을 채굴하면 원석 획득 ({damage})"},
+      {key: "ALWAYS", name: "떠오르는 원석", attack: "oreHit", showCost: false, text: "채굴한 원석이 몸 주위를 돌며 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "LMB", name: "곡괭이", attack: "lmb", text: "곡괭이 휘두르기. 벽을 채굴하면 원석 획득", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {key: "RMB", name: "광석 발견", attack: "rmbLand", costAttack: "rmb", text: "지정 방향으로 빠르게 이동"},
-      {key: "L-Shift", name: "원석 충전", attack: "counter", text: "제자리를 내려쳐 피해를 주고 모든 원석을 충전 ({damage})"}
+      {key: "L-Shift", name: "원석 충전", attack: "counter", text: "제자리를 내려치며 모든 원석 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {
@@ -49,6 +52,7 @@
           },
           {
             type: "orbit.inventory.mine-wall",
+            onAppliedEffects: [{"type":"effect.spawn","renderType":"weaponImageEcho","position":"source","target":"source","duration":560,"expansion":0.48,"imageAlpha":0.88}],
             when: "after-attack",
             stateKey: "atsuteo-ore",
             range: 105,
@@ -73,14 +77,15 @@
             replaceAutoAreaEffect: true,
             endChord: true,
             endChordWidth: 3.5
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-action","values": ["a","b"]}
         ],
         tags: ["평타"]
       },
       rmb: {
         id: "attack.atsuteo.rmb",
         damageRatio: 0,
-        cost: 200,
+        cost: 300,
         cd: 500,
         range: 270,
         effectsOnly: true,
@@ -104,7 +109,8 @@
               alpha: 0.4,
               duration: characterValue("attacks.rmb.modules.0.duration")
             }
-          }
+          },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "atsuteo-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"after-attack","stateKey":"atsuteo-weapon-spin","values":["a","b"]}
         ],
         tags: ["스킬"]
       },
@@ -158,7 +164,9 @@
             durationFrames: 14,
             animation: false,
             scaleWithAttackRange: true
-          }
+          },
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-action","values": ["a","b"]},
+        {"type": "mode.toggle","when": "on-delivery","stateKey": "atsuteo-weapon-spin","values": ["a","b"]}
         ],
         tags: ["반격"]
       },

@@ -147,7 +147,7 @@ const AUGMENTS=Object.freeze([
         Object.freeze({type:'value.read',source:'healthDamage'}),
         Object.freeze({type:'value.multiply',value:.30}),
         Object.freeze({
-          type:'attack.trigger',damageFromPipeline:true,
+          type:'attack.trigger',damageFromPipeline:true,allowDefeatedSource:true,
           attack:Object.freeze({
             id:'trigger.augment.thorn-reflect',damageRatio:0,cost:0,cd:0,range:130,
             modules:Object.freeze([
@@ -338,7 +338,7 @@ const AUGMENTS=Object.freeze([
     name:'공격방어',
     emoji:'🛡',
     rarity:'rare',
-    desc:'피해를 준 이후 <b>2.5초간 받는 피해 20% 감소</b>',
+    desc:'공격 적중 후 <b>2.5초간 받는 피해 20% 감소</b>',
     effects:Object.freeze([
       Object.freeze({
         id:'guard-after-hit',
@@ -457,7 +457,7 @@ const AUGMENTS=Object.freeze([
         id:'survive',
         type:'trigger',
         event:'before-defeat',
-        priority:100,
+        priority:-100,
         tags:Object.freeze(['생존']),
         conditions:Object.freeze([
           Object.freeze({type:'usage.available',limit:1})
@@ -514,6 +514,7 @@ const AUGMENTS=Object.freeze([
         event:'damage-dealt',
         tags:Object.freeze(['지속 피해']),
         conditions:Object.freeze([
+          Object.freeze({type:'damage.positive'}),
           Object.freeze({type:'impact.direct'}),
           Object.freeze({type:'attack.tag-absent',tag:'반사 피해'})
         ]),

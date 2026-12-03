@@ -577,11 +577,13 @@ const MovementAbilityService=Object.freeze({
         entity.kind==='summon',
       effects:[...(module.effects||[])],
       buffTypes:[],
+      evasionUntargetable:module.evasionUntargetable===true,
       trajectory:
         options.trajectory||
         module.trajectory||
         null,
       followup:options.followup||null,
+      targetEntityId:String(options.targetEntityId||''),
       deferAttacksUntilEnd:
         module.deferAttacksUntilEnd===true,
       blocksAction:
@@ -608,6 +610,18 @@ const MovementAbilityService=Object.freeze({
       pathDamageEffects:[],
       damagePathSegments:[]
     };
+
+    if(state.trajectory&&state.control==='fixed'&&!state.pathPoints&&!state.reflectWalls){
+      const distance=WorldGeometryService.boundaryRayDistance(
+        state.startX,state.startY,state.angle,state.distance,entity.radius
+      );
+      state.distance=distance;
+      state.speed=state.duration>0?distance*1000/state.duration:0;
+      if(state.targetX!==null){
+        state.targetX=state.startX+Math.cos(state.angle)*distance;
+        state.targetY=state.startY+Math.sin(state.angle)*distance;
+      }
+    }
 
     state.presentationDistance=
       state.control==='fixed'&&!state.pathPoints?.length
@@ -784,7 +798,7 @@ const MovementAbilityService=Object.freeze({
           entity,
           attack,
           Number(state.angle)||0,
-          {hitGroupSequence:state.onEndShareHitTargets===true?state.executionSequence:null}
+          {targetEntityId:state.targetEntityId||null,hitGroupSequence:state.onEndShareHitTargets===true?state.executionSequence:null}
         );
       }
     }
@@ -827,6 +841,7 @@ const MovementAbilityService=Object.freeze({
 
     return {
       active:!!state,
+      evasionUntargetable:state?.evasionUntargetable===true,
       stateKey:state?state.stateKey:null,
       remaining:state?Math.max(0,state.endsAt-now):0,
       elapsed:state?Math.max(0,now-state.startedAt):0,
@@ -882,6 +897,7 @@ const MovementAbilityService=Object.freeze({
 
     return {
       stateKey:String(payload.stateKey||'movement:move'),
+      evasionUntargetable:payload.evasionUntargetable===true,
       startedAt:now-elapsed,
       duration,
       executionSequence:

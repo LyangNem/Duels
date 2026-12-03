@@ -51,41 +51,42 @@
       "key": "LMB",
       "name": "망치질",
       "attack": "lmb",
-      "text": "선딜레이 후 바깥 원주 공격 ({damage})"
+      "text": "선딜 후 바깥 원주 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "inlineStages": [
         {
           "key": "LMB I",
           "attack": "lmbStage1",
-          "text": "선딜레이 제거"
+          "text": "선딜레이 없이 공격"
         },
         {
           "key": "LMB II",
           "attack": "lmbStage2",
-          "text": "내부 범위 피해"
+          "text": "내부까지 공격"
         },
         {
           "key": "LMB III",
           "attack": "lmbStage3",
           "modifierAttack": "anvilEmpower",
-          "text": "피해량 {damageIncreasePercent}% 증가"
+          "text": "타격 위력 강화", "effects": [{"values": [{"type": "damage", "text": "피해량 {damageIncreasePercent}% 증가"}]}]
         }
-      ]
+      ],
+      "text": ""
     },
     {
       "key": "RMB",
       "name": "모루 던지기",
       "attack": "rmb",
       "progressAttack": "anvilEmpower",
-      "text": "모루를 던져 적중 시 피해 및 넉백. 착탄 시 강화 지대 내에 있으면 {progressStageAmount}단계 강화 ({damage})"
+      "text": "모루 투척. 착탄 시 강화 지대 안에 있으면 {progressStageAmount}단계 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "인력 망치",
       "attack": "counter",
       "progressAttack": "counter",
-      "text": "주변 적을 끌어당기며 피해. 적중 시 즉시 {maxProgressStages}단계 강화 ({damage})"
+      "text": "주변 적을 끌어당기며 공격. 적중 여부와 관계없이 즉시 {maxProgressStages}단계 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "summonSpecs": [
@@ -535,7 +536,7 @@
         {
           "type": "state.progress",
           "stateKey": "peluna-forge-time",
-          "when": "on-hit",
+          "when": "after-attack",
           "operation": "set-max",
           "max": {
             "$ref": "attacks.anvilEmpower.modules.1.max"
@@ -609,7 +610,7 @@
         {
           "type": "state.progress",
           "stateKey": "peluna-forge-time",
-          "when": "on-hit",
+          "when": "after-attack",
           "operation": "set-max",
           "max": {
             "$ref": "attacks.anvilEmpower.modules.1.max"

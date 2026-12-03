@@ -59,7 +59,19 @@ const MatchSpawnService=Object.freeze({
     teamByPid={}
   ){
     const ids=[...(pids||[])];
-    if(!MatchModeService.isFfa(mode)){
+    let pairs=null;
+    if(MatchModeService.isFfa(mode)&&ids.length===6){
+      // Keep teammates adjacent while retaining the host's randomized starting order.
+      const groups=new Map();
+      for(const pid of ids){
+        const team=teamByPid[pid]||RoomService.members.get(pid)?.team||pid;
+        if(!groups.has(team))groups.set(team,[]);
+        groups.get(team).push(pid);
+      }
+      const teams=[...groups.values()];
+      if(teams.length===3&&teams.every(team=>team.length===2))pairs=teams;
+      ids.splice(0,ids.length,...teams.flat());
+    }else if(!MatchModeService.isFfa(mode)){
       ids.sort(
         (a,b)=>String(a).localeCompare(String(b))
       );
@@ -70,7 +82,7 @@ const MatchSpawnService=Object.freeze({
 
     if(
       MatchModeService.isTeam(mode)&&
-      ids.length===4
+      [4,6].includes(ids.length)
     ){
       const groups=new Map();
 
@@ -95,7 +107,7 @@ const MatchSpawnService=Object.freeze({
       if(
         teamIds.length===2&&
         teamIds.every(team=>
-          groups.get(team).length===2
+          groups.get(team).length===ids.length/2
         )
       ){
         const spawnX=[
@@ -116,14 +128,12 @@ const MatchSpawnService=Object.freeze({
           );
           const centerY=height*.5;
 
-          out[members[0]]={
-            x:spawnX[index],
-            y:centerY-verticalGap
-          };
-          out[members[1]]={
-            x:spawnX[index],
-            y:centerY+verticalGap
-          };
+          members.forEach((pid,slot)=>{
+            out[pid]={
+              x:spawnX[index],
+              y:centerY+(2*slot-members.length+1)*verticalGap
+            };
+          });
         });
 
         if(
@@ -169,6 +179,21 @@ const MatchSpawnService=Object.freeze({
     ];
     const baseRotation=-Math.PI/2;
 
+    const spawnPattern=(rotation,radius)=>{
+      if(!pairs)return this.polygon(ids,rotation,radius,width,height);
+      const anchors=this.polygon(pairs.map(pair=>pair[0]),rotation,radius,width,height);
+      const positions={};
+      pairs.forEach(([first,second],index)=>{
+        const anchor=anchors[first];
+        const angle=rotation+Math.PI*2*index/3;
+        const xOffset=-Math.sin(angle)*50;
+        const yOffset=Math.cos(angle)*50;
+        positions[first]={x:anchor.x+xOffset,y:anchor.y+yOffset};
+        positions[second]={x:anchor.x-xOffset,y:anchor.y-yOffset};
+      });
+      return positions;
+    };
+
     // 모든 참가자의 반지름을 한꺼번에 바꾸고 전체 정다각형을 함께 회전한다.
     // 특정 플레이어만 벽을 피해 밀어내지 않으므로 대칭성과 공정한 간격이 유지된다.
     for(const ratio of radiusRatios){
@@ -179,13 +204,7 @@ const MatchSpawnService=Object.freeze({
         const rotation=
           baseRotation+
           Math.PI*2*step/72;
-        const candidate=this.polygon(
-          ids,
-          rotation,
-          radius,
-          width,
-          height
-        );
+        const candidate=spawnPattern(rotation,radius);
 
         if(
           ids.every(pid=>
@@ -201,12 +220,6 @@ const MatchSpawnService=Object.freeze({
     }
 
     // 비정상적으로 모든 후보가 막힌 맵에서도 정다각형 자체는 깨지지 않는다.
-    return this.polygon(
-      ids,
-      baseRotation,
-      baseRadius*.21,
-      width,
-      height
-    );
+    return spawnPattern(baseRotation,baseRadius*.21);
   }
 });

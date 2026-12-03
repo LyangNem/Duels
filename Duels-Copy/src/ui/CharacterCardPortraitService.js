@@ -3,6 +3,7 @@
 /* 캐릭터 카드 배경 초점 */
 const CharacterCardPortraitService=Object.freeze({
   cache:new Map(),
+  masterXHoverCards:new WeakSet(),
   fallback:Object.freeze({x:50,y:22}),
   directions:Object.freeze([
     Object.freeze({x:-14,y:0}),
@@ -233,7 +234,54 @@ const CharacterCardPortraitService=Object.freeze({
 
     return animated>0;
   },
-  attach(card,character,onReady=null){
+  animateMasterXDrift(portrait){
+    if(typeof portrait.animate!=='function')return;
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    if(motion.matches)return;
+    const layers=[...portrait.children];
+    const targets=layers.length
+      ? [{element:layers[0],x:2,y:2},{element:layers[1],x:4,y:3}]
+      : [{element:portrait,x:2,y:2}];
+    const phaseX=Math.random()*2*Math.PI;
+    const phaseY=Math.random()*2*Math.PI;
+    // Blend waves with different periods so velocity carries through direction changes.
+    const path=Array.from({length:145},(_,index)=>{
+      const angle=(index%144)/144*2*Math.PI;
+      return {
+        x:.68*Math.sin(7*angle+phaseX)+.32*Math.sin(4*angle+phaseY),
+        y:.65*Math.sin(9*angle+phaseY)+.35*Math.sin(5*angle+phaseX)
+      };
+    });
+    for(const {element,x,y} of targets){
+      element.animate(path.map(point=>({
+        transform:`translate(${point.x*x}px,${point.y*y}px)`
+      })),{duration:36000,iterations:Infinity,composite:'add',id:'master-x-drift'});
+    }
+  },
+  bindMasterXHover(card){
+    if(this.masterXHoverCards.has(card))return;
+    this.masterXHoverCards.add(card);
+    const portrait=()=>card.querySelector(':scope > .master-x-portrait.loaded');
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    card.addEventListener('pointermove',event=>{
+      if(event.pointerType==='touch'||motion.matches)return;
+      const background=portrait();
+      if(!background)return;
+      const rect=card.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+      const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      background.style.setProperty('--master-x-shift-x',`${(x-.5)*18}px`);
+      background.style.setProperty('--master-x-shift-y',`${(y-.5)*14}px`);
+    });
+    card.addEventListener('pointerleave',()=>{
+      const background=portrait();
+      for(const property of ['shift-x','shift-y']){
+        background?.style.removeProperty(`--master-x-${property}`);
+      }
+    });
+  },
+  attach(card,character,onReady=null,{useReward=true}={}){
     if(
       !card||
       !character||
@@ -241,13 +289,14 @@ const CharacterCardPortraitService=Object.freeze({
       card.querySelector(':scope > .char-card-portrait-bg')
     )return null;
 
-    const source=ProfileCharacterImageService.source(character.id);
+    const reward=useReward&&card.dataset.masterLevel==='10';
+    const source=ProfileCharacterImageService.source(character.id,{masterX:reward});
     if(!source)return;
 
     const direction=this.direction(character.id);
     const background=document.createElement('div');
     background.className='char-card-portrait-bg';
-    background.style.backgroundImage=`url("${source}")`;
+
     background.style.setProperty('--portrait-focus-x','50%');
     background.style.setProperty('--portrait-focus-y','22%');
     background.style.setProperty('--portrait-enter-x',`${direction.x}%`);
@@ -256,12 +305,11 @@ const CharacterCardPortraitService=Object.freeze({
     const image=new Image();
     image.crossOrigin='anonymous';
     image.decoding='async';
-    image.src=source;
 
-    image.addEventListener('load',()=>{
+    const show=(focusSource,focusImage)=>{
       if(!background.isConnected)return;
 
-      this.focus(source,image).then(focus=>{
+      this.focus(focusSource,focusImage).then(focus=>{
         if(!background.isConnected)return;
         const focusX=Math.max(22,Math.min(78,focus.x));
         const focusY=Math.max(10,Math.min(30,focus.y-1));
@@ -272,15 +320,43 @@ const CharacterCardPortraitService=Object.freeze({
       requestAnimationFrame(()=>{
         if(!background.isConnected)return;
         background.classList.add('loaded');
+        if(reward){
+          background.classList.add('master-x-portrait');
+          this.bindMasterXHover(card);
+          this.animateMasterXDrift(background);
+        }
         onReady?.(background,card);
       });
-    },{once:true});
+    };
+    image.addEventListener('load',()=>show(source,image),{once:true});
 
     image.addEventListener('error',()=>{
+      if(background.parentNode!==card)return;
       background.remove();
+      if(reward)this.attach(card,character,onReady,{useReward:false});
     },{once:true});
 
     card.prepend(background);
+    const showSingle=()=>{
+      if(background.parentNode!==card)return;
+      background.style.backgroundImage=`url("${source}")`;
+      image.src=source;
+    };
+    if(reward){
+      const layers=['background','foreground'];
+      const sources=layers.map(layer=>ProfileCharacterImageService.source(character.id,{masterX:true,layer}));
+      Promise.all(sources.map(url=>this.load(url))).then(images=>{
+        if(background.parentNode!==card)return;
+        background.classList.add('master-x-layered');
+        for(const [index,layer] of layers.entries()){
+          const element=document.createElement('div');
+          element.className=`master-x-layer master-x-layer-${layer}`;
+          element.style.backgroundImage=`url("${sources[index]}")`;
+          background.appendChild(element);
+        }
+        show(sources[1],images[1]);
+      },showSingle);
+    }else showSingle();
     return background;
   }
 });

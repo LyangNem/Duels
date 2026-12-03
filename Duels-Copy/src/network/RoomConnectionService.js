@@ -1,6 +1,6 @@
 // One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:1, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
+  protocol:12, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -21,18 +21,44 @@ const RoomConnectionService={
     if(migrating)OnlineDuelService.stop({returnToRoom:false});
     if(mode==='join')RoomUI.setJoinStatus(message,'err');else RoomUI.showLobby(message);
   },
-  watchChannel(connection,current,onLost){
-    let ended=false,lastAt=Date.now(),lastPoll=lastAt,timer=0;
-    const stop=()=>{if(ended)return;ended=true;this.cancel(timer);};
+  watchChannel(connection,current,onLost,inMatch=()=>false){
+    let ended=false,lastAt=Date.now(),lastPoll=lastAt,timer=0,wasOpen=false;
+    let channel=null,peer=null;
+    const stop=()=>{
+      if(ended)return;
+      ended=true;
+      this.cancel(timer);
+      channel?.removeEventListener?.('close',lost);
+      peer?.removeEventListener?.('connectionstatechange',checkPeer);
+      peer?.removeEventListener?.('iceconnectionstatechange',checkPeer);
+    };
     const lost=()=>{if(ended)return;stop();if(current())onLost();};
+    const checkPeer=()=>{
+      if(peer?.connectionState==='failed'||peer?.connectionState==='closed'||
+        peer?.iceConnectionState==='failed'||peer?.iceConnectionState==='closed')lost();
+    };
+    const observeNative=()=>{
+      if(ended||!current())return;
+      wasOpen=true;
+      channel=connection.dataChannel;
+      peer=connection.peerConnection;
+      channel?.addEventListener?.('close',lost);
+      peer?.addEventListener?.('connectionstatechange',checkPeer);
+      peer?.addEventListener?.('iceconnectionstatechange',checkPeer);
+      if(channel?.readyState==='closed')lost();
+      else checkPeer();
+    };
     const poll=()=>{
       if(ended||!current()){stop();return;}
-      const now=Date.now();if(now-lastPoll>15000)lastAt=now;lastPoll=now;
+      const now=Date.now(),timeout=inMatch()?10000:90000;
+      if(wasOpen&&!connection.open){lost();return;}
+      if(now-lastPoll>Math.min(15000,timeout/2))lastAt=now;
+      lastPoll=now;
       if(connection.open){
-        if(now-lastAt>90000){lost();return;}
+        if(now-lastAt>=timeout){lost();return;}
         NetworkPayloadCodec.send(connection,{type:'room-ping'});
       }
-      timer=this.later(poll,5000);
+      timer=this.later(poll,2000);
     };
     connection.on('data',raw=>{
       if(ended||!current())return;
@@ -41,8 +67,11 @@ const RoomConnectionService={
       if(payload.type==='room-ping')NetworkPayloadCodec.send(connection,{type:'room-pong'});
       if(payload.type==='room-leave')lost();
     });
-    connection.on('close',stop);connection.on('error',stop);
-    timer=this.later(poll,5000);return stop;
+    connection.on('close',lost);connection.on('error',lost);
+    connection.on('open',observeNative);
+    if(connection.open)observeNative();
+    if(!ended)timer=this.later(poll,2000);
+    return stop;
   },
   watchSignaling(room,peer,token){
     peer.on('disconnected',()=>{

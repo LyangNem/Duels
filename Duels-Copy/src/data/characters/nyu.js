@@ -36,23 +36,24 @@
         name: "암흑의 기운",
         attack: "lmb",
         showCost: false,
-        text: "마검 보유 시 피해량 +{passiveDamagePercent}%, 방어력 +{passiveDefensePercent}%, 이동속도 -{passiveSpeedPenaltyPercent}%"
+        text: "마검을 보유하면 공격과 방어가 강해지고 이동이 느려짐", "condition": "마검 보유", "effects": [{"values": [{"type": "damage", "text": "피해 +{passiveDamagePercent}%"}, {"type": "neutral", "text": "방어력 +{passiveDefensePercent}%"}, {"type": "neutral", "text": "이동속도 -{passiveSpeedPenaltyPercent}%"}]}]
       },
-      {key: "LMB", name: "피를 탐해라! 다크니스 블레이드!", attack: "lmb", text: "마검을 보유 중일 때 휘둘러 전방에 피해 ({damage})"},
+      {key: "LMB", name: "피를 탐해라! 다크니스 블레이드!", attack: "lmb", text: "마검 휘두르기", "condition": "마검 보유", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
       {
         key: "RMB",
         name: "저 녀석을 처리해!",
         attack: "rmb",
-        text: "벽을 관통하는 마검을 날려 적중 시 피해. 탄착지점에 남아 주변에 피해를 주며, 뉴가 접근하면 회수 ({damage})"
+        text: "벽을 관통하는 마검 투척. 착탄한 마검은 주변을 공격하며, 접근하면 회수할 수 있음", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
       },
       {
         key: "RMB/RMB",
         name: "돌아와!",
         attack: "rmb",
         costRef: {ability: "rmb", trigger: "trigger", module: "resource.spend"},
-        text: "착탄한 마검이 뉴에게 복귀"
+        condition: "마검 착탄 후",
+        text: "마검 회수"
       },
-      {key: "L-Shift", name: "힘을 통제할 수... 없어...!", attack: "counter", text: "뉴와 마검의 위치에서 어둠의 기운 발생 ({damage})"}
+      {key: "L-Shift", name: "힘을 통제할 수... 없어...!", attack: "counter", text: "뉴와 마검 위치에 어둠의 기운 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]}
     ],
     attacks: {
       lmb: {

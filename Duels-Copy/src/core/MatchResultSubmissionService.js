@@ -5,6 +5,8 @@
 const MatchResultSubmissionService=Object.freeze({
   queues:new Map(),
   settlements:new Map(),
+  serviceCooldowns:new Map(),
+  maxAttempts:9,
   sleep(ms){
     return new Promise(resolve=>setTimeout(resolve,ms));
   },
@@ -91,6 +93,11 @@ const MatchResultSubmissionService=Object.freeze({
       const error=new Error(data?.message||data?.error||`경기 결과 서버 요청 실패 (${response.status})`);
       error.code=data?.error||'';
       error.status=response.status;
+      const retryAfter=response.headers?.get?.('Retry-After');
+      if(retryAfter){
+        const seconds=Number(retryAfter);
+        error.retryAfterMs=Math.max(0,Number.isFinite(seconds)?seconds*1000:Date.parse(retryAfter)-Date.now())||0;
+      }
       throw error;
     }
     return data;
@@ -106,7 +113,8 @@ const MatchResultSubmissionService=Object.freeze({
     if(existing)return existing;
     const job=(async()=>{
       let refreshToken=false;
-      for(let attempt=0;;attempt+=1){
+      let finalError;
+      for(let attempt=0;attempt<this.maxAttempts;attempt+=1){
         if(String(AccountState.current?.accountId||'')!==accountId||
            String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')!==uid){
           const error=new Error('정산 중 로그인 계정이 변경되었습니다.');
@@ -114,13 +122,37 @@ const MatchResultSubmissionService=Object.freeze({
           throw error;
         }
         try{
-          // Serialize HTTP attempts, not an entire settlement's indefinite retry loop.
+          // Serialize requests and share a backoff across rounds for this account.
           // An unconfirmed earlier round must not prevent later participants/results
           // from ever reaching the server.
           const previous=this.queues.get(accountId)||Promise.resolve();
-          const attemptJob=previous.catch(()=>{}).then(()=>
-            this.request('/match/submit',{submission:snapshot},{forceRefresh:refreshToken})
-          );
+          const attemptJob=previous.catch(()=>{}).then(async()=>{
+            let cooldown=this.serviceCooldowns.get(accountId);
+            while(cooldown&&cooldown.until>Date.now()){
+              await this.sleep(cooldown.until-Date.now());
+              cooldown=this.serviceCooldowns.get(accountId);
+            }
+            if(String(AccountState.current?.accountId||'')!==accountId||
+               String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')!==uid){
+              const error=new Error('정산 중 로그인 계정이 변경되었습니다.');
+              error.code='account-changed';
+              throw error;
+            }
+            try{
+              const result=await this.request('/match/submit',{submission:snapshot},{forceRefresh:refreshToken});
+              this.serviceCooldowns.delete(accountId);
+              return result;
+            }catch(error){
+              const status=Number(error.status)||0;
+              if(!status||status>=500||status===429){
+                const failures=(cooldown?.failures||0)+1;
+                this.serviceCooldowns.set(accountId,{failures,until:Date.now()+Math.max(
+                  Math.min(30000,1000*2**Math.min(5,failures-1)),Number(error.retryAfterMs)||0
+                )});
+              }
+              throw error;
+            }
+          });
           this.queues.set(accountId,attemptJob);
           let latest;
           try{latest=await attemptJob;}finally{
@@ -143,16 +175,21 @@ const MatchResultSubmissionService=Object.freeze({
             roundToken:snapshot.roundToken,status,code:String(error?.code||''),
             message:String(error?.message||'')
           });
-          if(error?.code==='result-conflict')throw error;
+          if(['result-conflict','account-changed'].includes(error?.code))throw error;
+          finalError=error;
           if(status===401&&!refreshToken){
             refreshToken=true;
           }else if(status>=400&&status<500&&![408,425,429].includes(status)){
             throw error;
           }
-          // 통신 실패/서버 지연은 정산 거절이 아니다. 같은 ID로 계속 재시도한다.
+          // A retry always uses the original settlement ID.
         }
-        await this.sleep(attempt<8?500:Math.min(30000,1000*Math.pow(2,Math.min(5,attempt-8))));
+        if(attempt+1<this.maxAttempts)await this.sleep(Math.min(30000,500*2**Math.min(6,attempt)));
       }
+      const error=new Error('레코드 서버에서 경기 결과를 확인하지 못했습니다.');
+      error.code='settlement-unconfirmed';
+      error.cause=finalError;
+      throw error;
     })();
     this.settlements.set(settlementKey,job);
     try{return await job;}finally{

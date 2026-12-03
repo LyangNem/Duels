@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');const {run,setClock}=require('./support/runtime-harness.cjs');
+assert.equal(run('GAME_DATA.characters.meramona.attacks.lmb.cost'),250);
+for(const [k,r] of [['lmb',10.4],['rmb',11.7],['counter',11.7]])assert.ok(Math.abs(run(`GAME_DATA.characters.shubi.attacks.${k}.modules[1].radius`)-r)<1e-9);
+assert.ok(Math.abs(run('GAME_DATA.characters.lian.attacks.counter.range')-242.06)<1e-9);assert.equal(run('GAME_DATA.characters.lian.attacks.counter.modules[0].halfWidth'),63);
+assert.equal(run('GAME_DATA.characters.nanamnang.attacks.lmb.modules[1].missingResourceRatio'),.2);assert.equal(run('GAME_DATA.characters.nanamnang.attacks.sleepHeal.modules[0].missingResourceRatio'),.7);
+assert.equal(run('GAME_DATA.characters.hab.triggers[0].modules[0].maxResourceRatio'),.35);
+for(const id of ['huntSector','huntLine','huntReverse','huntCircle','huntFinish'])assert.equal(run(`GAME_DATA.characters.huri.attacks.${id}.damageRatio*150`),75);
+assert.equal(run('GAME_DATA.characters.latis.attacks.lmb.range'),180);assert.equal(run('GAME_DATA.characters.lena.attacks.rmb.cost'),400);
+setClock(1000);run(`Training.selectedCharacterId='bell';Training.start();Training.player.x=500;Training.player.y=500;Training.dummy.x=800;Training.dummy.y=500;var ally=EntityService.create({id:'ally404',kind:'player',character:Training.player.character,teamId:Training.player.teamId,x:850,y:500,maxHealth:1000,radius:20});Training.mouseWorld=()=>({x:800,y:500});Training.aimAngle=()=>0;Training.use('rmb')`);assert.equal(run('ProjectileService.items[0].targetEntityId'),'ally404');
+run(`Training.selectedCharacterId='hapupu';Training.start();Training.player.x=500;Training.player.y=500;Training.dummy.x=600;Training.dummy.y=500;Training.dummy.healthPolicy.invulnerable=false;Training.mouseWorld=()=>({x:600,y:500});Training.aimAngle=()=>0;DebugMapService.walls=()=>[{x:470,y:450,w:60,h:100}];DebugMapService.movementWalls=DebugMapService.walls;BuffService.set(Training.player,'wallPass',1,'test',5000);Training.player.dodgeUntil=1100;Training.use('lmb')`);assert.equal(run('Training.dummy.health'),9900,'wall-pass attack must resolve inside wall even during dodge');assert.equal(run('Training.player.wallDeferredAttacks?.length||0'),0);
+run(`Training.selectedCharacterId='tinya';Training.start();var state=CircleFormationService.state(Training.player);state.circles=[{x:0,y:0,r:68,order:0}];`);
+assert.ok(Math.abs(run('CircleFormationService.castTemplate(Training.player,{x:500,y:500})[0].r')-51)<1e-6,'base FOV must not enlarge formation from51 to63.75');
+console.log('PASS404 requested balances, ally-first selection, wall-pass attack during dodge, FOV-independent formation radius');

@@ -14,7 +14,7 @@
     "speed": 4.25,
     "radius": 20,
     "baseDamage": 150,
-    "difficulty": 3
+    "difficulty": 1
   },
   "desc": "공격을 빠르게 이어 강한 넉백과 감전으로 적을 제어하는 캐릭터",
   "tooltipSkills": [
@@ -22,26 +22,26 @@
       "key": "ALWAYS",
       "name": "짜릿할거야!",
       "showCost": false,
-      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 강한 넉백 및 5초 감전 추가"
+      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(강)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(강)"}, {"type": "zap", "text": "감전 5초"}]}]
     },
     {
       "key": "LMB",
       "name": "보드 스윙!",
       "attack": "lmb",
-      "text": "보드로 전방의 적을 후려쳐 피해 ({damage})"
+      "text": "보드로 전방 후려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "샹큼하게 전진!",
       "attack": "rmb",
       "linkedAttack": "rmbImpact",
-      "text": "적 또는 벽에 적중 시 주변에 피해 ({linkedDamage})"
+      "text": "적이나 벽에 닿으면 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "앗, 셔!",
       "attack": "counter",
-      "text": "보드를 한 바퀴 휘둘러 주변에 피해 및 무력화 넉백 ({damage})"
+      "text": "보드를 한 바퀴 휘둘러 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -50,12 +50,12 @@
       "damageRatio": 0.6666666666666666,
       "cost": 100,
       "cd": 350,
-      "range": 240,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 240,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.1
@@ -154,7 +154,7 @@
     "rmb": {
       "id": "attack.lena.rmb",
       "damageRatio": 0.0,
-      "cost": 300,
+      "cost": 400,
       "cd": 1200,
       "range": 360,
       "modules": [
@@ -280,7 +280,7 @@
     "rmbBoost": {
       "id": "attack.lena.rmbBoost",
       "damageRatio": 0.0,
-      "cost": 300,
+      "cost": 400,
       "cd": 1200,
       "range": 360,
       "modules": [
@@ -421,12 +421,12 @@
       "damageRatio": 0.6666666666666666,
       "cost": 100,
       "cd": 350,
-      "range": 240,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 240,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.1

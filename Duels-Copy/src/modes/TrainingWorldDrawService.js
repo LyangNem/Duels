@@ -1,6 +1,17 @@
 
 
 const TrainingWorldDrawService=Object.freeze({
+  drawAnchorProjectile(ctx,{x,y,radius,scale=1,rgb,fillRgb=rgb,crossColor,fillAlpha,strokeAlpha,crossAlpha,lineWidth,cross=true}){
+    ctx.beginPath();ctx.arc(x,y,radius*scale,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${fillRgb},${fillAlpha})`;ctx.strokeStyle=`rgba(${rgb},${strokeAlpha})`;
+    ctx.lineWidth=lineWidth;this.drawProjectileOutlineGlow(ctx);ctx.fill();ctx.stroke();
+    if(cross){
+      const half=radius*.5*scale;ctx.strokeStyle=`rgba(${crossColor},${crossAlpha})`;ctx.lineWidth=Math.max(.5,radius/6*scale);
+      ctx.beginPath();ctx.moveTo(x-half,y);ctx.lineTo(x+half,y);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x,y-half);ctx.lineTo(x,y+half);ctx.stroke();
+    }
+  },
+
   drawProjectileOwnerLink(ctx,projectile,visual,style,viewer,alpha=1){
     if(!ctx||style?.showLink!==true||!projectile?.source||EntityService.owner(projectile.source)!==viewer)return false;
     ctx.save();ctx.beginPath();ctx.moveTo(projectile.source.x,projectile.source.y);ctx.lineTo(visual.x,visual.y);
@@ -35,11 +46,23 @@ const TrainingWorldDrawService=Object.freeze({
       return SummonDeployService.drawBody(bodyCtx,entity,bodyNow);
     }
   }),
+  drawMinimapViewport(ctx,x,y,sx,sy){
+    const b=WorldViewportVisibilityService.bounds();
+    ctx.strokeStyle='rgba(255,255,255,.12)';
+    ctx.strokeRect(x+b.left*sx,y+b.top*sy,(b.right-b.left)*sx,(b.bottom-b.top)*sy);
+  },
+  drawSpectatedViewport(ctx,entity,now){
+    const b=WorldViewportVisibilityService.followedBounds(entity,now);
+    ctx.save();ctx.strokeStyle='rgba(190,196,204,.78)';ctx.lineWidth=2;ctx.setLineDash([]);
+    ctx.strokeRect(b.left,b.top,b.right-b.left,b.bottom-b.top);ctx.restore();
+  },
   overlapsScreenRect(entity,cam,x,y,w,h){
     if(!entity?.alive||entity.hidden)return false;
-    const screenX=Number(entity.x)-cam.x;
-    const screenY=Number(entity.y)-cam.y;
-    const radius=Math.max(0,Number(entity.radius)||0);
+    const zoom=CameraFovService.scale(performance.now())*Training.spectatorZoom();
+    const canvas=Training.canvas||GAME_DATA.canvas,shake=ScreenShakeService.offset(performance.now());
+    const screenX=canvas.width/2+(Number(entity.x)-cam.x+shake.x-canvas.width/2)*zoom;
+    const screenY=canvas.height/2+(Number(entity.y)-cam.y+shake.y-canvas.height/2)*zoom;
+    const radius=Math.max(0,Number(entity.radius)||0)*zoom;
     return (
       screenX+radius>=x&&
       screenX-radius<=x+w&&
@@ -250,6 +273,7 @@ const TrainingWorldDrawService=Object.freeze({
     
       const invincible=
         (e.invincibleUntil||0)>now||
+        (e.spawnProtectionUntil||0)>now||
         BuffService.live(e,'invulnerable',now).length>0;
       const evasionUntargetable=
         ActionStateCombatPolicyService.isEvasionUntargetable(e,now);
@@ -264,6 +288,7 @@ const TrainingWorldDrawService=Object.freeze({
 
       const specialBuffOpacity=BuffService.presentationOpacity(e,now);
       const stealthVisual=StealthPresentationService.state(runtime.player,e,now);
+      if(!stealthVisual.hideWorldUi)TagMatchService.observe(e);
       const bodyAlpha=
         (
           (invincible||evasionUntargetable)
@@ -644,7 +669,6 @@ const TrainingWorldDrawService=Object.freeze({
         now
       );
     
-      const nameColor='#f4f7fb';
       ctx.save();
       ctx.font='700 12px Pretendard';
       ctx.textAlign='center';
@@ -656,7 +680,8 @@ const TrainingWorldDrawService=Object.freeze({
         e.y-e.radius-(hasWrenchBar?37:30);
       ctx.strokeText(label,e.x,nameY);
 
-      ctx.fillStyle=nameColor;
+      const tagLocked=TagMatchService.roundActive&&e.tagRoster?.lockedUntil>now;
+      ctx.fillStyle=tagLocked?'#ff8a8a':'#f4f7fb';
 
       ctx.fillText(label,e.x,nameY);
       ctx.restore();

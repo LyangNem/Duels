@@ -1,6 +1,16 @@
 
 
 const AbilityModuleService=Object.freeze({
+  targetEligible(source,target,attack,module){
+    return !!(target?.alive&&target!==source&&
+      (module.targetRelations||['ally']).includes(RelationService.relation(source,target))&&
+      (!Array.isArray(module.targetKinds)||module.targetKinds.includes(target.kind))&&
+      Math.hypot(target.x-source.x,target.y-source.y)<=Math.max(0,Number(attack?.range)||0)&&
+      (module.requireClearPath!==true||!WorldGeometryService.segmentBlocked(source.x,source.y,target.x,target.y,Math.max(0,Number(source.radius)||0))));
+  },
+  targetPointerRadius(target,module){
+    return Math.max(0,Number(module.pointerRadius)||80)+Math.max(0,Number(target?.radius)||0);
+  },
   addUsageTags(context,module){
     if(
       !(context?.usageTags instanceof Set)||
@@ -18,6 +28,30 @@ const AbilityModuleService=Object.freeze({
   },
 
   handlers:Object.freeze({
+    'target.select'(context,next,module){
+      const source=context.source;
+      const point=context.targetPoint||Training.mouseWorld?.();
+      if(!source||!point){context.handled=true;return;}
+      let chosen=null,best=Infinity;
+      if(context.network===true){
+        chosen=EntityService.items.get(String(context.targetEntityId||''))||null;
+        // Owner already validated the target and supplied its cast position.
+        if(!chosen){context.handled=true;return;}
+      }else{
+        for(const target of EntityService.items.values()){
+          if(!AbilityModuleService.targetEligible(source,target,context.attack,module))continue;
+          const distance=Math.hypot(target.x-point.x,target.y-point.y);
+          if(distance>AbilityModuleService.targetPointerRadius(target,module))continue;
+          const priorities=module.preferRelations||[];const rank=t=>{const i=priorities.indexOf(RelationService.relation(source,t));return i<0?priorities.length:i;};
+          if((module.relationPriorityFirst===true&&chosen&&rank(target)<rank(chosen))||((!chosen||module.relationPriorityFirst!==true||rank(target)===rank(chosen))&&(distance<best||(distance===best&&(rank(target)<rank(chosen)||(rank(target)===rank(chosen)&&String(target.id)<String(chosen?.id))))))){chosen=target;best=distance;}
+        }
+        if(!chosen){context.handled=true;return;}
+        context.targetPoint={x:Number(chosen.x),y:Number(chosen.y)};
+        context.angle=Math.atan2(chosen.y-source.y,chosen.x-source.x);
+      }
+      context.targetEntityId=String(chosen.id);
+      next();
+    },
     'movement.path-carrier'(context,next,module){
       if(context.executed===true&&context.dragReady===true)PathCarrierService.start(context,module);
       next();
@@ -709,6 +743,7 @@ const AbilityModuleService=Object.freeze({
         {...module,attackId:context.attack?.id},
         now
       )){
+        for(const mode of module.onStartModes||[])ModeStateService.toggle(context.source,mode);
         context.handled=true;
         context.executed=true;
         return;
@@ -912,7 +947,7 @@ const AbilityModuleService=Object.freeze({
       if(context.network===true){next();return;}
       const source=context.source;
       const state=CookingService.state(source,false);
-      const mealCount=Math.max(0,Math.floor(Number(state?.mealCount)||0));
+      const mealCount=Math.max(0,Number(state?.mealCount)||0);
       if(!state||mealCount<=0){context.targetEntityId='';context.cookingMealCount=0;next();return;}
       let point=context.targetPoint||null;
       if(EntitySimulationAuthorityService.isLocal(source)&&typeof Training!=='undefined'&&typeof Training.mouseWorld==='function')point=Training.mouseWorld()||point;
@@ -920,6 +955,16 @@ const AbilityModuleService=Object.freeze({
       context.targetEntityId=target?String(target.id||''):'';
       context.cookingMealCount=target?mealCount:0;
       if(target)context.targetPoint={x:Number(target.x)||0,y:Number(target.y)||0};
+      next();
+    },
+    'cooking.require-cookable'(context,next,module){
+      if(context.network!==true&&!context.targetEntityId&&!CookingService.canCook(context.source)){
+        context.handled=true;return;
+      }
+      next();
+    },
+    'cooking.finish'(context,next,module){
+      if(context.network!==true)CookingService.finishCooking(context.source);
       next();
     },
 
@@ -1235,7 +1280,10 @@ const AbilityModuleService=Object.freeze({
 
       const source=context.source;
       const resource=String(module.resource||'');
-      const amount=Math.max(0,Number(module.amount)||0);
+      const prepaidAttack=module.prepayAttack===true&&context.attack
+        ?AugmentService.prepareAttack(source,context.attack,Number(context.now)||performance.now())
+        :null;
+      const amount=Math.max(0,Number(prepaidAttack?prepaidAttack.cost:module.amount)||0);
 
       if(resource!=='stamina'){
         context.handled=true;
@@ -1247,6 +1295,7 @@ const AbilityModuleService=Object.freeze({
         return;
       }
 
+      if(prepaidAttack)context.prepaidAttackId=String(context.attack.id||'');
       next();
     },
     'status.apply'(context,next,module){
@@ -1272,7 +1321,7 @@ const AbilityModuleService=Object.freeze({
           Number(context.now)||
           performance.now();
 
-        CombatStatusApplicationService.apply({
+        const applied=CombatStatusApplicationService.apply({
           source:context.source,
           target,
           type:status,
@@ -1295,6 +1344,10 @@ const AbilityModuleService=Object.freeze({
             presentationAppliedAt:appliedAt
           }
         });
+        if(applied&&module.onAppliedEffects?.length&&context.network!==true){
+          const spec=AbilityService.attackById(context.source.character,context.ability?.attackId);
+          if(spec)AttackModuleService.statusPresentation(context.source,target,spec,context.execution,context.angle||0,module.onAppliedEffects);
+        }
       }
 
       next();
@@ -1444,23 +1497,6 @@ const AbilityModuleService=Object.freeze({
 
       next();
     },
-    'cooking.stove-toggle'(context,next,module){
-      const source=context.source;
-      const stateKey=String(module.stateKey||'');
-      const state=SummonDeployService.state(source,stateKey,true);
-      const now=Number(context.now)||performance.now();
-      if(state?.active){
-        if(context.network!==true&&(source.cooldowns.get(context.attack.id)||0)>now){context.handled=true;next();return;}
-        if(EntitySimulationAuthorityService.isLocal(source))CookingService.finishStove(source);
-        SummonDeployService.recall(source,stateKey);
-        if(context.network!==true){source.cooldowns.set(context.attack.id,now+Math.max(0,Number(module.recallCooldown)||0));AttackService.applyAttackDelay(source,context.attack,now);source.lastAttackTime=now;NaturalHealthRegenActivityService.mark(source,now);}
-        context.handled=true;context.executed=true;next();return;
-      }
-      const executed=SummonDeployService.toggle(context,{...module,type:'summon.toggle'});
-      if(executed)context.executed=true;
-      next();
-    },
-
     'summon.toggle'(context,next,module){
       const executed=SummonDeployService.toggle(
         context,
@@ -2167,6 +2203,7 @@ const AbilityModuleService=Object.freeze({
 
       const effect=EffectSpawnService.spawn({
         ...preparedModule,
+        ...(preparedModule.angleMode==='aim'?{angle:effectAngle}:{}),
         key:windupEffectKey,
         x:
           baseEffectX-
@@ -2182,7 +2219,7 @@ const AbilityModuleService=Object.freeze({
         sourceEntityId:context.source?.id||null
       },context);
       if(effect){
-        context.executed=true;
+        if(module.presentationOnly!==true)context.executed=true;
 
         if(
           windupEffect&&

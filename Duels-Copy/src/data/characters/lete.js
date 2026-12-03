@@ -1,4 +1,7 @@
 {
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"postmasters-mailbag","scale":1.42,"angle":-0.45,"x":0,"y":0,"alpha":0.66,"motionStateKey":"lete-weapon-action","motionMs":180,"rotationStateKey":"lete-weapon-action","rotationMs":350}
+  ],
   "id": "lete",
   "name": "레테",
   "englishName": "Lete",
@@ -17,38 +20,39 @@
     "difficulty": 2
   },
   "desc": "수취인을 정해 우편을 전달하고 우편함으로 전투를 지원하는 캐릭터",
+  "tooltipKeywords": ["수취인", "우편함"],
   "tooltipSkills": [
     {
       "key": "LMB",
       "name": "우편",
       "attack": "lmb",
-      "text": "우편 {burstCount}통을 순차 발사. 아군 적중 시 스테미나 {restoreMaxResourcePercent}% 회복 (타당 {damage})"
+      "text": "우편 {burstCount}통을 순차 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "stamina", "text": "아군 적중 시 스테미나 {restoreMaxResourcePercent}% 회복"}]}]
     },
     {
       "key": "RMB",
       "name": "수취인 확정",
       "attack": "rmb",
-      "text": "조준 위치에 가장 가까운 대상을 수취인으로 확정하며 우편함 설치"
+      "text": "우편함 설치. 조준 지점과 가장 가까운 대상을 수취인으로 지정"
     },
     {
       "key": "RMB SUMMONER",
       "name": "수취인 변경",
       "attack": "rmbRetarget",
       "costText": "스테미나 0",
-      "text": "설치된 우편함의 수취인을 조준 위치에 가장 가까운 대상으로 변경"
+      "text": "조준 지점과 가장 가까운 대상으로 수취인 변경", "condition": "우편함 설치 중"
     },
     {
       "key": "RMB HOLD",
       "name": "자리잡기",
       "attack": "rmbHold",
       "costText": "스테미나 0",
-      "text": "{v:attacks.rmbHold.charge.duration|seconds}초 홀드해 설치된 우편함을 현재 위치로 이동"
+      "text": "설치된 우편함을 현재 위치로 이동", "condition": "{v:attacks.rmbHold.charge.duration|seconds}초 홀드"
     },
     {
       "key": "L-Shift",
       "name": "우편함도 무기!",
       "attack": "counter",
-      "text": "우편함을 회수해 전방의 적을 강하게 쳐내고 현재 위치에 다시 설치 ({damage})"
+      "text": "우편함을 회수해 앞의 적을 쳐내고 현재 위치에 다시 설치", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "summonSpecs": [
@@ -76,6 +80,7 @@
   ],
   "summons": {
     "mailbox": {
+      "worldEffectModules": [{"type":"effect.spawn","renderType":"weaponImage","style":"mailbox-housing","scale":1.18,"rotationOwner":true,"rotationStateKey":"lete-mailbox-spin","rotationMs":480,"motionStateKey":"lete-mailbox-recoil","motionMs":200,"motion":{"travelX":-0.2,"rotation":-0.12},"alpha":0.44}],
       "id": "summon.lete.mailbox",
       "name": "우편함",
       "maxHealth": 900,
@@ -127,7 +132,7 @@
     "lmb": {
       "id": "attack.lete.lmb",
       "damageRatio": 1,
-      "cost": 350,
+      "cost": 250,
       "cd": 250,
       "attackDelayGroup": "lete-primary",
       "attackDelay": 200,
@@ -196,7 +201,8 @@
             "fillAlpha": 0.3,
             "strokeWidth": 2
           }
-        }
+        },
+        {"type":"mode.toggle","when":"on-projectile-shot","stateKey":"lete-weapon-action","values":["a","b"]}
       ],
       "tags": [
         "평타",
@@ -220,7 +226,8 @@
         "gauge": true,
         "staminaRegenDuringCharge": true
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -232,7 +239,8 @@
       "cd": 0,
       "range": 0,
       "effectsOnly": true,
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -252,7 +260,8 @@
         "gauge": true,
         "staminaRegenDuringCharge": true
       },
-      "modules": [],
+      "modules": [
+        {"type": "mode.toggle","when": "after-attack","stateKey": "lete-weapon-action","values": ["a","b"]}],
       "tags": [
         "스킬"
       ]
@@ -325,7 +334,8 @@
           ],
           "maxResourceRatio": 0.1,
           "oncePerExecution": false
-        }
+        },
+        {"type":"mode.toggle","stateKey":"lete-mailbox-recoil","when":"on-projectile-shot","values":["a","b"]}
       ],
       "tags": [
         "스킬",
@@ -376,7 +386,8 @@
           "replaceActive": true,
           "preserveHealthOnReplace": true,
           "placeDistance": 0
-        }
+        },
+        {"type":"mode.toggle","stateKey":"lete-mailbox-spin","when":"on-delivery","values":["a","b"]}
       ],
       "tags": [
         "반격"

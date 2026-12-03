@@ -19,7 +19,8 @@ const StealthModeService=Object.freeze({
     const state={
       kind:this.KIND,stateKey,startedAt:now,lastUpdatedAt:now,
       expiresAt:now+Math.max(0,Number(module.maxDuration)||0),
-      drainPerSecond:Math.max(0,Number(module.drainPerSecond)||0),
+      drainPerSecond:Math.max(0,Number(module.drainPerSecond)||0)*
+        AugmentService.attackCostMultiplier(entity,AbilityService.attackById(entity.character,module.attackId)||{tags:['스킬'],modules:[]},now),
       detectRange:
         Number.isFinite(Number(module.detectRange))
           ?Math.max(0,Number(module.detectRange))
@@ -105,10 +106,10 @@ const StealthModeService=Object.freeze({
       state.lastUpdatedAt=now;
       const request=state.drainPerSecond*elapsed/1000;
       if(request>0){
-        const available=Math.max(0,Number(entity.stamina)||0);
+        const available=StaminaService.nominalBudget(entity,now);
         const spend=Math.min(request,available);
         if(spend>0)StaminaService.spend(entity,spend,now);
-        if(spend+1e-6<request||entity.stamina<=1e-6){this.stop(entity,state.stateKey,now);changed=true;continue;}
+        if(spend+1e-6<request||StaminaService.nominalBudget(entity,now)<=1e-6){this.stop(entity,state.stateKey,now);changed=true;continue;}
       }
       if(now>=state.expiresAt){this.stop(entity,state.stateKey,now);changed=true;continue;}
       if(
@@ -159,3 +160,13 @@ const StealthModeService=Object.freeze({
     return changed;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(40,(entity,now)=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===StealthModeService.KIND)changed=StealthModeService.stop(entity,state.stateKey,now)||changed;
+    }
+    return changed;
+  });
+}

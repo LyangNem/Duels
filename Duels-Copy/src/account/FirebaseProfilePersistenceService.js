@@ -2,7 +2,7 @@
 
 
 /* Firebase 계정 저장소
-   - users/{uid}: 표시 이름/메인 캐릭터/마이그레이션 메타데이터 같은 계정 프로필
+   - users/{uid}: 표시 이름/메인 캐릭터 같은 계정 프로필
    - users/{uid}/data/progress: characterRecords / characterStats
    - permissions는 클라이언트 저장 대상에서 제외한다. */
 const FirebaseProfilePersistenceService=Object.freeze({

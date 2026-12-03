@@ -7,10 +7,10 @@
   "classification": {
     "style": 3,
     "range": 0,
-    "role": 1
+    "role": 5
   },
   "stats": {
-    "maxHealth": 1300,
+    "maxHealth": 1200,
     "speed": 4.25,
     "radius": 20,
     "baseDamage": 150,
@@ -22,39 +22,39 @@
       "key": "LMB",
       "name": "낚싯대 휘두르기",
       "attack": "lmb",
-      "text": "낚싯대를 휘둘러 큰 부채꼴 범위에 피해 ({damage})"
+      "text": "낚싯대를 크게 휘둘러 부채꼴 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB",
       "name": "미끼",
       "attack": "rmb",
-      "text": "전방으로 벽을 관통하는 낚시찌를 던져 맞은 적에게 피해 ({damage})"
+      "text": "벽을 관통하는 낚시찌 투척", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "월척",
       "attack": "rmbRecast",
-      "text": "미끼 적중 후 {v:attacks.rmb.modules.2.duration|seconds}초 안에 재사용하면 맞은 적을 약하게 끌어당기며 피해 ({damage})"
+      "text": "찌에 맞은 적을 끌어당김", "condition": "미끼 적중 후 {v:attacks.rmb.modules.2.duration|seconds}초 이내", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "끌어당김(약)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "내려치기",
       "attack": "counter",
-      "text": "낚싯대를 강하게 내려쳐 피해 및 무력화 넉백 ({damage})"
+      "text": "낚싯대를 강하게 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
     "lmb": {
       "id": "attack.latis.lmb",
-      "damageRatio": 1.0,
-      "cost": 150,
+      "damageRatio": 1.3333333333333333,
+      "cost": 200,
       "cd": 450,
-      "range": 225,
+      "range": 180.0,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "sector",
-          "range": 225,
+          "range": 180.0,
           "wallPolicy": "block",
           "contactType": "melee",
           "halfAngle": 1.35

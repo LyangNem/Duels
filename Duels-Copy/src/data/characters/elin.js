@@ -23,13 +23,13 @@
       "attack": "lmb",
       "linkedAttack": "lmbExplosion",
       "healAttack": "lmbHeal",
-      "text": "유령 구체 발사. 지정 지점 피해 ({linkedDamage}). 범위 내 아군 체력 {healAmount} 회복"
+      "text": "유령 구체 발사. 지정 지점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "heal", "text": "아군 회복 {healAmount}"}]}]
     },
     {
       "key": "RMB",
       "name": "유령 친구",
       "attack": "rmb",
-      "text": "수호 모드의 유령 소환"
+      "text": "수호 모드 유령 소환"
     },
     {
       "key": "RMB SUMMONER",
@@ -41,7 +41,7 @@
         "module": "summon.toggle",
         "property": "activeCommand.guardCost"
       },
-      "text": "수호 모드 유령이 가장 가까운 적을 공격 및 넉백 ({damage})"
+      "text": "유령이 가장 가까운 적 공격", "condition": "수호 모드", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
     },
     {
       "key": "RMB SUMMONER",
@@ -53,7 +53,7 @@
         "module": "summon.toggle",
         "property": "activeCommand.exploreDash.cost"
       },
-      "text": "탐사 모드 유령이 가장 가까운 적 방향으로 돌진. 경로상의 적에게 피해 ({damage})"
+      "text": "유령이 가장 가까운 적을 향해 돌진하며 경로 공격", "condition": "탐사 모드", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "RMB HOLD",
@@ -64,13 +64,13 @@
         "trigger": "holdTrigger",
         "module": "resource.spend"
       },
-      "text": "유령이 수호와 탐사 사이에서 모드 변경. 수호 모드로 전환 시 유령이 엘린에게 귀환하며 주변 적 피해 및 넉백"
+      "text": "유령의 수호, 탐사 모드 전환. 수호로 전환하면 엘린에게 귀환하며 주변 공격", "effects": [{"values": [{"type": "neutral", "text": "귀환 공격 넉백(강)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "도와줘!",
       "attack": "counterExplosion",
-      "text": "엘린과 유령 위치에서 피해 및 위치 변환 ({damage})"
+      "text": "엘린과 유령의 위치에서 공격한 뒤 서로 자리 교환", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "summonSpecs": [
@@ -87,7 +87,7 @@
         },
         {
           "key": "AUTO ATTACK",
-          "text": "적을 추적해 근접 공격 ({autoAttackDamage})"
+          "text": "적을 추적해 근접 공격. 피해 {autoAttackDamage}"
         },
         {
           "key": "DEATH",
@@ -352,6 +352,7 @@
         },
         {
           "type": "projectile.impact",
+          "authoritativeTerminal": true,
           "attackIds": [
             "attack.elin.lmb-explosion",
             "attack.elin.lmb-heal"

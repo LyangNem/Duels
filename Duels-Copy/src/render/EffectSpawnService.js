@@ -17,6 +17,18 @@ const EffectSpawnService=Object.freeze({
       !EntitySimulationAuthorityService.isLocal(source)
     );
   },
+  spawnWeaponEcho(owner,config,point=owner,authority=owner,now=performance.now()){
+    if(!owner||!config||!EntitySimulationAuthorityService.isLocal(authority))return null;
+    const effect=this.spawn({
+      type:'weaponImageEcho',x:point.x,y:point.y,targetEntityId:owner.id,
+      start:now,dur:config.duration,expansion:config.expansion,imageAlpha:config.imageAlpha,
+      ...(config.style?{imageConfig:{renderType:'weaponImage',style:config.style,scale:config.scale}}:{})
+    },{source:owner});
+    if(effect&&OnlinePresentationSyncService.shouldSend(authority)){
+      OnlinePresentationSyncService.send('effect-spawn',authority,{effect:this.presentationSnapshot(effect,now)});
+    }
+    return effect;
+  },
   keyed:new Map(),
   presets:Object.freeze({
     'under-move':Object.freeze({
@@ -319,12 +331,20 @@ const EffectSpawnService=Object.freeze({
     };
     const damage=effect.damage;
     if(damage&&source){
-      const attack=
+      let attack=
         damage.attack||
         (damage.attackId&&source.character
           ?AbilityService.attackById(source.character,damage.attackId)
           :null);
       if(attack){
+        if(attack.charge&&Number.isFinite(Number(damage.resolvedChargeProgress)))attack=ChargedAttackService.dynamicSpec(attack,Number(damage.resolvedChargeProgress));
+        if(damage.snapshotAttackScalars===true&&damage.attackScalars){
+          const scalars=damage.attackScalars;
+          attack={...attack,
+            damageRatio:Number.isFinite(scalars.damageRatio)?Math.max(0,scalars.damageRatio):attack.damageRatio,
+            modules:(attack.modules||[]).map(module=>module.type==='damage.target-max-health-ratio'&&Number.isFinite(scalars.targetMaxHealthRatio)
+              ?{...module,ratio:Math.max(0,scalars.targetMaxHealthRatio)}:module)};
+        }
         effect.animationState.attack=attack;
         effect.animationState.execution=
           AttackExecutionService.create(
@@ -383,6 +403,16 @@ const EffectSpawnService=Object.freeze({
       effect.damage?.oncePerExecution!==false&&
       state.execution.hitTargets.has(target.id)
     )return false;
+
+    const module=effect.damage?.module;
+    if(module?.applyHitEffects===true&&RelationService.relation(source,target)!=='enemy'){
+      if(!AreaAttackService.canApplyHitEffects(target))return false;
+      state.execution.hitTargets.add(target.id);
+      AttackModuleService.onHit(source,target,state.attack,
+        {execution:state.execution,hits:0,total:1,resolved:0,finished:false},
+        Number(effect.angle)||0,module);
+      return true;
+    }
 
     const effectOrigin={
       mode:'point',
@@ -447,7 +477,9 @@ const EffectSpawnService=Object.freeze({
           resolved:0,
           finished:false
         },
-        Number(effect.angle)||0
+        Number(effect.angle)||0,
+        null,
+        result
       );
       return true;
     }
@@ -467,18 +499,14 @@ const EffectSpawnService=Object.freeze({
       mode!=='progressive-rect'
     )return false;
 
-    const cx=Number(effect.x)||Number(source.x)||0;
-    const cy=Number(effect.y)||Number(source.y)||0;
+    const cx=Number.isFinite(Number(effect.x))?Number(effect.x):(Number(source.x)||0);
+    const cy=Number.isFinite(Number(effect.y))?Number(effect.y):(Number(source.y)||0);
     const module=damage.module||null;
     let hitAny=false;
 
     if(mode==='progressive-rect'){
-      const range=Math.max(
-        0,
-        Number(module?.range)||
-        Number(effect.range)||
-        0
-      );
+      if(Number.isFinite(effect.guardPathLimit))return false;
+      const range=Math.min(Math.max(0,Number(module?.range)||Number(effect.range)||0),Math.max(0,Number(effect.range)||0));
       const halfWidth=Math.max(
         0,
         Number(module?.halfWidth)||
@@ -507,7 +535,9 @@ const EffectSpawnService=Object.freeze({
       const cos=Math.cos(angle);
       const sin=Math.sin(angle);
 
-      if(state.deliveryInteractionResolved)return false;
+      // A completed delivery may fade visually, but must not hit again after
+      // handing the attack off to its followup projectile.
+      if(state.deliveryInteractionResolved||state.deliveryFollowupResolved)return false;
       let interaction=null;
       if(damage.interactionAttackId){
         if(!state.interactionAttack){
@@ -528,6 +558,7 @@ const EffectSpawnService=Object.freeze({
         const relations=Array.isArray(projectileClear.targetRelations)
           ?projectileClear.targetRelations
           :['enemy'];
+        let clearedAny=false;
         for(let index=ProjectileService.items.length-1;index>=0;index--){
           const projectile=ProjectileService.items[index];
           const relation=RelationService.relation(source,projectile?.source);
@@ -548,16 +579,28 @@ const EffectSpawnService=Object.freeze({
             Number(projectile.x)||0,
             Number(projectile.y)||0
           );
-          AttackGuardService.broadcastProjectileResolution(projectile,'remove');
+          AttackGuardService.broadcastProjectileResolution(projectile,'remove',source);
           ProjectileService.finish(projectile,projectile.hadHit===true);
           ProjectileService.items.splice(index,1);
-          hitAny=true;
+          hitAny=clearedAny=true;
         }
+        if(clearedAny&&projectileClear.weaponEcho)this.spawnWeaponEcho(source,projectileClear.weaponEcho);
       }
 
       if(damage.projectileClearOnly===true)return hitAny;
 
-      EntityService.forEachEnemy(source,target=>{
+      if(damage.guardAdvancingFront===true&&currentLength>previousLength){
+        const blockedAt=AttackGuardService.blockAdvancingFront({
+          source,attack:state.attack,execution:state.execution,
+          impact:{type:'effect-animation'},guardPathId:effect.guardPathId
+        },{x:cx,y:cy},angle,previousLength,currentLength,halfWidth,state.execution.hitTargets);
+        if(blockedAt!==null&&effect.guardPathId){
+          InstalledAreaFieldService.clipGuardPath(source,effect.guardPathId,blockedAt);
+          currentLength=blockedAt;
+        }
+      }
+      const hitStart=damage.activeRevealedArea===true&&currentProgress<1?0:previousLength;
+      const visitTarget=target=>{
         if(
           damage.oncePerExecution!==false&&
           state.execution.hitTargets.has(target.id)
@@ -571,22 +614,16 @@ const EffectSpawnService=Object.freeze({
         const radius=Math.max(0,Number(target.radius)||0);
 
         if(across>halfWidth+radius)return;
-        if(along+radius<previousLength)return;
+        if(along+radius<hitStart)return;
         if(along-radius>currentLength)return;
         if(along+radius<0||along-radius>range)return;
-        if(
-          module?.wallPolicy!=='ignore'&&
-          WorldGeometryService.segmentBlocked(
-            cx,
-            cy,
-            point.x,
-            point.y,
-            0
-          )
-        )return;
+        // Use exactly the visible clipped rectangle, including rounded body overlap at corners.
+        const nearestAlong=Math.max(hitStart,Math.min(currentLength,along));
+        const nearestAcross=Math.max(-halfWidth,Math.min(halfWidth,-dx*sin+dy*cos));
+        if(Math.hypot(along-nearestAlong,(-dx*sin+dy*cos)-nearestAcross)>radius)return;
 
         const contactLength=Math.max(
-          previousLength,
+          hitStart,
           Math.min(currentLength,along)
         );
         const impactPoint={
@@ -594,7 +631,15 @@ const EffectSpawnService=Object.freeze({
           y:cy+sin*contactLength
         };
         if(this.effectDamageTarget(effect,target,impactPoint))hitAny=true;
-      },state.attack);
+      };
+      EntityService.forEachEnemy(source,visitTarget,state.attack);
+      if(module?.applyHitEffects===true&&Array.isArray(module.targetRelations)){
+        for(const target of EntityService.items.values()){
+          if(!target?.alive||target.hidden||target===source)continue;
+          const relation=RelationService.relation(source,target);
+          if(relation!=='enemy'&&module.targetRelations.includes(relation))visitTarget(target);
+        }
+      }
       if(interaction&&!state.deliveryHadContact&&ProjectileRedirectService.resolvePressureContact(source,state.interactionAttack,angle,{x:cx,y:cy},range,interaction,`pressure:${source.id}:${state.execution.sequence}`)){
         state.deliveryInteractionResolved=true;state.deliveryFollowupResolved=true;state.deliveryHadContact=true;
         effect.range=interaction.length;effect.damage={...damage,module:{...module,range:interaction.length}};
@@ -968,7 +1013,7 @@ const EffectSpawnService=Object.freeze({
           AttackModuleService.onHit(
             source,target,state.attack,
             {execution:state.execution,hits:0,total:1,resolved:0,finished:false},
-            angle
+            angle,null,result
           );
         }
       },state.attack);

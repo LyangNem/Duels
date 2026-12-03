@@ -22,32 +22,32 @@
       "key": "LMB",
       "name": "마시멜로 창",
       "attack": "lmb",
-      "text": "창을 찔러 피해 ({damage})"
+      "text": "창 찌르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB CRIT",
       "name": "",
       "attack": "lmb",
-      "text": "사거리 끝에 적중 시 추가 피해 ({tipDamage})"
+      "text": "창 찌르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
     },
     {
       "key": "RMB",
       "name": "뜨거운 마시멜로",
       "attack": "rmbZone",
       "costAttack": "rmb",
-      "text": "선딜레이 후 사거리 끝에 감속지대를 소환하고 범위 피해 및 넉백 ({damage})"
+      "text": "선딜 후 사거리 끝에 감속 지대 생성", "effects": [{"values": [{"type": "unique", "text": "감속 지대 {v:attacks.rmbImpact.modules.2.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "저리가!",
       "attack": "counter",
-      "text": "마시멜로 창을 크게 휘둘러 원형 피해. 넉백 및 감속 ({damage})"
+      "text": "마시멜로 창으로 원형 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "무력화 넉백(중)"}, {"type": "slow", "text": "감속 {v:attacks.counter.modules.2.duration|seconds}초"}]}]
     },
     {
       "key": "L-Shift CRIT",
       "name": "",
       "attack": "counter",
-      "text": "사거리 끝에 적중 시 추가 피해 ({tipDamage})"
+      "text": "마시멜로 창으로 원형 휘두르기", "condition": "사거리 끝 적중", "effects": [{"values": [{"type": "damage", "text": "피해 {tipDamage}"}]}]
     }
   ],
   "attacks": {

@@ -18,22 +18,25 @@
   },
   "desc": "식재료를 모아 요리로 아군을 지원하며 전투하는 캐릭터",
   "cooking": {
-    "ingredientCapacity": 5,
-    "stoveCapacity": 10,
-    "fryingPanIngredientGain": 1,
-    "counterIngredientGain": 2,
-    "ingredientHealRatio": 0.1,
-    "mealHealthRatioPerIngredient": 0.1,
-    "mealStaminaRatioPerIngredient": 0.1,
+    "ingredientCapacity": 10.0,
+    "fryingPanIngredientGain": 1.0,
+    "counterIngredientGain": 1.0,
+    "ingredientHealAmount": 300,
+    "mealHealthAmountPerIngredient": 300,
+    "mealStaminaAmountPerIngredient": 800,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
     "mealProjectileRadiusPerIngredient": 2,
     "ingredientReadyStateKey": "cooking:ingredient-ready",
     "mealReadyStateKey": "cooking:meal-ready",
-    "stoveStateKey": "dira-stove",
     "ingredientColor": "#ffd08a",
-    "mealColor": "#ffe2ad"
+    "mealColor": "#ffe2ad",
+    "mealCapacity": 5.0,
+    "cookBatchCapacity": 5.0,
+    "cookDuration": 500,
+    "mealPushAttackId": "attack.dira.meal-push",
+    "ingredientConsumeCount": 1
   },
   "worldEffectModules": [
     {
@@ -128,153 +131,60 @@
         {
           "value": 5,
           "color": "#ffd08a"
+        },
+        {
+          "value": 6,
+          "color": "#ffd08a"
+        },
+        {
+          "value": 7,
+          "color": "#ffd08a"
+        },
+        {
+          "value": 8,
+          "color": "#ffd08a"
+        },
+        {
+          "value": 9,
+          "color": "#ffd08a"
+        },
+        {
+          "value": 10,
+          "color": "#ffd08a"
         }
       ],
       "background": "rgba(10,18,22,.92)",
       "stroke": "rgba(255,255,255,.16)"
     }
   ],
+  "tooltipKeywords": ["식재료", "보유 음식", "음식 완성도", "음식의 완성도", "음식 투척", "조리"],
   "tooltipSkills": [
     {
       "key": "LMB",
       "name": "이거나 먹어!",
       "attack": "fryingPan",
-      "text": "프라이팬을 던져 적에게 피해. 적중 시 식재료 {v:cooking.fryingPanIngredientGain}개 획득. 식재료를 보유 중이면 프라이팬에 식재료를 얹어 날리며, 식재료는 아군의 최대 체력 {v:cooking.ingredientHealRatio|percent}% 회복. ({damage})"
-    },
-    {
-      "key": "LMB FOOD",
-      "name": "최상급 요리",
-      "attack": "meal",
-      "text": "음식에 들어간 식재료마다 최대 체력 {v:cooking.mealHealthRatioPerIngredient|percent}%와 최대 스테미나 {v:cooking.mealStaminaRatioPerIngredient|percent}% 회복. 아군을 향해 사용 시 해당 아군을 향해 음식 투척"
+      "text": "프라이팬 투척. 식재료 보유 시 벽을 관통하는 식재료 추가 발사", "effects": [{"label": "프라이팬", "values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "식재료 {v:cooking.fryingPanIngredientGain}개 획득 (최대 {v:cooking.ingredientCapacity}개)"}]}, {"label": "식재료 적중", "values": [{"type": "unique", "text": "{v:cooking.ingredientConsumeCount}개 소모"}]}, {"label": "식재료 아군", "values": [{"type": "heal", "text": "회복 {v:cooking.ingredientHealAmount}"}]}]
     },
     {
       "key": "RMB",
-      "name": "휴대용 스토브",
-      "attack": "stove",
-      "text": "지정한 위치에 휴대용 스토브 설치. 식재료 최대 {v:cooking.stoveCapacity}개 투입 가능"
+      "name": "요리 시간",
+      "attack": "cook",
+      "text": "식재료를 조리해 보유 음식의 완성도 증가. 최대치에서는 추가 조리 불가", "effects": [{"values": [{"type": "stun", "text": "자체 기절 {v:cooking.cookDuration|seconds}초"}, {"type": "unique", "text": "최대 {v:cooking.cookBatchCapacity}개 조리, 음식 최대 {v:cooking.mealCapacity}단계"}]}]
     },
     {
-      "key": "RMB SUMMONER",
-      "name": "요리 완료",
-      "attack": "stove",
-      "showCost": false,
-      "text": "설치된 스토브를 회수해 투입된 식재료 수만큼의 음식을 조리해 획득"
+      "key": "RMB FOOD",
+      "name": "최상급 요리",
+      "attack": "meal",
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "주방 출입 금지",
       "attack": "counter",
-      "text": "프라이팬을 휘둘러 주변 적에게 피해를 주고 식재료 {v:cooking.counterIngredientGain}개 획득 ({damage})"
+      "text": "주변 프라이팬 휘두르기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "unique", "text": "식재료 {v:cooking.counterIngredientGain}개 획득"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]
     }
   ],
-  "summonSpecs": [
-    {
-      "stateKey": "dira-stove",
-      "stats": [
-        {
-          "key": "HEALTH",
-          "text": "{maxHealth}"
-        },
-        {
-          "key": "DEATH",
-          "text": "사망 시 {respawnSeconds}초간 재사용 불가"
-        }
-      ]
-    }
-  ],
-  "summons": {
-    "dira-stove": {
-      "id": "summon.dira.stove",
-      "name": "휴대용 스토브",
-      "maxHealth": 1000,
-      "radius": 22,
-      "speed": 0,
-      "healthRegen": false,
-      "respawnDelay": 7000,
-      "respawnHealth": 1000,
-      "storedHealthBar": true,
-      "tags": [
-        "소환수",
-        "고정형"
-      ],
-      "worldGaugeModules": [
-        {
-          "type": "gauge.segmented",
-          "targetKinds": [
-            "summon"
-          ],
-          "height": 4,
-          "gap": 2,
-          "valueMode": "count",
-          "valueRef": {
-            "type": "cooking-stove-input-count",
-            "target": "owner"
-          },
-          "segments": [
-            {
-              "value": 1,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 2,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 3,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 4,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 5,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 6,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 7,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 8,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 9,
-              "color": "#ffd08a"
-            },
-            {
-              "value": 10,
-              "color": "#ffd08a"
-            }
-          ],
-          "background": "rgba(10,18,22,.92)",
-          "stroke": "rgba(255,255,255,.16)"
-        }
-      ],
-      "presentation": {
-        "profile": "classicMinion",
-        "color": "#a86c43"
-      }
-    }
-  },
   "attacks": {
-    "lmbIdle": {
-      "id": "attack.dira.lmb-idle",
-      "damageRatio": 0,
-      "cost": 0,
-      "cd": 0,
-      "range": 0,
-      "effectsOnly": true,
-      "modules": [],
-      "tags": [
-        "평타"
-      ]
-    },
     "fryingPan": {
       "id": "attack.dira.frying-pan",
       "damageRatio": 1,
@@ -287,8 +197,8 @@
         {
           "type": "delivery.projectile",
           "speed": 27,
-          "radius": 16,
-          "hitRadius": 16
+          "radius": 40.0,
+          "hitRadius": 40.0
         },
         {
           "type": "projectile.pierce",
@@ -299,7 +209,7 @@
           "type": "projectile.presentation",
           "kind": "range-projectile",
           "style": {
-            "radius": 18,
+            "radius": 45.0,
             "fillAlpha": 0.24,
             "strokeColor": "#d57835",
             "strokeAlpha": 0.95,
@@ -350,8 +260,8 @@
         {
           "type": "delivery.projectile",
           "speed": 27,
-          "radius": 12,
-          "hitRadius": 12,
+          "radius": 30.0,
+          "hitRadius": 30.0,
           "collisionTargets": true,
           "targetRelations": [
             "ally"
@@ -365,15 +275,15 @@
         {
           "type": "projectile.pierce",
           "targets": false,
-          "walls": false
+          "walls": true
         },
         {
           "type": "resource.restore",
           "when": "on-hit",
           "resource": "health",
           "recipient": "target",
-          "maxResourceRatio": {
-            "$ref": "cooking.ingredientHealRatio"
+          "amount": {
+            "$ref": "cooking.ingredientHealAmount"
           },
           "applyHealingModifier": false,
           "targetRelations": [
@@ -384,21 +294,15 @@
           ]
         },
         {
-          "type": "cooking.stove-input",
-          "when": "on-hit",
-          "targetRelations": [
-            "ally"
-          ]
-        },
-        {"type": "resource.restore", "when": "on-hit", "resource": "stamina", "recipient": "source", "amount": 100,
-          "targetRelations": ["ally"], "oncePerExecution": true, "conditions": [{"type": "cooking.own-stove"}]},
-        {
           "type": "cooking.consume-ingredient",
           "when": "on-hit",
           "targetRelations": [
             "ally"
           ],
-          "oncePerExecution": true
+          "oncePerExecution": true,
+          "amount": {
+            "$ref": "cooking.ingredientConsumeCount"
+          }
         }
       ],
       "tags": [
@@ -516,18 +420,6 @@
         "지원"
       ]
     },
-    "stove": {
-      "id": "attack.dira.stove",
-      "damageRatio": 0,
-      "cost": 300,
-      "cd": 500,
-      "range": 450,
-      "effectsOnly": true,
-      "modules": [],
-      "tags": [
-        "스킬"
-      ]
-    },
     "counter": {
       "id": "attack.dira.counter",
       "damageRatio": 1.5,
@@ -568,6 +460,65 @@
       "tags": [
         "반격"
       ]
+    },
+    "cook": {
+      "id": "attack.dira.cook",
+      "damageRatio": 0,
+      "cost": 0,
+      "cd": 500,
+      "range": 0,
+      "effectsOnly": true,
+      "modules": [
+        {
+          "type": "cooking.start",
+          "when": "after-attack"
+        },
+        {
+          "type": "mode.toggle",
+          "when": "after-attack",
+          "stateKey": "dira-kitchen-motion",
+          "values": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "tags": [
+        "스킬"
+      ]
+    },
+    "mealPush": {
+      "id": "attack.dira.meal-push",
+      "damageRatio": 0,
+      "cost": 0,
+      "cd": 0,
+      "range": 190,
+      "effectsOnly": true,
+      "modules": [
+        {
+          "type": "delivery.area",
+          "shape": "circle",
+          "range": 190,
+          "wallPolicy": "block",
+          "targetRelations": [
+            "enemy"
+          ],
+          "renderType": "areaCircle",
+          "durationFrames": 16
+        },
+        {
+          "type": "movement.knockback",
+          "when": "on-hit",
+          "target": "hit-target",
+          "direction": "away-from-source",
+          "distance": 240,
+          "speed": 20,
+          "oncePerExecution": true
+        }
+      ],
+      "tags": [
+        "지원"
+      ]
     }
   },
   "abilities": {
@@ -595,26 +546,7 @@
         ],
         "modules": [
           {
-            "type": "cooking.select-meal-target"
-          },
-          {
-            "type": "action.attack",
-            "captureTargetPoint": true,
-            "alternates": [
-              {
-                "attackId": "attack.dira.meal",
-                "conditions": [
-                  {
-                    "type": "state.exists",
-                    "stateKey": "cooking:meal-ready"
-                  },
-                  {
-                    "type": "context.truthy",
-                    "key": "targetEntityId"
-                  }
-                ]
-              }
-            ]
+            "type": "action.attack"
           }
         ]
       }
@@ -622,7 +554,7 @@
     "rmb": {
       "id": "ability.dira.rmb",
       "input": "rmb",
-      "attackId": "attack.dira.stove",
+      "attackId": "attack.dira.cook",
       "inputPolicy": {
         "repeatWhileHeld": false
       },
@@ -646,11 +578,49 @@
         ],
         "modules": [
           {
-            "type": "cooking.stove-toggle",
-            "stateKey": "dira-stove",
-            "placementTarget": "aim-point",
-            "maxPlaceDistance": 450,
-            "recallCooldown": 0
+            "type": "cooking.select-meal-target"
+          },
+          {
+            "type": "cooking.require-cookable"
+          },
+          {
+            "type": "action.attack",
+            "captureTargetPoint": true,
+            "alternates": [
+              {
+                "attackId": "attack.dira.meal",
+                "conditions": [
+                  {
+                    "type": "context.truthy",
+                    "key": "targetEntityId"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "status.apply",
+            "status": "stun",
+            "duration": {
+              "$ref": "cooking.cookDuration"
+            },
+            "target": "source",
+            "requireExecuted": true,
+            "requireAttackId": "attack.dira.cook"
+          },
+          {
+            "type": "timing.delay",
+            "duration": {
+              "$ref": "cooking.cookDuration"
+            },
+            "requireExecuted": true,
+            "requireAttackId": "attack.dira.cook",
+            "interruptOnForcedMovement": false
+          },
+          {
+            "type": "cooking.finish",
+            "requireAttackId": "attack.dira.cook",
+            "requireExecuted": true
           }
         ]
       }

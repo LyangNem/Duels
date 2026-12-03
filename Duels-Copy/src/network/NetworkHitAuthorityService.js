@@ -12,6 +12,7 @@
 */
 const NetworkHitAuthorityService={
   sequence:0,
+  receivedHitPackets:new Set(),
   confirmations:new Map(),
   targetAuthoritative(target){
     return (
@@ -115,9 +116,6 @@ const NetworkHitAuthorityService={
       !OnlineDuelService.active||
       !(result?.applied||result?.durabilityBlocked===true||result?.confirmContact===true)||
       !result?.target||
-      CCService.isDotImpact(
-        result.impact
-      )||
       !EntitySimulationAuthorityService
         .isLocal(result.target)
     )return false;
@@ -203,6 +201,7 @@ const NetworkHitAuthorityService={
         result.defeated===true,
       defeatPrevented:
         result.defeatPrevented===true,
+      targetReplaced:result.targetReplaced===true,
       prevented:
         result.prevented===true,
       durabilityBlocked:
@@ -252,6 +251,13 @@ const NetworkHitAuthorityService={
         Number(OnlineDuelService.roundToken)
     )return false;
 
+    const hitSequence=Math.max(0,Math.floor(Number(payload.hitSequence)||0));
+    if(hitSequence>0){
+      const packetKey=[payload.roundToken,pid,payload.attackerPid,payload.targetPid,payload.attackId,payload.executionSequence,hitSequence].join(':');
+      if(this.receivedHitPackets.has(packetKey))return true;
+      this.receivedHitPackets.add(packetKey);
+      if(this.receivedHitPackets.size>1024)this.receivedHitPackets.delete(this.receivedHitPackets.values().next().value);
+    }
     const key=this.confirmationKey({
       attackerPid:payload.attackerPid,
       targetPid:payload.targetPid,
@@ -359,10 +365,9 @@ const NetworkHitAuthorityService={
       targetEntity&&
       !targetIsLocallyAuthoritative
     ){
-      Presentation.damageNumber(
-        targetEntity,
-        displayAmount
-      );
+      const numberSource=OnlineParticipantEntityService.entity(payload.attackerPid);
+      const numberAttack=numberSource?AbilityService.attackById(numberSource.character,String(payload.attackId||'')):null;
+      Presentation.damageNumber(targetEntity,displayAmount,'',{source:numberSource,attack:numberAttack,executionSequence:payload.executionSequence});
     }
     if(
       displayAmount>0&&
@@ -372,9 +377,9 @@ const NetworkHitAuthorityService={
       SoundService.play('hit');
     }
 
-    const sourceEntity=
-      OnlineParticipantEntityService.entity(payload.attackerPid)||
-      EntityService.items.get(String(payload.sourceEntityId||''));
+    const exactSource=EntityService.items.get(String(payload.sourceEntityId||''));
+    const sourceEntity=exactSource&&OnlineParticipantEntityService.pid(exactSource)===payload.attackerPid
+      ?exactSource:OnlineParticipantEntityService.entity(payload.attackerPid);
 
     if(
       payload.durabilityBlocked===true&&
@@ -483,7 +488,10 @@ const NetworkHitAuthorityService={
             Number(payload.executionSequence)||0
           )
         );
-      const attack=AbilityService.attackById(sourceEntity.character,String(payload.attackId||''));
+      const attackId=String(payload.attackId||'');
+      const registered=sourceEntity._attackExecutionRegistry?.get(executionSequence)?.attack;
+      const attack=(registered?.id===attackId?registered:null)||AbilityService.attackById(sourceEntity.character,attackId)||
+        (attackId.startsWith('status.damage.')?StatusDamageService.attack(attackId.slice(14)):null);
       const target=targetEntity||OnlineParticipantEntityService.entity(payload.targetPid);
       if(attack&&target){
         const execution=
@@ -544,6 +552,7 @@ const NetworkHitAuthorityService={
           defeatPrevented:
             payload.defeatPrevented===true,
           defeated:payload.defeated===true,
+          targetReplaced:payload.targetReplaced===true,
           now:confirmedNow
         };
 
@@ -589,6 +598,7 @@ const NetworkHitAuthorityService={
             execution,
             impact,
             healthDamage:confirmedAmount,
+            targetReplaced:payload.targetReplaced===true,
             now:confirmedNow
           });
         }
@@ -602,6 +612,8 @@ const NetworkHitAuthorityService={
           // 크리티컬 공격 선택/판정은 이 후처리 경로가 아니므로 영향을 받지 않는다.
           if(payload.durabilityBlocked===true)break;
           const type=AttackModuleService.type(module);
+          if(Array.isArray(module.targetRelations)&&!module.targetRelations.includes(RelationService.relation(sourceEntity,target)))continue;
+
           if(type==='hit.sequence'&&module.sourceModules){
             if(module.authority==='source')HitTargetSequenceService.start(sourceEntity,target,attack,execution,Number(payload.directionAngle)||0,module,null);
             else HitTargetSequenceService.applySourceModules(sourceEntity,target,attack,execution,Number(payload.directionAngle)||0,module);
@@ -641,7 +653,7 @@ const NetworkHitAuthorityService={
             module.when==='on-hit'
           );
           const sourceStackMark=(
-            type==='stack.mark'&&
+            type==='stack.mark'&&module.scope!=='team'&&
             module.when==='on-hit'
           );
           const sourceCookingAcquire=(
@@ -1076,5 +1088,6 @@ const NetworkHitAuthorityService={
   reset(){
     this.sequence=0;
     this.confirmations.clear();
+    this.receivedHitPackets.clear();
   }
 };

@@ -66,36 +66,37 @@
       "preservePalette": true
     }
   ],
+  "tooltipKeywords": ["빙수 게이지"],
   "tooltipSkills": [
     {
       "key": "LMB",
       "name": "얼린 멜론",
       "attack": "lmb",
-      "text": "얼린 멜론 {burstCount}개 투척. 적중 시 빙수 게이지 증가 ({damage})"
+      "text": "얼린 멜론 {burstCount}개 투척. 적중 시 대상의 빙수 게이지 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
-      "key": "LMB CRIT",
+      "key": "LMB CRIT", "showCost": false,
       "name": "",
       "attack": "lmb",
-      "text": "빙수 게이지 최대치 도달 시 {freezeSeconds}초 빙결"
+      "text": "얼린 멜론 {burstCount}개 투척", "condition": "빙수 게이지 최대", "effects": [{"values": [{"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
-      "key": "LMB FREEZE",
+      "key": "LMB FREEZE", "showCost": false,
       "name": "",
       "attack": "lmb",
-      "text": "빙결 지대 위의 적에게 적중 시 빙수 게이지가 더 빠르게 증가"
+      "text": "빙수 게이지 충전량 증가", "condition": "빙결 지대 위의 적 적중"
     },
     {
       "key": "RMB",
       "name": "빙수 지대",
       "attack": "rmb",
-      "text": "커다란 빙수 투척. 적중 시 지대 중앙으로 이동. 지대 안에 적 감금. ({damage})"
+      "text": "커다란 빙수 투척. 적중 위치에 지대를 만들고 적을 안에 가둠. 자신은 지대 중앙으로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "급속 냉동",
       "attack": "counter",
-      "text": "한기를 내보내 즉시 빙결 및 게이지 충전. ({damage})"
+      "text": "한기를 내보내 적의 빙수 게이지 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {

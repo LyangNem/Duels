@@ -22,13 +22,14 @@ const GameplayEffectEventSyncService=Object.freeze({
         :payload
     });
   },
-  apply(packet){
+  apply(packet,pid){
     if(!packet)return false;
     const targetPid=String(packet.targetPid||'');
     if(targetPid&&targetPid!==String(OnlineDuelService.localPid||''))return false;
     const handler=this.handlers.get(String(packet.namespace||''));
     return typeof handler==='function'
-      ?handler(packet.payload||null,packet)
+      ?handler(packet.payload||null,packet,pid)
       :false;
   }
 });
+GameplayEffectEventSyncService.register('stack-mark-burst',(payload,packet,pid)=>StackMarkService.receiveSharedBurst(payload,packet,pid));

@@ -1,6 +1,6 @@
 
 
-/* Firebase Google 계정 온보딩 / 기존 계정 마이그레이션 */
+/* Firebase Google 계정 온보딩 */
 const FirebaseAccountCacheService=Object.freeze({
   key(uid){
     return (
@@ -32,8 +32,6 @@ const FirebaseAccountCacheService=Object.freeze({
       duelsAccountReady:true,
       firebaseUid:uid,
       accountId:uid,
-      legacyAccountId:
-        String(profile.legacyAccountId||''),
       displayName:
         String(profile.displayName||'플레이어')
           .trim()

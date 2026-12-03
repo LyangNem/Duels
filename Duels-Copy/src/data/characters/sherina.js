@@ -1,4 +1,8 @@
 {
+  "echoHalfWidth": 18,
+  "worldEffectModules": [
+    {"type":"effect.spawn","renderType":"weaponImage","style":"resonance-harp-bow","scale":1.42,"angle":-0.52,"x":0,"y":0,"alpha":0.66,"motionStateKey":"sherina-weapon-action","motionMs":380,"motion":{"rotation":0.4,"travelX":0.32}}
+  ],
   "id": "sherina",
   "name": "셰리나 비아",
   "englishName": "Sherina Via",
@@ -20,31 +24,32 @@
     "차징형"
   ],
   "desc": "소리의 잔향을 이용해 공간을 장악하는 캐릭터",
+  "tooltipKeywords": ["에코 지대", "잔향"],
   "tooltipSkills": [
     {
       "key": "LMB HOLD",
       "name": "소리의 활",
       "attack": "lmb",
-      "text": "최대 {chargeSeconds}초 차징. 차징률에 비례해 사거리 {chargeRangeMinPercent}%~{chargeRangeMaxPercent}% 증가 ({damage})"
+      "text": "전방에 소리 발사. 차징에 비례해 사거리 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
-      "key": "LMB REVERB",
+      "key": "LMB REVERB", "showCost": false,
       "name": "잔향",
       "attack": "echoTick",
       "fieldAttack": "lmb",
-      "text": "소리가 지나간 경로에 {fieldSeconds}초간 에코 생성. 밟을 시 {fieldIntervalSeconds}초마다 피해 ({damage})"
+      "text": "소리가 지나간 경로에 에코 지대 생성", "effects": [{"values": [{"type": "unique", "text": "에코 지대 {fieldSeconds}초"}, {"type": "damage", "text": "피해 {damage}/타"}]}]
     },
     {
       "key": "RMB",
       "name": "더블링",
       "attack": "rmb",
-      "text": "최근 에코 경로 {recentPathLimit}개의 잔향 범위를 확장"
+      "text": "최근 에코 지대 {recentPathLimit}개의 범위 확장"
     },
     {
       "key": "L-Shift",
       "name": "멀티샷",
       "attack": "counter",
-      "text": "화살 {pellets}발을 동시에 발사하며 각 경로에 에코 생성 ({damage})"
+      "text": "세 방향으로 소리 발사. 각 경로에 에코 지대 생성", "effects": [{"values": [{"type": "unique", "text": "에코 지대 {v:attacks.counter.modules.1.duration|seconds}초"}, {"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -69,65 +74,86 @@
       },
       "modules": [
         {
-          "type": "delivery.projectile",
-          "speed": 28,
-          "radius": 10
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.impact",
-          "resolveOnGuard": true,
-          "field": {
-            "type": "field.area",
-            "stateKey": "sherina-lmb-echo",
-            "anchorMode": "projectile-path",
-            "liveProjectilePath": true,
-            "shape": "rect",
-            "halfWidth": 18,
-            "wallPolicy": "ignore",
-            "duration": 2500,
-            "pathTimeline": {
-              "revealRatio": 0.1,
-              "fadeStart": 0.75
-            },
-            "retainRecentPath": true,
-            "recentPathLimit": 3,
-            "damageStackGroup": "sherina-echo-damage",
-            "attackId": "attack.sherina.echo-tick",
-            "damageOnTrigger": true,
-            "targetRelations": [
-              "enemy"
-            ],
-            "interval": 500,
-            "intervalMode": "per-target",
-            "triggerOnEnter": false,
-            "removeOnTrigger": false,
-            "reasons": [
-              "wall",
-              "boundary",
-              "range",
-              "guard"
-            ],
-            "presentation": {
-              "type": "progressRect",
-              "color": "120,0,200",
-              "strokeColor": "180,80,255",
-              "fillAlpha": 0.2,
-              "strokeAlpha": 0.9,
-              "lineWidth": 1.5,
-              "fullLength": true,
-              "fadeOut": true
+          "type": "effect.spawn",
+          "when": "after-attack",
+          "renderType": "progressRect",
+          "hidePresentation": true,
+          "position": "source",
+          "range": 798,
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "angleOffset": 0,
+          "syncRangeFromAttack": true,
+          "growthSpeed": 1,
+          "travelSpeed": 1680,
+          "animation": true,
+          "clipToAttackArea": true,
+          "color": "#6a36c9",
+          "strokeColor": "#6a36c9",
+          "fillAlpha": 0.18,
+          "strokeAlpha": 0.9,
+          "lineWidth": 2.5,
+          "endCap": true,
+          "duration": 475,
+          "damage": {
+            "attackId": "attack.sherina.lmb",
+            "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
+            "guardPathField": "sherina-lmb-echo",
+            "module": {
+              "type": "delivery.area",
+              "shape": "rect",
+              "range": 798,
+              "halfWidth": {"$ref":"echoHalfWidth"},
+              "wallPolicy": "ignore"
             }
           }
-        }
+        },
+        {
+          "type": "field.area",
+          "stateKey": "sherina-lmb-echo",
+          "anchorMode": "attack-path",
+          "revealSpeed": 1680,
+          "shape": "rect",
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "wallPolicy": "ignore",
+          "duration": 2500,
+          "pathTimeline": {
+            "revealRatio": 0.1,
+            "fadeStart": 0.75
+          },
+          "retainRecentPath": true,
+          "recentPathLimit": 3,
+          "damageStackGroup": "sherina-echo-damage",
+          "attackId": "attack.sherina.echo-tick",
+          "damageOnTrigger": true,
+          "targetRelations": [
+            "enemy"
+          ],
+          "interval": 500,
+          "intervalMode": "per-target",
+          "triggerOnEnter": false,
+          "removeOnTrigger": false,
+          "presentation": {
+            "type": "progressRect",
+            "color": "120,0,200",
+            "strokeColor": "180,80,255",
+            "fillAlpha": 0.2,
+            "strokeAlpha": 0.9,
+            "lineWidth": 1.5,
+            "fullLength": true,
+            "hideDuringReveal": false,
+            "fadeOut": true
+          },
+          "when": "after-attack",
+          "revealSpeed": 1680,
+          "angleOffset": 0
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "sherina-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "평타"
-      ]
+      ],
+      "halfWidth": {"$ref":"echoHalfWidth"}
     },
     "echoTick": {
       "id": "attack.sherina.echo-tick",
@@ -160,7 +186,9 @@
           "strokeAlpha": 0.82,
           "lineWidth": 2.5,
           "durationFrames": 20
-        }
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "sherina-weapon-action","values": ["a","b"]},
+        {"type": "effect.spawn","when": "after-attack","renderType": "weaponImageEcho","position": "source","target": "source","duration": 650,"expansion": 0.55,"imageAlpha": 0.84}
       ],
       "tags": [
         "스킬"
@@ -179,74 +207,233 @@
     },
     "counter": {
       "id": "attack.sherina.counter",
-      "damageRatio": 1.5,
+      "damageRatio": 1.25,
       "cost": 0,
       "cd": 300,
       "range": 798,
-      "previewProjectilePaths": true,
       "modules": [
         {
-          "type": "delivery.projectile",
-          "speed": 28,
-          "radius": 10
-        },
-        {
-          "type": "pattern.scatter",
-          "count": 3,
-          "spread": 0.9424777960769379
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.impact",
-          "resolveOnGuard": true,
-          "field": {
-            "type": "field.area",
-            "stateKey": "sherina-counter-echo",
-            "anchorMode": "projectile-path",
-            "liveProjectilePath": true,
-            "shape": "rect",
-            "halfWidth": 18,
-            "wallPolicy": "ignore",
-            "duration": 2500,
-            "pathTimeline": {
-              "revealRatio": 0.1,
-              "fadeStart": 0.75
-            },
-            "damageStackGroup": "sherina-echo-damage",
-            "attackId": "attack.sherina.counter-echo-tick",
-            "damageOnTrigger": true,
-            "targetRelations": [
-              "enemy"
-            ],
-            "interval": 500,
-            "intervalMode": "per-target",
-            "triggerOnEnter": false,
-            "removeOnTrigger": false,
-            "reasons": [
-              "wall",
-              "boundary",
-              "range",
-              "guard"
-            ],
-            "presentation": {
-              "type": "progressRect",
-              "color": "120,0,200",
-              "strokeColor": "180,80,255",
-              "fillAlpha": 0.2,
-              "strokeAlpha": 0.9,
-              "lineWidth": 1.5,
-              "fullLength": true
+          "type": "effect.spawn",
+          "when": "after-attack",
+          "renderType": "progressRect",
+          "hidePresentation": true,
+          "position": "source",
+          "range": 798,
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "angleOffset": -0.47123889803846897,
+          "syncRangeFromAttack": true,
+          "growthSpeed": 1,
+          "travelSpeed": 1680,
+          "animation": true,
+          "clipToAttackArea": true,
+          "color": "#6a36c9",
+          "strokeColor": "#6a36c9",
+          "fillAlpha": 0.18,
+          "strokeAlpha": 0.9,
+          "lineWidth": 2.5,
+          "endCap": true,
+          "duration": 475,
+          "damage": {
+            "attackId": "attack.sherina.counter",
+            "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
+            "module": {
+              "type": "delivery.area",
+              "shape": "rect",
+              "range": 798,
+              "halfWidth": {"$ref":"echoHalfWidth"},
+              "wallPolicy": "ignore"
             }
           }
-        }
+        },
+        {
+          "type": "field.area",
+          "stateKey": "sherina-counter-echo",
+          "anchorMode": "attack-path",
+          "revealSpeed": 1680,
+          "shape": "rect",
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "wallPolicy": "ignore",
+          "duration": 2500,
+          "pathTimeline": {
+            "revealRatio": 0.1,
+            "fadeStart": 0.75
+          },
+          "damageStackGroup": "sherina-echo-damage",
+          "attackId": "attack.sherina.counter-echo-tick",
+          "damageOnTrigger": true,
+          "targetRelations": [
+            "enemy"
+          ],
+          "interval": 500,
+          "intervalMode": "per-target",
+          "triggerOnEnter": false,
+          "removeOnTrigger": false,
+          "presentation": {
+            "type": "progressRect",
+            "color": "120,0,200",
+            "strokeColor": "180,80,255",
+            "fillAlpha": 0.2,
+            "strokeAlpha": 0.9,
+            "lineWidth": 1.5,
+            "fullLength": true,
+            "hideDuringReveal": false
+          },
+          "when": "after-attack",
+          "revealSpeed": 1680,
+          "angleOffset": -0.47123889803846897
+        },
+        {
+          "type": "effect.spawn",
+          "when": "after-attack",
+          "renderType": "progressRect",
+          "hidePresentation": true,
+          "position": "source",
+          "range": 798,
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "angleOffset": 0,
+          "syncRangeFromAttack": true,
+          "growthSpeed": 1,
+          "travelSpeed": 1680,
+          "animation": true,
+          "clipToAttackArea": true,
+          "color": "#6a36c9",
+          "strokeColor": "#6a36c9",
+          "fillAlpha": 0.18,
+          "strokeAlpha": 0.9,
+          "lineWidth": 2.5,
+          "endCap": true,
+          "duration": 475,
+          "damage": {
+            "attackId": "attack.sherina.counter",
+            "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
+            "module": {
+              "type": "delivery.area",
+              "shape": "rect",
+              "range": 798,
+              "halfWidth": {"$ref":"echoHalfWidth"},
+              "wallPolicy": "ignore"
+            }
+          }
+        },
+        {
+          "type": "field.area",
+          "stateKey": "sherina-counter-echo",
+          "anchorMode": "attack-path",
+          "revealSpeed": 1680,
+          "shape": "rect",
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "wallPolicy": "ignore",
+          "duration": 2500,
+          "pathTimeline": {
+            "revealRatio": 0.1,
+            "fadeStart": 0.75
+          },
+          "damageStackGroup": "sherina-echo-damage",
+          "attackId": "attack.sherina.counter-echo-tick",
+          "damageOnTrigger": true,
+          "targetRelations": [
+            "enemy"
+          ],
+          "interval": 500,
+          "intervalMode": "per-target",
+          "triggerOnEnter": false,
+          "removeOnTrigger": false,
+          "presentation": {
+            "type": "progressRect",
+            "color": "120,0,200",
+            "strokeColor": "180,80,255",
+            "fillAlpha": 0.2,
+            "strokeAlpha": 0.9,
+            "lineWidth": 1.5,
+            "fullLength": true,
+            "hideDuringReveal": false
+          },
+          "when": "after-attack",
+          "revealSpeed": 1680,
+          "angleOffset": 0
+        },
+        {
+          "type": "effect.spawn",
+          "when": "after-attack",
+          "renderType": "progressRect",
+          "hidePresentation": true,
+          "position": "source",
+          "range": 798,
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "angleOffset": 0.47123889803846897,
+          "syncRangeFromAttack": true,
+          "growthSpeed": 1,
+          "travelSpeed": 1680,
+          "animation": true,
+          "clipToAttackArea": true,
+          "color": "#6a36c9",
+          "strokeColor": "#6a36c9",
+          "fillAlpha": 0.18,
+          "strokeAlpha": 0.9,
+          "lineWidth": 2.5,
+          "endCap": true,
+          "duration": 475,
+          "damage": {
+            "attackId": "attack.sherina.counter",
+            "hitMode": "progressive-rect",
+            "guardAdvancingFront": true,
+            "guardPathField": "sherina-counter-echo",
+            "module": {
+              "type": "delivery.area",
+              "shape": "rect",
+              "range": 798,
+              "halfWidth": {"$ref":"echoHalfWidth"},
+              "wallPolicy": "ignore"
+            }
+          }
+        },
+        {
+          "type": "field.area",
+          "stateKey": "sherina-counter-echo",
+          "anchorMode": "attack-path",
+          "revealSpeed": 1680,
+          "shape": "rect",
+          "halfWidth": {"$ref":"echoHalfWidth"},
+          "wallPolicy": "ignore",
+          "duration": 2500,
+          "pathTimeline": {
+            "revealRatio": 0.1,
+            "fadeStart": 0.75
+          },
+          "damageStackGroup": "sherina-echo-damage",
+          "attackId": "attack.sherina.counter-echo-tick",
+          "damageOnTrigger": true,
+          "targetRelations": [
+            "enemy"
+          ],
+          "interval": 500,
+          "intervalMode": "per-target",
+          "triggerOnEnter": false,
+          "removeOnTrigger": false,
+          "presentation": {
+            "type": "progressRect",
+            "color": "120,0,200",
+            "strokeColor": "180,80,255",
+            "fillAlpha": 0.2,
+            "strokeAlpha": 0.9,
+            "lineWidth": 1.5,
+            "fullLength": true,
+            "hideDuringReveal": false
+          },
+          "when": "after-attack",
+          "revealSpeed": 1680,
+          "angleOffset": 0.47123889803846897
+        },
+        {"type": "mode.toggle","when": "after-attack","stateKey": "sherina-weapon-action","values": ["a","b"]}
       ],
       "tags": [
         "반격"
-      ]
+      ],
+      "halfWidth": {"$ref":"echoHalfWidth"}
     },
     "counterEchoTick": {
       "id": "attack.sherina.counter-echo-tick",
@@ -261,7 +448,7 @@
           "targetRelations": [
             "enemy"
           ],
-          "direction": "away-from-impact",
+          "direction": "away-from-impact-axis",
           "distance": 84,
           "speed": 10,
           "oncePerExecution": false
@@ -277,9 +464,6 @@
       "id": "ability.sherina.lmb",
       "input": "lmb",
       "attackId": "attack.sherina.lmb",
-      "inputPolicy": {
-        "repeatWhileHeld": false
-      },
       "trigger": {
         "type": "trigger",
         "event": "input.press",

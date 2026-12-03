@@ -72,6 +72,11 @@ const ChannelAttackService=Object.freeze({
         entity,
         String(snapshot?.stateKey||'')
       );
+      const key=String(snapshot?.stateKey||'');
+      for(const field of entity.actionState.values()){
+        if(field.kind!==InstalledAreaFieldService.KIND||field.module?.followChannelKey!==key)continue;
+        InstalledAreaFieldService.updateChannelPoint(field,snapshot);
+      }
       if(!state)continue;
 
       const angle=Number(snapshot.angle);
@@ -242,6 +247,22 @@ const ChannelAttackService=Object.freeze({
     }
 
     entity.actionState.set(stateKey,state);
+
+    if(module.buffDuringChannel===true&&state.stopField&&EntitySimulationAuthorityService.isLocal(entity)){
+      const {presentation,...fieldSpec}=state.stopField;
+      const field=InstalledAreaFieldService.activatePoint(entity,{
+        ...fieldSpec,
+        targetRelations:module.channelBuffTargetRelations??fieldSpec.targetRelations,
+        stateKey:`${state.stopField.stateKey}:channel`,
+        followChannelKey:stateKey,
+        duration:Number.isFinite(state.expiresAt)?state.expiresAt-now+250:'infinite',
+        angle:state.angle
+      },{x:state.originX,y:state.originY},{now});
+      if(field){
+        state.activeField=field;
+        InstalledAreaFieldService.updateState(entity,field,now);
+      }
+    }
 
     if(state.presentation){
       const duration=Number.isFinite(state.expiresAt)
@@ -538,12 +559,17 @@ const ChannelAttackService=Object.freeze({
           ?{...state.stopField.presentation,angle:state.angle}
           :state.stopField.presentation
       };
-      InstalledAreaFieldService.activatePoint(
+      const field=InstalledAreaFieldService.activatePoint(
         entity,
         fieldModule,
         {x:state.originX,y:state.originY},
         {now}
       );
+      if(field&&state.activeField)InstalledAreaFieldService.updateState(entity,field,now);
+    }
+
+    if(state.activeField&&entity.actionState.get(state.activeField.storageKey)===state.activeField){
+      InstalledAreaFieldService.clearState(entity,state.activeField);
     }
 
     entity.actionState.delete(
@@ -787,3 +813,15 @@ const ChannelAttackService=Object.freeze({
     return updated;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(41,(entity,now)=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===ChannelAttackService.KIND){
+        changed=ChannelAttackService.stop(entity,state.stateKey,now,{applyCooldown:false,createStopField:false})||changed;
+      }
+    }
+    return changed;
+  });
+}

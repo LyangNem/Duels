@@ -8,10 +8,10 @@ a.run(`TriggeredAttackService.execute(source,source.character.attacks.counter,0)
 const hit=b.run(`source.x=664;source.y=500;var spec=source.character.attacks.counter,ex=AttackExecutionService.bySequence(source,1,spec,0);var result=AttackHitTriggerService.damage({source,target:primary,attack:spec,execution:ex,impact:{type:'effect-animation',point:{x:664,y:500},shape:'body-contact',contactOnly:true,confirmContact:true}});if(result.hit)AttackModuleService.onHit(source,primary,spec,{execution:ex},0);({hit:result.hit,applied:result.applied,hp:primary.health,seq:SimulationScheduleService.items.length})`);assert.equal(hit.hit,true);assert.equal(hit.hp,5000);assert.equal(hit.seq,0);
 flush();assert.equal(a.run('source.x'),638);assert.equal(a.run('SimulationScheduleService.items.length'),4);
 for(let t=1010;t<1900;t+=10){for(const h of all){h.setClock(t);h.run('SimulationScheduleService.update(performance.now())');}flush()}
-assert.equal(all[1].run('primary.health'),4500);assert.equal(all[2].run('third.health'),4500);assert.equal(all[0].run('primary.health'),5000);assert.equal(all[0].run('third.health'),5000);for(const h of all)assert.equal(h.run('SimulationScheduleService.items.length'),0);console.log('PASS 독립 runtime 3개: 피격 확정→공격자 정지/연속 공격→주변 적 권위 피해, 예측 미러 피해 없음');
+assert.equal(all[1].run('primary.health'),4625);assert.equal(all[2].run('third.health'),4625);assert.equal(all[0].run('primary.health'),5000);assert.equal(all[0].run('third.health'),5000);for(const h of all)assert.equal(h.run('SimulationScheduleService.items.length'),0);console.log('PASS 독립 runtime 3개: 피격 확정→공격자 정지/연속 공격→주변 적 권위 피해, 예측 미러 피해 없음');
 
 // A hit confirmation must use the victim's new health even while owner mirrors are stale.
 for(const h of all)h.run(`source.health=800;primary.health=4100;primary.maxHealth=5000;third.x=2000;third.y=2000;BuffService.remove(source,'staminaCostScale','character-passive:huri:predator');`);
 a.run(`TriggeredAttackService.execute(source,source.character.attacks.lmb,0)`);flush();
-assert.equal(a.run('source.health'),900);assert.equal(b.run('primary.health'),3950);assert.equal(a.run('primary.health'),4100);
-console.log('PASS 피해 확정 체력 스냅샷: 원격 체력 미러가 이전 값이어도 첫 피식자 타격 최대체력10% 회복');
+assert.equal(a.run('source.health'),850);assert.equal(b.run('primary.health'),3950);assert.equal(a.run('primary.health'),4100);
+console.log('PASS 피해 확정 체력 스냅샷: 원격 체력 미러가 이전 값이어도 첫 피식자 타격 최대체력5% 회복');

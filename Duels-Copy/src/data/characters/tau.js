@@ -16,31 +16,32 @@
     "difficulty": 2
   },
   "desc": "스파크를 충전해 강력한 한방 싸움을 전개하는 캐릭터",
+  "tooltipKeywords": ["스파크"],
   "tooltipSkills": [
     {
       "key": "LMB",
       "name": "사슬낫 휘두르기",
       "attack": "lmb",
-      "text": "사슬낫을 휘둘러 피해. 적중한 적마다 스파크 {progressAmount} 충전 ({damage})"
+      "text": "사슬낫 휘두르기. 적중 시 스파크 {progressAmount} 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "LMB CRIT",
       "name": "",
       "attack": "lmbCharged",
-      "showCost": false,
-      "text": "스파크 최대 충전 시 강화 피해 ({damage})"
+      "showCost": true,
+      "text": "사슬낫 휘두르기", "condition": "스파크 완충", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
     },
     {
       "key": "RMB",
       "name": "쇠사슬 추격",
       "attack": "rmb",
-      "text": "낫을 던져 적중 시 해당 위치로 이동 후 피해. ({damage})"
+      "text": "낫 투척. 적중 위치로 이동 후 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     },
     {
       "key": "L-Shift",
       "name": "스파크 웨이브",
       "attack": "counter",
-      "text": "낫을 한 바퀴 돌려 주변 광역 피해 ({damage})"
+      "text": "낫을 회전시켜 주변 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]
     }
   ],
   "attacks": {

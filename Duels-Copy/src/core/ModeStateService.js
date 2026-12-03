@@ -84,7 +84,7 @@ const ModeStateService=Object.freeze({
       0,
       values.indexOf(current)
     );
-    const step=Number(module.step)<0?-1:1;
+    const step=module.alternateStep===true?(index%2===0?1:-1):(Number(module.step)<0?-1:1);
     const next=values[(index+step+values.length)%values.length];
     const state=this.state(entity,stateKey,true,current);
     state.previousTurns=Number(state.turns)||0;
@@ -137,3 +137,9 @@ const ModeStateService=Object.freeze({
     return true;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.keepInSlot(ModeStateService.KIND);
+  CharacterExitActionService.register(100,(entity,now,reason)=>
+    reason!=='tag'&&CharacterExitActionService.removeKinds(entity,ModeStateService.KIND));
+}

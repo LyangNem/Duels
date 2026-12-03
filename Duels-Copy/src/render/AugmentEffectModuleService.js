@@ -98,11 +98,12 @@ const AugmentEffectModuleService=Object.freeze({
   conditionMatches(entity,augment,effect,condition,context){
     if(!condition)return true;
     const now=Number(context.now)||performance.now();
+    if(condition.type==='damage.positive')return Number(context.healthDamage)>0;
     if(condition.type==='impact.direct'){
       return !CCService.isDotImpact(context.impact);
     }
     if(condition.type==='attack.tag'){
-      return !!context.attack&&TagService.hasAttack(context.attack,condition.tag);
+      return !!context.attack&&(TagService.hasAttack(context.attack,condition.tag)||context.execution?.originAttackTags?.has(condition.tag)===true||TagService.hasAttack(context.execution?.attack,condition.tag));
     }
     if(condition.type==='attack.tag-absent'){
       return !context.attack||!TagService.hasAttack(context.attack,condition.tag);
@@ -377,7 +378,7 @@ const AugmentEffectModuleService=Object.freeze({
       }
       if(module.type==='status.apply'){
         const target=context.target;
-        if(!target||!COMBAT_STATUS_DEFS[module.status])continue;
+        if(!target||context.targetReplaced||!COMBAT_STATUS_DEFS[module.status])continue;
         const data={...(module.data||{}),sourceEntityId:entity.id};
         if(module.valueFromPipeline)data.value=value;
         const duration=Math.max(0,Number(module.duration)||0)*(module.durationPerStack?count:1);
@@ -563,7 +564,8 @@ const AugmentEffectModuleService=Object.freeze({
             TriggeredAttackService.execute(
               entity,
               triggeredAttack,
-              Number(module.angle??context.angle)||0
+              Number(module.angle??context.angle)||0,
+              {allowDefeatedSource:module.allowDefeatedSource===true}
             )||triggered;
         }
         continue;
@@ -792,6 +794,7 @@ const AugmentEffectModuleService=Object.freeze({
     };
     for(const {augment,effect} of entries){
       this.run(entity,augment,effect,shared);
+      if(trigger==='before-defeat'&&shared.defeatPrevented===true)break;
     }
     return shared;
   }

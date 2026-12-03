@@ -107,7 +107,8 @@ const WaypointProjectileService=Object.freeze({
     if(now<(Number(waypoint.commandReadyAt?.[commandKey])||0))return false;
     const point=this.targetPoint(context);
     if(!point)return false;
-    const cost=Math.max(0,Number(module.commandCost)||0);
+    const cost=Math.max(0,Number(module.commandCost)||0)*
+      AugmentService.attackCostMultiplier(source,context.attack||{tags:module.costAttackTags||['스킬'],modules:[]},now);
     if(context.network!==true&&cost>0&&!StaminaService.spend(source,cost,now))return false;
 
     const entry={
@@ -301,3 +302,8 @@ const WaypointProjectileService=Object.freeze({
     return true;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(100,entity=>
+    CharacterExitActionService.removeKinds(entity,WaypointProjectileService.HOLD_KIND));
+}

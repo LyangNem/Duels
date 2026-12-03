@@ -2,6 +2,35 @@
 
 const RoomUI=Object.freeze({
   profileModes:new Map(),
+  roomHighlights:{room:null,entries:new Map()},
+  highlightChange(key,element,value){
+    if(!element?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const state=this.roomHighlights;
+    if(state.room!==RoomService.roomInstance){
+      state.room=RoomService.roomInstance;
+      state.entries.clear();
+    }
+    const now=performance.now(),duration=950;
+    const prior=state.entries.get(key);
+    const changed=prior&&prior.value!==value;
+    const startedAt=changed?now:prior?.startedAt??-Infinity;
+    if(!changed&&prior?.element===element)return;
+    if(changed)prior.animation?.cancel();
+    const elapsed=now-startedAt;
+    let target=element;
+    if(elapsed<duration&&key.startsWith('slot-')){
+      target=document.createElement('span');
+      target.className='room-member-highlight';
+      target.setAttribute('aria-hidden','true');
+      element.prepend(target);
+    }
+    const animation=elapsed<duration?target.animate([
+      {...(target===element?{filter:'brightness(1.65)'}:{backgroundColor:'#76ccff38'}),outline:'2px solid #76ccff',outlineOffset:'-2px'},
+      {...(target===element?{filter:'brightness(1)'}:{backgroundColor:'#76ccff00'}),outline:'2px solid transparent',outlineOffset:'-2px'}
+    ],{duration,delay:-elapsed,easing:'ease-out'}):null;
+    if(target!==element)animation.onfinish=()=>target.remove();
+    state.entries.set(key,{value,startedAt,element,animation});
+  },
   showScreen(id){
     OnlineChatService.syncDraftFromInput();
     document
@@ -37,7 +66,7 @@ const RoomUI=Object.freeze({
     card.style.setProperty('--profile-tier-glow',profileTier.glow);
     const top=document.createElement('div');top.className='room-member-top';
     const profileCharacter=ProfileCharacterService.get(member.profile?.mainCharacterId);
-    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar');
+    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints);
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);
@@ -111,15 +140,13 @@ const RoomUI=Object.freeze({
         )||
         RoomService.duelPhase!=='room'||
         !(RoomService.isHost||member.pid===RoomService.localPid);
-      const chooseTeam=event=>{
-        event?.preventDefault?.();
-        event?.stopPropagation?.();
-        if(b.disabled)return;
-        RoomService.setTeam(member.pid,t.id);
-      };
-      b.addEventListener('pointerdown',chooseTeam);
       b.addEventListener('click',event=>{
-        if(event.detail===0)chooseTeam(event);
+        if(event.button!==0||b.disabled)return;
+        RoomService.setTeam(member.pid,t.id);
+      });
+      b.addEventListener('contextmenu',event=>{
+        event.preventDefault();
+        event.stopPropagation();
       });
       teams.appendChild(b);
     }
@@ -161,32 +188,37 @@ const RoomUI=Object.freeze({
           (Number(b.joinOrder)||0)||
         a.pid.localeCompare(b.pid)
       );
-    const count=document.getElementById('room-member-count');if(count)count.textContent=`${members.length} / 4`;
+    const count=document.getElementById('room-member-count');if(count)count.textContent=`${members.length} / ${RoomService.maxPlayers}`;
     const memberIds=new Set(members.map(member=>member.pid));
     for(const pid of this.profileModes.keys()){
       if(!memberIds.has(pid))this.profileModes.delete(pid);
     }
     const grid=document.getElementById('room-member-grid');
-    if(grid){grid.replaceChildren();for(const m of members)grid.appendChild(this.profileCard(m));for(let i=members.length;i<4;i++){const e=document.createElement('div');e.className='room-member-card empty';e.textContent='빈 슬롯';grid.appendChild(e)}}
+    if(grid){
+      grid.replaceChildren();
+      for(let index=0;index<RoomService.maxPlayers;index++){
+        const member=members[index];
+        const card=member?this.profileCard(member):document.createElement('div');
+        if(!member){
+          card.className='room-member-card empty';
+          card.textContent='빈 슬롯';
+        }
+        grid.appendChild(card);
+        const details=member?[member.pid,member.joinOrder,member.team,member.host,member.ready,
+          member.spectator,member.spectating,RoomService.duelPhase,member.profile]:null;
+        RoomUI.highlightChange(`slot-${index}`,card,JSON.stringify(details));
+      }
+    }
     const local=RoomService.localMember(),ready=document.getElementById('room-ready-button');
     const participants=members.filter(member=>!member.host);
     if(ready){
       if(RoomService.isHost){
-        const canStart=
-          RoomService.duelPhase==='room'&&
-          !RoomService.characterBanProposal&&
-          TriggerModuleService.matches(
-            RoomService.matchEntryTrigger(),
-            'room.start-request',
-            {
-              room:RoomService,
-              source:RoomService
-            }
-          );
-
+        const reason=RoomService.startBlockReason();
         ready.textContent='게임 시작';
+        ready.classList.remove('ready-cancel');
         ready.classList.remove('ready');
-        ready.disabled=!canStart;
+        ready.disabled=RoomService.duelPhase!=='room';
+        ready.title=reason;
       }else if(
         local?.spectator&&
         RoomService.duelPhase!=='room'
@@ -244,40 +276,52 @@ const RoomUI=Object.freeze({
         ?`${bannedNames.length}명`
         :'없음';
     }
+    RoomUI.highlightChange('bans',banSummary?.closest?.('.room-setting-row'),
+      JSON.stringify([bannedNames,RoomService.characterBanProposal?.id]));
     CharacterBanUI.sync();
 
     const mode=RoomService.settings.gameMode||'normal';
     const modeButton=document.getElementById('room-game-mode');
     if(modeButton){
-      modeButton.textContent=mode==='augment'?'증강전':'일반전';
+      modeButton.textContent=({augment:'증강전',tag:'태그전'})[mode]||'일반전';
       modeButton.disabled=!RoomService.isHost;
     }
+    RoomUI.highlightChange('mode',modeButton?.closest?.('.room-setting-row'),mode);
+    const modeDescription=document.getElementById('room-game-mode-description');
+    if(modeDescription)modeDescription.hidden=mode!=='tag';
     const augmentRow=document.getElementById('room-aug-choices-row');
     if(augmentRow)augmentRow.hidden=mode!=='augment';
+    const respawnRow=document.getElementById('room-respawn-row');
+    if(respawnRow)respawnRow.hidden=mode==='tag';
     const controls=[
       ['room-format-total','winsRequired'],
       ['room-char-choices','characterCount'],
-      ['room-aug-choices','augmentCount']
+      ['room-aug-choices','augmentCount'],
+      ['room-respawn-count','respawnCount']
     ];
 
     for(const [id,key] of controls){
       const select=document.getElementById(id);
       if(!select)continue;
-      select.value=String(RoomService.settings[key]);
+      if(key==='winsRequired'){
+        for(const option of select.options)option.disabled=mode==='tag'&&Number(option.value)>5;
+      }
+      select.value=String(RoomService.settings[key]??0);
       select.disabled=!RoomService.isHost;
+      RoomUI.highlightChange(id,select.closest?.('.room-setting-row'),select.value);
     }
   },
   init(){
-    document.getElementById('room-game-mode')?.addEventListener('click',()=>RoomService.setSettings({gameMode:RoomService.settings.gameMode==='augment'?'normal':'augment'}));
+    document.getElementById('room-game-mode')?.addEventListener('click',()=>RoomService.setSettings({gameMode:({normal:'augment',augment:'tag',tag:'normal'})[RoomService.settings.gameMode]||'normal'}));
     CharacterBanUI.init();
-    for(const id of ['room-char-choices','room-aug-choices']){
+    for(const id of ['room-char-choices','room-aug-choices','room-respawn-count']){
       const select=document.getElementById(id);
       if(!select||select.options.length)continue;
 
-      for(let value=0;value<=RoomService.maxChoiceCount;value++){
+      for(let value=0;value<=(id==='room-respawn-count'?8:RoomService.maxChoiceCount);value++){
         const option=document.createElement('option');
         option.value=String(value);
-        option.textContent=String(value);
+        option.textContent=id==='room-respawn-count'?(value?`${value}회`:'부활 불가'):String(value);
         select.appendChild(option);
       }
     }
@@ -285,12 +329,14 @@ const RoomUI=Object.freeze({
     const syncSettings=()=>RoomService.setSettings({
       winsRequired:document.getElementById('room-format-total')?.value,
       characterCount:document.getElementById('room-char-choices')?.value,
-      augmentCount:document.getElementById('room-aug-choices')?.value
+      augmentCount:document.getElementById('room-aug-choices')?.value,
+      respawnCount:document.getElementById('room-respawn-count')?.value
     });
 
     document.getElementById('room-format-total')?.addEventListener('change',syncSettings);
     document.getElementById('room-char-choices')?.addEventListener('change',syncSettings);
     document.getElementById('room-aug-choices')?.addEventListener('change',syncSettings);
+    document.getElementById('room-respawn-count')?.addEventListener('change',syncSettings);
 
     document.getElementById('room-ready-button')?.addEventListener('click',()=>{
       const member=RoomService.localMember();

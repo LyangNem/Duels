@@ -177,7 +177,6 @@ const MatchSelectionLayoutService=Object.freeze({
   refresh(){
     const startChars=document.getElementById('start-aug-char-row');
     const startAugs=document.getElementById('start-aug-grid');
-    const betweenChars=document.getElementById('between-char-grid');
     const betweenAugs=document.getElementById('between-aug-grid');
 
     if(startChars&&!startChars.closest('.hidden')){
@@ -189,13 +188,6 @@ const MatchSelectionLayoutService=Object.freeze({
         180,
         5
       );
-    }
-    if(betweenChars&&!betweenChars.closest('.hidden')){
-      this.apply(
-          betweenChars,
-          betweenChars.children.length,
-          160
-        );
     }
     if(betweenAugs&&!betweenAugs.closest('.hidden')){
       for(

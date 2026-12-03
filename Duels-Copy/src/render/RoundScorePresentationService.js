@@ -123,6 +123,16 @@ const RoundScorePresentationService=Object.freeze({
       document.createElement('span');
     name.className='round-score-name';
     name.textContent=team.label;
+    if(pids.length>2){
+      name.classList.add('round-score-team-roster');
+      for(const pid of pids){
+        const player=document.createElement('span');
+        player.className='round-score-name';
+        player.textContent=PlayerDisplayNameService.resolve(pid,RoomService.members.get(pid)?.profile);
+        player.title=player.textContent;
+        name.appendChild(player);
+      }
+    }
 
     const pips=
       document.createElement('span');
@@ -225,47 +235,13 @@ const RoundScorePresentationService=Object.freeze({
 
     container.replaceChildren();
 
-    if(
-      mode===MatchModeService.TEAM
-    ){
-      const teamRow=
-        this.teamRow(
-          scores,
-          winsNeeded
-        );
-
-      if(teamRow){
-        container.appendChild(teamRow);
-      }
-    }else if(
-      mode===MatchModeService.FFA||
-      pids.length>2
-    ){
-      container.appendChild(
-        this.row(
-          pids[0]||null,
-          pids[1]||null,
-          scores,
-          winsNeeded
-        )
-      );
-      container.appendChild(
-        this.row(
-          pids[2]||null,
-          pids[3]||null,
-          scores,
-          winsNeeded
-        )
-      );
+    const teamRow=MatchModeService.isTeam(mode)?this.teamRow(scores,winsNeeded):null;
+    if(teamRow){
+      container.appendChild(teamRow);
     }else{
-      container.appendChild(
-        this.row(
-          pids[0]||null,
-          pids[1]||null,
-          scores,
-          winsNeeded
-        )
-      );
+      for(let index=0;index<pids.length;index+=2){
+        container.appendChild(this.row(pids[index],pids[index+1]||null,scores,winsNeeded));
+      }
     }
 
     const spectatorCount=

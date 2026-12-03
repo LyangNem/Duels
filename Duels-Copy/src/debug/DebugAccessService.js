@@ -299,11 +299,6 @@ const DebugAccessService=Object.freeze({
 
     return {
       targetUid:uid,
-      legacyAccountId:
-        String(
-          payload?.legacyAccountId||
-          ''
-        ),
       removedRankings:
         Math.max(
           0,

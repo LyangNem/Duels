@@ -47,6 +47,8 @@ const EntityRespawnService=Object.freeze({
       entity.statuses?.clear?.();
     }
 
+    const now=performance.now();
+    for(const resource of ['health','stamina'])AugmentEffectModuleService.runTrigger(entity,'resource.changed',{source:entity,target:entity,resource,now});
     MovementService.resolveEmbedded(entity);
 
 

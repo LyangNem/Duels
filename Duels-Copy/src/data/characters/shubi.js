@@ -13,7 +13,7 @@
     "speed": 4,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 1
+    "difficulty": 2
   },
   "desc": "샷건으로 근거리를 장악하는 캐릭터",
   "tooltipSkills": [
@@ -21,19 +21,19 @@
       "key": "LMB",
       "name": "샷건",
       "attack": "lmb",
-      "text": "샷건 {pellets}발 발사 (탄당 {damage})"
+      "text": "산탄 {pellets}발 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}]}]
     },
     {
       "key": "RMB",
       "name": "반동샷",
       "attack": "rmb",
-      "text": "샷건 {pellets}발 발사하며 반동으로 자체 넉백 (탄당 {damage})"
+      "text": "산탄 {pellets}발 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}, {"type": "neutral", "text": "자체 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "충전 사격",
       "attack": "counter",
-      "text": "사거리, 집탄률, 탄속이 증가한 샷건 {pellets}발 발사하며 반동으로 자체 넉백 (탄당 {damage})"
+      "text": "사거리, 집탄률, 탄속이 강화된 산탄 {pellets}발 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/발"}, {"type": "neutral", "text": "자체 넉백(중)"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]
     }
   ],
   "attacks": {
@@ -52,7 +52,7 @@
         {
           "type": "delivery.projectile",
           "speed": 24,
-          "radius": 8
+          "radius": 10.4
         },
         {
           "type": "mode.toggle",
@@ -83,7 +83,7 @@
         {
           "type": "delivery.projectile",
           "speed": 36,
-          "radius": 9
+          "radius": 11.7
         },
         {
           "type": "movement.move",
@@ -126,7 +126,7 @@
         {
           "type": "delivery.projectile",
           "speed": 64.8,
-          "radius": 9
+          "radius": 11.7
         },
         {
           "type": "movement.move",
