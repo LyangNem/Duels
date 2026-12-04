@@ -1,18 +1,8 @@
-/* Local Hangul fallback for DOM text and the existing canvas font declarations. */
-@font-face{
-  font-family:Pretendard;
-  src:local("Pretendard Regular"),url("../assets/fonts/Duels-Korean.woff") format("woff");
-  font-display:swap;
-  unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FFA0-FFDC;
-}
-
-
-
 /* ===== base ===== */
 :root{
   --font-ui:"SUIT Variable","SUIT","Pretendard Variable","Pretendard","Wanted Sans","Noto Sans KR","Apple SD Gothic Neo","Segoe UI",Arial,sans-serif;
   --font-display:var(--font-ui);
-  --font-mono:"SFMono-Regular","Cascadia Code","Roboto Mono","Noto Sans Mono CJK KR",Consolas,Pretendard,monospace;
+  --font-mono:"SFMono-Regular","Cascadia Code","Roboto Mono","Noto Sans Mono CJK KR",Consolas,monospace;
 }
 
 /* 폰트 */
