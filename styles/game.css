@@ -47,30 +47,38 @@ h1{
 .status{color:#556;font-size:12px;letter-spacing:2px;margin:8px;min-height:18px}
 .status.ok{color:#4a8} .status.err{color:#f44}
 
-/* 인게임 팁: 모든 화면에서 외곽 박스 없이 텍스트형으로 통일 */
+/* Reserve a dedicated footer whenever the visible screen shows a tip. */
+body{
+  --tip-footer-space:0px;
+}
+body:has(.screen:not(.hidden) > .duels-game-tip:not([hidden])){
+  --tip-footer-space:calc(40px + env(safe-area-inset-bottom,0px));
+}
+.screen:has(> .duels-game-tip:not([hidden])){
+  bottom:var(--tip-footer-space);
+}
 .duels-game-tip{
-  position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:80;
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  max-width:calc(100vw - 48px);padding:4px 8px;margin:0;white-space:nowrap;
-  appearance:none;-webkit-appearance:none;background:none!important;border:0!important;border-radius:0!important;
-  box-shadow:none!important;outline:0!important;color:#667;
-  font:500 12px var(--font-ui);letter-spacing:.7px;line-height:1.35;text-align:center;
-  cursor:pointer;transition:color .14s,text-shadow .14s;
+  position:fixed;inset:auto 0 0;z-index:80;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  width:100%;height:var(--tip-footer-space);padding:4px 12px calc(4px + env(safe-area-inset-bottom,0px));margin:0;
+  appearance:none;border:0;border-top:1px solid #223044;border-radius:0;
+  background:#0a0a0c;color:#8396a8;
+  font:500 12px/1.3 var(--font-ui);letter-spacing:.4px;text-align:center;
+  cursor:pointer;
 }
-.duels-game-tip:hover{background:none!important;border:0!important;box-shadow:none!important;color:#8bd;text-shadow:0 0 8px #4af8}
-.duels-game-tip:active{transform:translateX(-50%) translateY(1px);background:none!important;border:0!important;box-shadow:none!important}
-.duels-game-tip:focus,.duels-game-tip:focus-visible{outline:0!important;border:0!important;box-shadow:none!important}
+.duels-game-tip:hover,.duels-game-tip:focus-visible{color:#b6ddf6}
+.duels-game-tip:focus-visible{outline:1px solid #8bd;outline-offset:-2px}
 .duels-game-tip-label{
-  flex:0 0 auto;padding:0;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
-  color:#8bd;font-weight:600;font-size:11px;letter-spacing:1.4px;line-height:1.2;
+  flex:none;color:#8bd;font-weight:600;font-size:11px;letter-spacing:1.4px;
 }
-.duels-game-tip-text{min-width:0;max-width:none;overflow-wrap:normal;white-space:nowrap}
+.duels-game-tip-text{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  max-width:calc(100% - 32px);overflow:hidden;
+  overflow-wrap:anywhere;word-break:keep-all;
+}
 .duels-game-tip[hidden]{display:none!important}
-@media(max-width:720px){
-  .duels-game-tip{bottom:9px;max-width:92vw;padding:3px 6px;gap:6px;font-size:11px;white-space:normal}
-  .duels-game-tip-label{font-size:10px;padding:0}
-  .duels-game-tip-text{max-width:calc(92vw - 44px);overflow-wrap:anywhere;white-space:normal}
-}
 .flex-gap-12{display:flex;gap:12px}
 .btn{
   background:transparent;color:#adf;border:1px solid #2a4a6a;padding:11px 28px;
@@ -151,8 +159,8 @@ h1{
 .duels3-account-config-error{display:none;margin:12px 0 0;padding:9px 11px;border:1px solid #5d2d38;background:#170c10;color:#ff8585;font-size:10px;line-height:1.6;text-align:center}
 .duels3-account-config-error.show{display:block}
 .duels3-account-version{position:fixed;right:14px;bottom:10px;z-index:120;color:#34566f;font-size:9px;letter-spacing:1px;pointer-events:none}
-.duels3-main-version{position:fixed;right:20px;bottom:16px;z-index:120;font-size:11px;color:#446;letter-spacing:2px;text-shadow:0 0 8px #4af,0 0 18px #4af4;pointer-events:none}
-#duels3-account-chip{position:fixed;left:18px;bottom:14px;z-index:120;display:none;align-items:center;gap:7px;padding:6px 9px;border:1px solid #25425a;border-radius:2px;background:#07111ccc;color:#91a9bd;font-size:10px;letter-spacing:.5px}
+.duels3-main-version{position:fixed;right:20px;bottom:calc(16px + var(--tip-footer-space));z-index:120;font-size:11px;color:#446;letter-spacing:2px;text-shadow:0 0 8px #4af,0 0 18px #4af4;pointer-events:none}
+#duels3-account-chip{position:fixed;left:18px;bottom:calc(14px + var(--tip-footer-space));z-index:120;display:none;align-items:center;gap:7px;padding:6px 9px;border:1px solid #25425a;border-radius:2px;background:#07111ccc;color:#91a9bd;font-size:10px;letter-spacing:.5px}
 #duels3-account-chip strong{color:#bce2ff;font-weight:600}
 #duels3-account-chip button{padding:3px 6px;border:1px solid #304b61;background:#0a1722;color:#8fb0c9;font-family:inherit;font-size:9px;cursor:pointer}
 #duels3-google-login-button{width:100%;margin-top:8px}
@@ -4636,7 +4644,7 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
 /* 기존 Duels 인게임 채팅 */
 #chat-wrap{
   position:fixed;
-  bottom:80px;
+  bottom:calc(80px + var(--tip-footer-space));
   left:50%;
   transform:translateX(-50%);
   width:480px;
@@ -5293,6 +5301,10 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
+  color:#d8e6f0;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.3px;
 }
 .round-score-pips{
   display:flex;
@@ -5750,14 +5762,11 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
 .between-aug-option-row > .status {grid-column:1 / -1}
 
 :is(#scr-select,#scr-start-aug,#scr-between,#scr-room){
-  --ready-dock-space:calc(106px + env(safe-area-inset-bottom,0px));
+  --ready-dock-space:106px;
   padding-bottom:var(--ready-dock-space)!important;
 }
-:is(#scr-select,#scr-start-aug,#scr-between,#scr-room) > .duels-game-tip{
-  bottom:var(--ready-dock-space);
-}
 #scr-select #confirm-wrap,#start-aug-ready-wrap,#between-ready-wrap,#scr-room .room-action-row{
-  position:fixed!important;inset:auto 0 0!important;z-index:70!important;
+  position:fixed!important;inset:auto 0 var(--tip-footer-space)!important;z-index:70!important;
   width:100%!important;min-height:60px;max-width:none!important;margin:0!important;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;
   background:rgba(10,10,12,.58);backdrop-filter:blur(12px);
@@ -5770,7 +5779,7 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
 #ally-character-picks{display:none}
 body:has(#scr-select:not(.hidden),#scr-between:not(.hidden):not(:has(.between-countdown))) #ally-character-picks:not([hidden]){
   position:fixed;z-index:72;right:clamp(12px,2vw,32px);
-  bottom:calc(106px + env(safe-area-inset-bottom,0px));display:grid;
+  bottom:calc(106px + var(--tip-footer-space));display:grid;
   gap:6px;width:min(380px,calc(100% - 24px));text-align:right;pointer-events:none;
 }
 .ally-character-pick-label{
