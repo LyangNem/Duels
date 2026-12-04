@@ -283,12 +283,16 @@ for(const [gameMode,teams,expectedMode] of [
 console.log('PASS six distinct teams, 2v2v2, asymmetric and tag 3v3 reach the first playable round');
 
 assert.equal(run(`(()=>{
-  const score=document.createElement('div');
-  RoundScorePresentationService.render(score,RoomService.scoreObject(),5,'team3');
-  const [left,,right]=score.children[0].children;
-  if(left.children[0].children.length!==3||right.children[1].children.length!==3)return false;
-  RoundScorePresentationService.render(score,RoomService.scoreObject(),5,'ffa');
-  return score.children.length===3&&score.children.every(row=>
-    row.children[0].children.length===2&&row.children[2].children.length===2);
+  const board=document.createElement('div');
+  const pids=RoomService.matchPids();
+  const scores=Object.fromEntries(pids.map((pid,index)=>[pid,index]));
+  RoundScorePresentationService.render(board,scores,8);
+  const sides=board.children.flatMap(row=>[row.children[0],row.children[2]]);
+  return board.children.length===3&&sides.every((side,index)=>{
+    const [name,pips]=index%2?[side.children[1],side.children[0]]:side.children;
+    const pid=pids[index];
+    return name.textContent===PlayerDisplayNameService.resolve(pid,RoomService.members.get(pid)?.profile)&&
+      pips.children.length===8&&pips.children.filter(pip=>pip.className.endsWith(' filled')).length===scores[pid];
+  });
 })()`),true);
-console.log('PASS score HUD displays all six participants in team3 and FFA');
+console.log('PASS score HUD renders separate nicknames and score pips for all six players in 3v3');

@@ -1122,8 +1122,7 @@ const OnlineDuelService={
     RoundScorePresentationService.render(
       score,
       this.scores,
-      this.winsRequired,
-      this.mode
+      this.winsRequired
     );
   },
   serializeAuthoritativeDummies(){
@@ -4530,48 +4529,6 @@ const OnlineDuelService={
       overlay.style.display='flex';
     }
 
-    if(
-      payload.matchOver&&
-      RoomService.isHost
-    ){
-      clearTimeout(
-        RoomService._roundResolveTimer
-      );
-
-      RoomService._roundResolveTimer=
-        setTimeout(()=>{
-          if(
-            !RoomService.isHost||
-            RoomService.duelPhase!==
-              'match-result'
-          )return;
-
-          const endingPacket={
-            type:'duel-match-ending'
-          };
-
-          RoomService.sendToPeers(
-            endingPacket
-          );
-          this.showMatchEnding();
-
-          clearTimeout(
-            RoomService._roundResolveTimer
-          );
-          RoomService._roundResolveTimer=
-            setTimeout(()=>{
-              if(
-                RoomService.isHost&&
-                RoomService.duelPhase===
-                  'match-result'
-              ){
-                RoomService
-                  .finishMatchToRoom();
-              }
-            },2000);
-        },3000);
-    }
-
     return true;
   },
   showMatchEnding(){
@@ -4616,8 +4573,7 @@ const OnlineDuelService={
     RoundScorePresentationService.render(
       scoreElement,
       scores,
-      this.winsRequired,
-      this.mode
+      this.winsRequired
     );
   },
   showBetween(payload){

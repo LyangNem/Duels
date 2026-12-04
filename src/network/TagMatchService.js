@@ -230,8 +230,8 @@ const TagMatchService={
     const now=performance.now();
     for(const timer of root.querySelectorAll('.tag-cooldown-countdown[data-pid]')){
       const roster=OnlineParticipantEntityService.entity(timer.dataset.pid)?.tagRoster;
-      const seconds=Math.ceil(((roster?.lockedUntil||0)-now)/1000);
-      const label=seconds>0?`${seconds}초`:'';
+      const remaining=(roster?.lockedUntil||0)-now;
+      const label=remaining>0?`${(Math.ceil(remaining/100)/10).toFixed(1)}s`:'';
       if(timer.textContent!==label)timer.textContent=label;
     }
 

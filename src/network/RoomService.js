@@ -1327,6 +1327,25 @@ const RoomService={
         simultaneousDeath===true
     };
 
+    clearTimeout(this._roundResolveTimer);
+    if(matchOver){
+      this.duelPhase='match-result';
+      this._roundResolveTimer=setTimeout(()=>{
+        if(!this.isHost||this.duelPhase!=='match-result')return;
+
+        // Arm the return before doing any presentation work.
+        this._roundResolveTimer=setTimeout(()=>this.finishMatchToRoom(),2000);
+        this.sendToPeers({type:'duel-match-ending'});
+        OnlineDuelService.showMatchEnding();
+      },3000);
+    }else{
+      this._roundResolveTimer=setTimeout(()=>{
+        if(this.isHost&&this.duelPhase==='round-result'){
+          this.beginBetween(winnerPid,losers);
+        }
+      },3000);
+    }
+
     this.sendToPeers(packet);
     OnlineDuelService.handleRoundResult(packet);
 
@@ -1339,23 +1358,6 @@ const RoomService={
       }
     },220);
 
-    if(matchOver){
-      this.duelPhase='match-result';
-      return true;
-    }
-
-    clearTimeout(this._roundResolveTimer);
-    this._roundResolveTimer=setTimeout(()=>{
-      if(
-        this.isHost&&
-        this.duelPhase==='round-result'
-      ){
-        this.beginBetween(
-          winnerPid,
-          losers
-        );
-      }
-    },3000);
     return true;
   },
   beginBetween(winnerPid,loserPids){

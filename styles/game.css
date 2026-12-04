@@ -1,10 +1,18 @@
+/* Local Hangul fallback for DOM text and the existing canvas font declarations. */
+@font-face{
+  font-family:Pretendard;
+  src:local("Pretendard Regular"),url("../assets/fonts/Duels-Korean.woff") format("woff");
+  font-display:swap;
+  unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+FFA0-FFDC;
+}
+
 
 
 /* ===== base ===== */
 :root{
   --font-ui:"SUIT Variable","SUIT","Pretendard Variable","Pretendard","Wanted Sans","Noto Sans KR","Apple SD Gothic Neo","Segoe UI",Arial,sans-serif;
   --font-display:var(--font-ui);
-  --font-mono:"SFMono-Regular","Cascadia Code","Roboto Mono","Noto Sans Mono CJK KR",Consolas,monospace;
+  --font-mono:"SFMono-Regular","Cascadia Code","Roboto Mono","Noto Sans Mono CJK KR",Consolas,Pretendard,monospace;
 }
 
 /* 폰트 */
@@ -573,9 +581,6 @@ html.duels3-auth-pending button{
   }
 }
 
-#round-score{position:fixed;top:10px;left:50%;transform:translateX(-50%);
-  background:rgba(10,10,15,0.85);border:1px solid #2a4a6a;border-radius:4px;
-  padding:4px 18px;font-size:13px;color:#adf;letter-spacing:3px;z-index:40;pointer-events:none;}
 #round-result-overlay{
   display:none;position:fixed;inset:0;z-index:80;align-items:center;justify-content:center;
   flex-direction:column;pointer-events:none;background:rgba(0,0,0,.30);
@@ -794,9 +799,9 @@ html.duels3-auth-pending button{
 
 
 /* 증강 HUD */
-#aug-wrapper{position:fixed;top:48px;left:12px;z-index:40;display:flex;flex-direction:column;gap:4px;}
-#aug-hud{display:flex;flex-direction:row;gap:4px;min-height:48px;}
-#peer-aug-hud{display:flex;flex-direction:row;gap:4px;min-height:48px;}
+#aug-wrapper{position:fixed;top:48px;left:12px;z-index:40;display:flex;flex-direction:column;gap:1px;}
+#aug-hud{display:flex;flex-direction:column;gap:2px;}
+#peer-aug-hud,#aug-divider{display:none;}
 #aug-divider{font-size:9px;color:#334;letter-spacing:1px;padding:1px 0;display:none;}
 .aug-icon{width:32px;height:32px;border-radius:4px;border:1px solid #2a4a6a;background:#0d1520;cursor:default;display:flex;align-items:center;justify-content:center;font-size:14px;position:relative;transition:border-color .15s;}
 .aug-icon:hover{border-color:#4af;}
@@ -4070,17 +4075,6 @@ input[type="checkbox"][aria-hidden="true"]{display:none!important}
   border-top:1px solid #1a2a3a!important;
 }
 #hud .bar-bg{height:7px!important;background:#1a1a1a!important;border-radius:4px!important;margin-bottom:4px!important}
-#round-score{
-  top:10px!important;
-  background:rgba(10,10,15,.85)!important;
-  border:1px solid #2a4a6a!important;
-  border-radius:4px!important;
-  padding:4px 18px!important;
-  font-size:13px!important;
-  color:#adf!important;
-  letter-spacing:3px!important;
-  z-index:40!important;
-}
 
 /* ===== match-cards ===== */
 /* 기존 Duels 0.39.2 / 427 최종 10열 캐릭터 카드 규격 */
@@ -4461,17 +4455,12 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
 #remote-health-stack .remote-health-row .duels-health-primary-line{flex-direction:row-reverse!important}
 
 /* 상단 라운드 점수 */
-#round-score{
-  position:fixed!important;top:10px!important;left:50%!important;transform:translateX(-50%)!important;
-  background:rgba(10,10,15,.85)!important;border:1px solid #2a4a6a!important;border-radius:4px!important;
-  padding:4px 18px!important;font-size:13px!important;color:#adf!important;letter-spacing:3px!important;
-  z-index:40!important;pointer-events:none!important
-}
 
 /* 좌상단 증강 HUD */
-#aug-wrapper{position:fixed!important;top:48px!important;left:12px!important;z-index:40!important;display:flex;flex-direction:column!important;gap:4px!important}
-#aug-hud,#peer-aug-hud{display:flex!important;flex-direction:row!important;gap:4px!important;min-height:48px!important}
-#aug-divider{font-size:9px!important;color:#334!important;letter-spacing:1px!important;padding:1px 0!important}
+#aug-wrapper .aug-icon{
+  pointer-events:auto;
+  cursor:pointer;
+}
 .aug-icon{
   width:32px!important;height:32px!important;border-radius:4px!important;border:1px solid #2a4a6a;
   background:#0d1520;font-size:14px!important
@@ -4479,7 +4468,7 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
 
 /* 라운드 승패 오버레이 */
 #round-result-overlay{
-  display:none;position:fixed!important;inset:0!important;background:rgba(0,0,0,82)!important;
+  display:none;position:fixed!important;inset:0!important;background:rgba(0,0,0,.30)!important;
   flex-direction:column!important;align-items:center!important;justify-content:center!important;
   z-index:55!important;pointer-events:none!important
 }
@@ -5239,9 +5228,12 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
 }
 .aug-player-row{
   position:relative;
-  min-height:47px!important;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  min-height:47px;
   padding-top:13px;
-  gap:3px!important;
+  gap:3px;
 }
 .aug-player-label{
   position:absolute;
@@ -5251,7 +5243,11 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
   max-width:120px;
   margin:0!important;
   text-align:left!important;
-  line-height:11px;
+  color:#8aa0b2;
+  font:700 9px/11px var(--font-ui);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 #between-aug-grid{
   width:100%!important;
@@ -5260,38 +5256,77 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
   flex-wrap:nowrap!important;
   align-items:stretch!important;
 }
+#round-score,
+#between-score{
+  box-sizing:border-box;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  font:600 11px/1.25 var(--font-ui);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0;
+}
 #round-score{
-  min-width:0!important;
-  width:max-content!important;
-  max-width:min(620px,calc(100vw - 120px))!important;
-  padding:3px 8px!important;
+  position:fixed;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:40;
+  pointer-events:none;
+  width:max-content;
+  max-width:calc(100% - 24px);
+  padding:5px 8px;
+  color:#adf;
+  border:1px solid #2a4a6a;
+  border-radius:4px;
+  background:rgba(10,10,15,.85);
 }
 .round-score-row{
-  grid-template-columns:auto 10px auto!important;
-  column-gap:3px!important;
-  min-height:16px!important;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:clamp(3px,1vw,8px);
+  min-height:16px;
 }
+.round-score-row-solo{display:flex;justify-content:center}
 .round-score-side{
-  gap:4px!important;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  min-width:0;
+  gap:4px;
 }
+.round-score-side.reverse{justify-content:flex-start}
 .round-score-name{
-  max-width:94px!important;
-}
-
-.round-score-spectators{
-  position:absolute;
-  left:calc(100% + 8px);
-  top:50%;
-  transform:translateY(-50%);
-  width:max-content;
-  color:#71889a;
-  font-size:9px;
-  font-weight:700;
-  letter-spacing:.4px;
+  min-width:0;
+  max-width:94px;
+  overflow:hidden;
+  text-overflow:ellipsis;
   white-space:nowrap;
 }
-#round-score{
-  position:fixed!important;
+.round-score-pips{
+  display:flex;
+  align-items:center;
+  flex:none;
+  gap:clamp(1px,.4vw,4px);
+}
+.round-score-pip{
+  box-sizing:border-box;
+  width:clamp(4px,1.4vw,8px);
+  aspect-ratio:1;
+  border:1px solid var(--score-color);
+  border-radius:50%;
+  opacity:.48;
+}
+.round-score-pip.filled{
+  background:var(--score-color);
+  opacity:1;
+}
+.round-score-spectators{
+  align-self:center;
+  color:#8fa7ba;
+  font-size:9px;
+  white-space:nowrap;
 }
 
 #start-aug-peer-info,
@@ -5528,7 +5563,7 @@ html[data-character-card-illustrations="false"] #scr-start-aug .start-aug-char-c
   filter:grayscale(1);
   opacity:.52;
 }
-.tag-cooldown-countdown{flex:none;min-width:3ch;color:#ff8a8a;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag-cooldown-countdown{flex:none;margin-inline-start:6px;min-width:4ch;color:#ff8a8a;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag-slot-bars{
   position:absolute;
   left:2px;
@@ -5908,19 +5943,6 @@ button.ally-character-pick-name:is(:hover,:focus-visible){
   height:5px;
   background:#717780;
 }
-
-.round-score-team-roster {
-  display:flex;
-  flex-direction:column;
-  align-items:flex-end;
-}
-.round-score-side.reverse .round-score-team-roster {align-items:flex-start}
-.round-score-team-roster > .round-score-name {
-  font-size:9px;
-  font-weight:400;
-  max-width:100%!important;
-}
-
 
 .aug-player-label:has(> .team-respawn-dots) {
   display:flex;
