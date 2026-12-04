@@ -12,9 +12,40 @@ const DebugPanel={
   canOpen(){return DebugAccessService.canUse()},
   target(){return EntityService.items.get(this.targetId)||Training.player||null},
   isTypingTarget(target=document.activeElement){
-    return target instanceof HTMLInputElement||
-      target instanceof HTMLTextAreaElement||
-      target instanceof HTMLSelectElement;
+    return !!(target?.isContentEditable||target?.closest?.('input,textarea,select,[role="textbox"]'));
+  },
+  handleTargetShortcut(event){
+    if(event.defaultPrevented||event.isComposing||event.keyCode===229||
+       event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||
+       this.isTypingTarget(event.target)||this.isTypingTarget())return false;
+    if(!/^[1-6]$/.test(event.key))return false;
+    const target=Training.sessionMode==='online'
+      ?OnlineParticipantEntityService.entity(`P${event.key}`)
+      :event.key==='1'?Training.player:null;
+    if(!target||EntityService.items.get(target.id)!==target)return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(!event.repeat&&this.targetId!==target.id){
+      this.targetId=target.id;
+      this.render();
+    }
+    return true;
+  },
+  activeGameToEnd(){
+    if(Training.active&&Training.sessionMode==='training')return 'training';
+    if(RoomService.isHost&&!['room','match-result'].includes(RoomService.duelPhase))return 'online';
+    return null;
+  },
+  endActiveGame(){
+    if(!this.canOpen())return false;
+    const game=this.activeGameToEnd();
+    if(!game)return false;
+    this.close();
+    if(game==='training'){
+      Training.exit();
+      return true;
+    }
+    return RoomService.abortMatchToRoom('방장의 개발자 도구로 매치를 종료했습니다.');
   },
   capturesGameInput(){
     return (
@@ -317,6 +348,8 @@ const DebugPanel={
       }
 
       this.refreshControlLive();
+      const endButton=this.element.querySelector('[data-debug-end-game]');
+      if(endButton)endButton.disabled=!this.activeGameToEnd();
       this.liveTimer=setTimeout(tick,100);
     };
 
@@ -1846,6 +1879,13 @@ const DebugPanel={
 
     body.appendChild(profile);
 
+  },
+  renderRecords(body){
+    const account=AccountState.current;
+    if(!account||account.isGuest){
+      body.appendChild(this.section('레코드 / 전적','로그인 계정에서 사용할 수 있습니다.'));
+      return;
+    }
     const record=this.section('레코드 / 전적','캐릭터를 선택해 개별 또는 전체 데이터를 수정');
     const characterRow=this.row('캐릭터');
     characterRow.controls.appendChild(
@@ -1853,6 +1893,13 @@ const DebugPanel={
         this.recordCharacterId=value;
         this.render();
       })
+    );
+    characterRow.controls.appendChild(
+      this.button('전체 캐릭터 선택',()=>{
+        this.recordCharacterId='__all__';
+        this.render();
+        this.element?.querySelector('[data-debug-record-score]')?.focus();
+      },'chip')
     );
     record.appendChild(characterRow.row);
 
@@ -1900,41 +1947,34 @@ const DebugPanel={
       }
     );
 
-    scoreRow.controls.append(
-      score.wrap,
-      this.button('저장',async()=>{
-        const value=
-          Math.max(
-            0,
-            Math.floor(
-              Number(score.input.value)||0
-            )
-          );
-
-        const records={
-          ...(account.characterRecords||{})
-        };
-
-        if(allSelected){
-          for(const character of allCharacters){
-            records[character.id]=value;
-          }
-        }else{
-          records[this.recordCharacterId]=value;
-        }
-
-        const payload=
-          await DebugAccessService.setProgress({
-            characterRecords:records
-          });
-
-        account.characterRecords={
-          ...(payload.progress?.characterRecords||records)
-        };
-        AccountState.current=account;
-        this.render();
-      },'primary')
-    );
+    score.input.type='number';
+    score.input.min='0';
+    score.input.dataset.debugRecordScore='true';
+    const scoreMessage=this.el('span','debug-mini-label');
+    scoreMessage.setAttribute('role','status');
+    const saveScore=this.button(allSelected?'전체 레코드 저장':'레코드 저장',async()=>{
+      const value=score.input.valueAsNumber;
+      if(!Number.isFinite(value)||value<0){
+        scoreMessage.textContent='0 이상의 점수를 입력하세요.';
+        return;
+      }
+      const scoreValue=Math.floor(value);
+      const records={...(account.characterRecords||{})};
+      for(const id of allSelected?allCharacters.map(character=>character.id):[this.recordCharacterId]){
+        records[id]=scoreValue;
+      }
+      saveScore.disabled=true;
+      scoreMessage.textContent='저장 중…';
+      try{
+        await DebugAccessService.setProgress({characterRecords:records});
+        scoreMessage.textContent=allSelected?`${allCharacters.length}명 저장 완료`:'저장 완료';
+      }catch(error){
+        scoreMessage.textContent=error?.message||'저장 실패';
+      }finally{
+        saveScore.disabled=false;
+      }
+    },'primary');
+    scoreRow.controls.append(score.wrap,saveScore,scoreMessage);
     record.appendChild(scoreRow.row);
 
     const stats=
@@ -2112,8 +2152,15 @@ const DebugPanel={
     heading.append(this.el('strong','debug-title','DEBUG'),this.el('small','debug-subtitle','TOOLS'));
     header.append(heading,this.button('×',()=>this.close(),'debug-close'));
 
+    const footer=this.el('footer','debug-footer');
+    const endButton=this.button('게임 즉시 종료',()=>this.endActiveGame(),'danger chip');
+    endButton.dataset.debugEndGame='true';
+    endButton.title='훈련장 또는 방장으로 진행 중인 게임 종료';
+    endButton.disabled=!this.activeGameToEnd();
+    footer.appendChild(endButton);
+
     const tabs=this.el('div','debug-tabs');
-    for(const [id,label] of [['control','제어'],['manipulation','조작'],['map','맵'],['account','계정']]){
+    for(const [id,label] of [['control','제어'],['manipulation','조작'],['map','맵'],['records','레코드'],['account','계정']]){
       tabs.appendChild(this.button(label,()=>{
         this.tab=id;
         this.scrollTop=0;
@@ -2125,9 +2172,10 @@ const DebugPanel={
     if(this.tab==='control')this.renderControl(body);
     else if(this.tab==='manipulation')this.renderManipulation(body);
     else if(this.tab==='map')this.renderMap(body);
+    else if(this.tab==='records')this.renderRecords(body);
     else this.renderAccount(body);
 
-    panel.append(header,tabs,body);
+    panel.append(header,tabs,body,footer);
     this.installResize(panel);
     document.body.appendChild(panel);
     this.element=panel;

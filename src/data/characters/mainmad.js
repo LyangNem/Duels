@@ -36,7 +36,7 @@
       "key": "L-Shift",
       "name": "내려치기",
       "attack": "counter",
-      "text": "주변 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]
+      "text": "주변 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -345,9 +345,11 @@
               "shape": "attack-shape"
             },
             "cc": {
-              "type": "status.apply",
-              "status": "stun",
-              "duration": 1000,
+              "type": "movement.neutralize-knockback",
+              "target": "hit-target",
+              "direction": "away-from-impact",
+              "distance": 84,
+              "speed": 10,
               "oncePerExecution": true
             }
           }

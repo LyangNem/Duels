@@ -302,3 +302,8 @@ const WaypointProjectileService=Object.freeze({
     return true;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(100,entity=>
+    CharacterExitActionService.removeKinds(entity,WaypointProjectileService.HOLD_KIND));
+}

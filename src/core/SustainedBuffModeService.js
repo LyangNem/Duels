@@ -136,3 +136,7 @@ const SustainedBuffModeService=Object.freeze({
     return changed;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(30,entity=>SustainedBuffModeService.clear(entity));
+}

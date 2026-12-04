@@ -21,7 +21,7 @@
     {
       "type": "gauge.segmented",
       "valueMode": "time",
-      "segmentDuration": 3000,
+      "segmentDuration": 5000,
       "valueRef": {
         "type": "progress",
         "stateKey": "peluna-forge-time"
@@ -86,7 +86,7 @@
       "name": "인력 망치",
       "attack": "counter",
       "progressAttack": "counter",
-      "text": "주변 적을 끌어당기며 공격. 적중 여부와 관계없이 즉시 {maxProgressStages}단계 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "주변 적을 끌어당기며 공격. 즉시 {maxProgressStages}단계 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "summonSpecs": [
@@ -161,9 +161,9 @@
     "lmb": {
       "id": "attack.peluna.lmb",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -221,9 +221,9 @@
     "lmbStage1": {
       "id": "attack.peluna.lmb-stage1",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -279,9 +279,9 @@
     "lmbStage2": {
       "id": "attack.peluna.lmb-stage2",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -329,9 +329,9 @@
     "lmbStage3": {
       "id": "attack.peluna.lmb-stage3",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -379,7 +379,7 @@
     "rmb": {
       "id": "attack.peluna.rmb",
       "damageRatio": 1,
-      "cost": 600,
+      "cost": 500,
       "cd": 500,
       "range": 500,
       "modules": [
@@ -473,8 +473,8 @@
           "stateKey": "peluna-forge-time",
           "when": "on-hit",
           "operation": "add",
-          "amount": 3000,
-          "max": 9000,
+          "amount": 5000,
+          "max": 15000,
           "oncePerExecution": true,
           "decay": {
             "rate": 1000,
@@ -484,7 +484,7 @@
             {
               "stat": "damage",
               "value": 0.5,
-              "threshold": 6000,
+              "threshold": 10000,
               "strict": true
             }
           ]
@@ -550,7 +550,7 @@
             {
               "stat": "damage",
               "value": 0.5,
-              "threshold": 6000,
+              "threshold": 10000,
               "strict": true
             }
           ]
@@ -624,7 +624,7 @@
             {
               "stat": "damage",
               "value": 0.5,
-              "threshold": 6000,
+              "threshold": 10000,
               "strict": true
             }
           ]
@@ -677,7 +677,7 @@
                   {
                     "type": "state.progress-gte",
                     "stateKey": "peluna-forge-time",
-                    "value": 6000,
+                    "value": 10000,
                     "strict": true
                   }
                 ]
@@ -688,7 +688,7 @@
                   {
                     "type": "state.progress-gte",
                     "stateKey": "peluna-forge-time",
-                    "value": 3000,
+                    "value": 5000,
                     "strict": true
                   }
                 ]
@@ -792,7 +792,7 @@
                 {
                   "type": "state.progress-gte",
                   "stateKey": "peluna-forge-time",
-                  "value": 6000,
+                  "value": 10000,
                   "strict": true
                 }
               ]
@@ -831,7 +831,7 @@
             {
               "type": "state.progress-gte",
               "stateKey": "peluna-forge-time",
-              "value": 6000,
+              "value": 10000,
               "strict": true
             }
           ],
@@ -856,7 +856,7 @@
             {
               "type": "state.progress-gte",
               "stateKey": "peluna-forge-time",
-              "value": 6000,
+              "value": 10000,
               "strict": true
             }
           ],

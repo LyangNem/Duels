@@ -76,7 +76,7 @@
       "key": "LMB",
       "name": "달 전륜",
       "attack": "lmb",
-      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자 게이지 충전 및 스테미나 회복", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
+      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자 게이지 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}, {"type": "stamina", "text": "적 플레이어 적중 시 스테미나 {v:attacks.lmb.modules.7.amount} 회복"}]}]
     },
     {
       "key": "RMB",
@@ -89,13 +89,13 @@
       "name": "추가 전륜",
       "attack": "lmbShadow",
       "costAttack": "lmb",
-      "text": "전륜을 하나 더 발사", "condition": "달 그림자 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
+      "text": "전륜을 하나 더 발사", "condition": "달 그림자 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}, {"type": "stamina", "text": "적 플레이어 적중 시 스테미나 {v:attacks.lmbShadow.modules.7.amount} 회복"}]}]
     },
     {
       "key": "L-Shift",
       "name": "슬라이딩",
       "attack": "counter",
-      "text": "빠르게 슬라이딩하며 경로 공격. 달 그림자 활성 중 적 플레이어 적중 시 지속시간 갱신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "사용 시 달 그림자 게이지 {progressPercent}% 충전"}]}]
+      "text": "빠르게 슬라이딩하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "사용 시 달 그림자 게이지 {progressPercent}% 충전"}]}]
     }
   ],
   "attacks": {

@@ -160,3 +160,13 @@ const StealthModeService=Object.freeze({
     return changed;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(40,(entity,now)=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===StealthModeService.KIND)changed=StealthModeService.stop(entity,state.stateKey,now)||changed;
+    }
+    return changed;
+  });
+}

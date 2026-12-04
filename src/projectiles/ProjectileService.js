@@ -683,6 +683,7 @@ const ProjectileService={
     return true;
   },
   finish(projectile,hit=false,reason='removed'){
+    if(projectile?.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.finishTerminal(projectile);
     this.discard(projectile,reason);
 
     if(projectile&&projectile._resolvedEventEmitted!==true){
@@ -1056,6 +1057,7 @@ const ProjectileService={
         */
         if(
           !authoritativeTargetLinger&&
+          projectile.behavior?.impact?.authoritativeTerminal!==true&&
           projectile.predictiveConsumeOnContact!==false&&
           projectile.behavior?.collisionPolicy?.passEnemies!==true&&
           projectile.behavior?.pierce?.targets!==true
@@ -1129,7 +1131,8 @@ const ProjectileService={
             }
             :projectile.volley,
           projectile.angle,
-          {type:'delivery.projectile',phase:String(phase||'outbound'),projectile}
+          {type:'delivery.projectile',phase:String(phase||'outbound'),projectile},
+          result
         );
       }
 
@@ -1546,31 +1549,17 @@ const ProjectileService={
           // 일반 착탄으로 오인하지 않는다.
           if(!overlapsTarget)continue;
 
-          /*
-            충돌 전용 투사체의 target impact는 대상 권위 화면에서만 확정한다.
-            이전에는 공격자 화면의 보간된 원격 대상에 먼저 닿는 순간
-            projectile.impact를 즉시 실행해 루네프 화염구처럼 실제 방패/대상
-            도달 전에 폭발 FX가 생길 수 있었다.
-
-            비권위 화면에서는 투사체만 예측 소비하고 폭발은 만들지 않는다.
-            대상 권위 화면이 실제 충돌점을 확인한 뒤
-            duel-projectile-impact-confirmed로 동일 impact 좌표를 전파한다.
-          */
+          const authoritativeTerminal=projectile.behavior?.impact?.authoritativeTerminal===true;
           if(
             Training.sessionMode==='online'&&
-            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
-            !NetworkHitAuthorityService
-              .targetAuthoritative(target)
+            (relation==='enemy'||(relation==='ally'&&authoritativeTerminal))&&
+            !NetworkHitAuthorityService.targetAuthoritative(target)
           ){
+            // An interpolated target cannot terminate a shot whose impact needs confirmation.
+            if(authoritativeTerminal)continue;
             projectile.hadHit=false;
-            this.finish(
-              projectile,
-              false
-            );
-            this.items.splice(
-              index,
-              1
-            );
+            this.finish(projectile,false);
+            this.items.splice(index,1);
             return true;
           }
 
@@ -1579,6 +1568,7 @@ const ProjectileService={
           projectile.travel-=length*(1-ratio);
           projectile.x=projectile.prevX+(projectile.x-projectile.prevX)*ratio;
           projectile.y=projectile.prevY+(projectile.y-projectile.prevY)*ratio;
+          projectile.hadHit=true;
           ProjectileImpactService.resolve(
             projectile,
             'target'
@@ -1597,7 +1587,6 @@ const ProjectileService={
               );
           }
 
-          projectile.hadHit=true;
           this.finish(projectile,true);
           this.items.splice(index,1);
           return true;
@@ -4342,6 +4331,7 @@ const ProjectileService={
       }
       if(this.items[index]===projectile){
         ProjectileImpactService.updatePath(projectile);
+        if(projectile.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.stopAfterCheckedPath(projectile);
       }
     }
   }

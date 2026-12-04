@@ -47,7 +47,7 @@
       "id": "attack.hapupu.lmb",
       "damageRatio": 1,
       "cost": 200,
-      "cd": 500,
+      "cd": 500 / 1.2,
       "range": 90,
       "presentation": {
         "color": "#ffe6f7"

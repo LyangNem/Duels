@@ -477,7 +477,9 @@ const EffectSpawnService=Object.freeze({
           resolved:0,
           finished:false
         },
-        Number(effect.angle)||0
+        Number(effect.angle)||0,
+        null,
+        result
       );
       return true;
     }
@@ -577,7 +579,7 @@ const EffectSpawnService=Object.freeze({
             Number(projectile.x)||0,
             Number(projectile.y)||0
           );
-          AttackGuardService.broadcastProjectileResolution(projectile,'remove');
+          AttackGuardService.broadcastProjectileResolution(projectile,'remove',source);
           ProjectileService.finish(projectile,projectile.hadHit===true);
           ProjectileService.items.splice(index,1);
           hitAny=clearedAny=true;
@@ -1011,7 +1013,7 @@ const EffectSpawnService=Object.freeze({
           AttackModuleService.onHit(
             source,target,state.attack,
             {execution:state.execution,hits:0,total:1,resolved:0,finished:false},
-            angle
+            angle,null,result
           );
         }
       },state.attack);

@@ -16,8 +16,9 @@
         key: "LMB",
         name: "손기술",
         attack: "lmb",
-        detailAttack: "lmbFinal",
-        text: "근거리 {attackSequenceCount}연타", "effects": [{"values": [{"type": "damage", "text": "피해 {damage} (첫 두 타격), {detailDamage} (3타)"}]}]
+        linkedAttack: "lmbSecond",
+        secondaryAttack: "lmbFinal",
+        text: "근거리 {attackSequenceCount}연타", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}]}]
       },
       {
         key: "RMB",
@@ -40,7 +41,7 @@
         damageRatio: 1,
         cost: 200,
         cd: 750,
-        range: 160,
+        range: 192,
         modules: [
           {
             type: "delivery.area",
@@ -73,7 +74,7 @@
         damageRatio: 1,
         cost: 0,
         cd: 0,
-        range: 160,
+        range: 192,
         modules: [
           {
             type: "delivery.area",
@@ -106,7 +107,7 @@
         damageRatio: 3,
         cost: 0,
         cd: 0,
-        range: 160,
+        range: 192,
         modules: [
           {
             type: "delivery.area",

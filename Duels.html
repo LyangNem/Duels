@@ -315,59 +315,78 @@
     </div>
   </div>
 
-  <div class="room-format-box">
+  <div class="room-waiting-layout">
+    <div class="room-waiting-settings">
+      <div class="room-format-box">
 
-    <div class="duels-display-setting-row room-setting-row">
-      <span><b>요구 승리 수</b></span>
-      <select id="room-format-total">
-        <option value="1">1승</option>
-        <option value="2">2승</option>
-        <option value="3">3승</option>
-        <option value="4">4승</option>
-        <option value="5" selected>5승</option>
-        <option value="6">6승</option>
-        <option value="7">7승</option>
-        <option value="8">8승</option>
-      </select>
-    </div>
+        <div class="duels-display-setting-row room-setting-row">
+          <span><b>요구 승리 수</b></span>
+          <select id="room-format-total">
+            <option value="1">1승</option>
+            <option value="2">2승</option>
+            <option value="3">3승</option>
+            <option value="4">4승</option>
+            <option value="5" selected>5승</option>
+            <option value="6">6승</option>
+            <option value="7">7승</option>
+            <option value="8">8승</option>
+          </select>
+        </div>
 
-    <div class="duels-display-setting-row room-setting-row">
-      <span><b>캐릭터 등장 수</b></span>
-      <select id="room-char-choices"></select>
-    </div>
+        <div class="duels-display-setting-row room-setting-row">
+          <span><b>캐릭터 등장 수</b></span>
+          <select id="room-char-choices"></select>
+        </div>
 
-    <div class="duels-display-setting-row room-setting-row">
-      <span><b>게임 모드</b></span>
-      <button type="button" class="duels-display-cycle-button" id="room-game-mode">일반전</button>
-    </div>
+        <div class="duels-display-setting-row room-setting-row room-character-ban-row">
+          <span><b>캐릭터 금지 <span id="room-character-ban-summary">없음</span></b></span>
+          <div class="room-character-ban-inline-actions">
+            <button class="btn" id="room-character-ban-list" type="button">금지 캐릭터 목록</button>
+            <button class="btn" id="room-character-ban-open" type="button">캐릭터 금지</button>
+          </div>
+        </div>
+      </div>
 
-    <div class="duels-display-setting-row room-setting-row" id="room-aug-choices-row">
-      <span><b>증강 등장 수</b></span>
-      <select id="room-aug-choices"></select>
-    </div>
+      <div class="room-format-box room-mode-settings">
+        <div class="duels-display-setting-row room-setting-row">
+          <span><b>게임 모드</b></span>
+          <small id="room-game-mode-description" hidden>캐릭터 3명을 선택해 1·2·3 키로 교대</small>
+          <button type="button" class="duels-display-cycle-button" id="room-game-mode">일반전</button>
+        </div>
 
-    <div class="duels-display-setting-row room-setting-row room-character-ban-row">
-      <span><b>캐릭터 금지 <span id="room-character-ban-summary">없음</span></b></span>
-      <div class="room-character-ban-inline-actions">
-        <button class="btn" id="room-character-ban-list" type="button">금지 캐릭터 목록</button>
-        <button class="btn" id="room-character-ban-open" type="button">캐릭터 금지</button>
+        <div class="duels-display-setting-row room-setting-row" id="room-tag-cooldown-row" hidden>
+          <span><b>태그 대기시간</b></span>
+          <select id="room-tag-cooldown" aria-label="태그 대기시간"></select>
+        </div>
+
+        <div class="duels-display-setting-row room-setting-row" id="room-respawn-row">
+          <span><b>팀 부활 횟수</b></span>
+          <select id="room-respawn-count"></select>
+        </div>
+
+        <div class="duels-display-setting-row room-setting-row" id="room-aug-choices-row">
+          <span><b>증강 등장 수</b></span>
+          <select id="room-aug-choices"></select>
+        </div>
+
       </div>
     </div>
-  </div>
 
-  <div class="room-lobby-shell">
-    <div class="room-summary-line">
-      <span id="room-member-count">1 / 4</span>
-      <span class="room-summary-divider">·</span>
-      <span id="room-ready-summary">준비 0 / 1</span>
+    <div class="room-lobby-shell">
+      <div class="room-summary-line">
+        <span id="room-member-count">1 / 6</span>
+        <span class="room-summary-divider">·</span>
+        <span id="room-ready-summary">준비 0 / 1</span>
+      </div>
+
+      <div id="room-member-grid" class="room-member-grid"></div>
+
+      <div class="room-action-row">
+        <button class="btn big room-ready-button" id="room-ready-button" type="button">준비 완료</button>
+        <button class="btn room-leave-button" id="room-leave-button" type="button">방 나가기</button>
+      </div>
     </div>
 
-    <div id="room-member-grid" class="room-member-grid"></div>
-
-    <div class="room-action-row">
-      <button class="btn big room-ready-button" id="room-ready-button" type="button">준비 완료</button>
-      <button class="btn room-leave-button" id="room-leave-button" type="button">방 나가기</button>
-    </div>
   </div>
 
   <p class="status" id="room-status"></p>
@@ -441,7 +460,14 @@
       </select>
     </label>
   </div>
-  <div class="char-grid" id="char-grid"></div>
+  <div id="initial-selection-layout">
+    <div class="char-grid" id="char-grid"></div>
+    <section id="initial-augment-panel" hidden>
+      <h2>증강 선택</h2>
+      <p>게임 시작 전 증강을 하나 선택하세요</p>
+      <div id="initial-augment-grid"></div>
+    </section>
+  </div>
   <div id="confirm-wrap" class="pad-10-0" style="text-align:center;">
     <div id="confirm-pvp-wrap" style="display:flex;justify-content:center;align-items:center;">
       <button class="btn" id="random-btn" type="button" style="margin-right:8px;">🎲 랜덤</button>
@@ -481,7 +507,7 @@
     </label>
   </div>
   <div class="char-grid" id="character-ban-screen-grid"></div>
-  <div class="pad-10-0" style="text-align:center;margin-top:10px;">
+  <div class="character-ban-screen-footer">
     <p class="status" id="character-ban-screen-status" style="min-height:18px;margin-bottom:10px;"></p>
     <div style="display:flex;justify-content:center;align-items:center;gap:8px;">
       <button class="btn" id="character-ban-screen-back" type="button">뒤로</button>
@@ -508,8 +534,8 @@
     <p class="status" id="start-aug-status" style="min-height:18px;margin-bottom:10px;"></p>
     <div id="start-aug-peer-info" style="display:none;margin-bottom:12px;color:#adf;font-size:12px;letter-spacing:2px;"></div>
     <div id="start-aug-countdown" style="display:none;font-size:2.5em;color:#4af;letter-spacing:4px;margin-bottom:8px;"></div>
-    <button class="btn big" id="start-aug-confirm-btn" type="button">선택 완료</button>
   </div>
+  <div id="start-aug-ready-wrap"><button class="btn big" id="start-aug-confirm-btn" type="button">선택 완료</button></div>
   <button class="duels-game-tip" type="button" data-duels-tip hidden aria-label="다음 팁 보기">
     <span class="duels-game-tip-label">TIP</span>
     <span class="duels-game-tip-text" data-duels-tip-text></span>
@@ -519,38 +545,48 @@
 <div id="scr-between" class="screen hidden">
   <h2 id="between-title">라운드 종료</h2>
   <div class="score-display" id="between-score"></div>
-  <div id="between-next-map-preview" aria-label="다음 맵 미리보기">
-    <div id="between-next-map-label">다음 맵</div>
-    <canvas id="between-next-map-canvas" width="140" height="98"></canvas>
-  </div>
-
   <div id="between-layout-shell">
     <div id="between-left-column">
       <div id="between-char-panel">
         <div class="between-title" style="text-align:center;">캐릭터 변경</div>
         <div id="between-char-grid"></div>
-        <p class="status" id="between-char-status" style="margin-top:4px;margin-bottom:0;font-size:11px;text-align:center;"></p>
       </div>
 
       <div id="between-aug-panel">
         <div class="between-title" id="between-aug-title">증강 선택</div>
         <div class="aug-pick-grid" id="between-aug-grid"></div>
       </div>
-<div id="between-ready-wrap">
-        <div id="between-ready-result" aria-live="polite">
-          <div id="between-ready-character-row"></div>
-          <div id="between-peer-augment-result"></div>
-        </div>
-        <p class="status" id="between-status" style="min-height:18px;margin-bottom:8px;text-align:center;width:100%;"></p>
-        <button class="btn big" id="between-ready-btn" type="button">준비 완료</button>
+      <div id="between-ready-result" aria-live="polite">
+        <div id="between-ready-character-row"></div>
+        <div id="between-peer-augment-result"></div>
       </div>
     </div>
+    <aside id="between-right-column">
+      <section id="between-current-roster" hidden>
+        <h3 class="between-title">이전 라운드 캐릭터</h3>
+        <div id="between-roster-rows">
+          <div id="between-current-grid" class="between-roster-cards"></div>
+          <div id="between-ally-rosters"></div>
+        </div>
+      </section>
+      <div id="between-next-map-preview" aria-label="다음 맵 미리보기">
+        <div id="between-next-map-label">다음 맵</div>
+        <canvas id="between-next-map-canvas" width="360" height="252"></canvas>
+      </div>
+    </aside>
+  </div>
+  <div id="between-ready-wrap">
+    <p class="status" id="between-char-status" aria-live="polite"></p>
+    <p class="status" id="between-status" aria-live="polite"></p>
+    <button class="btn" id="between-random-btn" type="button">🎲 랜덤</button>
+    <button class="btn big" id="between-ready-btn" type="button">준비 완료</button>
   </div>
   <button class="duels-game-tip" type="button" data-duels-tip hidden aria-label="다음 팁 보기">
     <span class="duels-game-tip-label">TIP</span>
     <span class="duels-game-tip-text" data-duels-tip-text></span>
   </button>
 </div>
+<aside id="ally-character-picks" aria-live="polite" hidden></aside>
 <div id="round-score" style="display:none"></div>
 <div id="round-result-overlay"><div id="round-result-text"></div><div id="round-result-sub"></div></div>
 <div id="kill-log" aria-live="polite"></div>
@@ -618,32 +654,14 @@
   </div>
 </div>
 
-<div id="duels3-migration-gate" class="hidden" aria-modal="true" role="dialog">
-  <div class="duels3-migration-panel">
-    <div class="duels3-migration-title">계정 설정</div>
-    <div class="duels3-migration-account-row">
-      <div class="duels3-migration-account" id="duels3-migration-google-account"></div>
-      <button class="duels3-migration-switch-google" id="duels3-migration-switch-google" type="button">다른 Google 계정으로 로그인</button>
+<div id="duels3-account-setup-gate" class="hidden" aria-modal="true" role="dialog">
+  <div class="duels3-account-setup-panel">
+    <div class="duels3-account-setup-title">계정 설정</div>
+    <div class="duels3-account-setup-account-row">
+      <div class="duels3-account-setup-account" id="duels3-account-setup-google-account"></div>
+      <button class="duels3-account-setup-switch-google" id="duels3-account-setup-switch-google" type="button">다른 Google 계정으로 로그인</button>
     </div>
-    <div class="duels3-migration-notice">마이그레이션은 10월 31일까지만 지원됩니다.</div>
-    <div class="duels3-migration-warning">
-      마이그레이션 되지 않은 계정은 추후 삭제될 예정이며, 마이그레이션은 최초 1회만 진행 가능하니 신중하게 진행하세요.<br>
-      새 계정의 닉네임은 최초 1회만 설정 가능합니다.
-    </div>
-    <div class="duels3-migration-progress-warning hidden" id="duels3-migration-progress-warning">
-      마이그레이션이 진행 중입니다. 완료될 때까지 새로고침하거나 창을 닫지 마세요.<br>
-      계정 데이터 이전에는 조금 시간이 걸릴 수 있습니다.
-    </div>
-    <div class="duels3-migration-copy">
-      기존 듀얼즈 계정이 있다면 기존 아이디와 비밀번호를 확인한 뒤 현재 Google 계정으로 데이터를 가져올 수 있습니다.<br>
-      기존 계정이 없다면 새 계정으로 시작하세요.
-    </div>
-    <div class="duels3-migration-choice">
-      <button class="btn big" id="duels3-migration-existing" type="button">기존 계정 마이그레이션</button>
-      <button class="btn big" id="duels3-migration-new" type="button">새 계정으로 시작</button>
-    </div>
-
-    <div class="duels3-migration-form hidden" id="duels3-new-account-form">
+    <div class="duels3-account-setup-form">
       <div class="duels3-account-field">
         <label>닉네임</label>
         <input
@@ -656,26 +674,15 @@
           placeholder="사용할 닉네임을 입력하세요"
         >
       </div>
-      <div class="duels3-migration-preview">
+      <div class="duels3-account-setup-preview">
         닉네임은 계정 생성 시 최초 1회만 설정할 수 있습니다.
       </div>
-      <div class="duels3-migration-actions">
+      <div class="duels3-account-setup-actions">
         <button class="btn big" id="duels3-new-account-confirm" type="button">이 닉네임으로 새 계정 생성</button>
       </div>
     </div>
 
-    <div class="duels3-migration-form hidden" id="duels3-migration-form">
-      <div class="duels3-account-field"><label>기존 아이디</label><input id="duels3-migration-id" autocomplete="username" maxlength="32"></div>
-      <div class="duels3-account-field"><label>기존 비밀번호</label><input id="duels3-migration-password" type="password" autocomplete="current-password" maxlength="128"></div>
-      <div class="duels3-migration-actions">
-        <button class="btn" id="duels3-migration-check" type="button">기존 계정 확인</button>
-      </div>
-      <div class="duels3-migration-preview hidden" id="duels3-migration-preview"></div>
-      <div class="duels3-migration-actions">
-        <button class="btn big" id="duels3-migration-confirm" type="button" disabled>이 Google 계정으로 이전</button>
-      </div>
-    </div>
-    <div class="duels3-migration-msg" id="duels3-migration-message"></div>
+    <div class="duels3-account-setup-msg" id="duels3-account-setup-message"></div>
   </div>
 </div>
 

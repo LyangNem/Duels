@@ -410,23 +410,14 @@ const DebugMapEditorService={
     const record=this.record();
     if(!record)return [];
 
-    if(record.mode==='team'){
-      const ids=[
-        'editor-p1',
-        'editor-p2',
-        'editor-p3',
-        'editor-p4'
-      ];
-      const teamByPid={
-        'editor-p1':'editor-red',
-        'editor-p2':'editor-red',
-        'editor-p3':'editor-blue',
-        'editor-p4':'editor-blue'
-      };
+    if(record.mode==='team'||record.mode==='team3'){
+      const teamSize=record.mode==='team3'?3:2;
+      const ids=Array.from({length:2*teamSize},(_,index)=>`editor-p${index+1}`);
+      const teamByPid=Object.fromEntries(ids.map((id,index)=>[id,index<teamSize?'editor-red':'editor-blue']));
       const points=
         MatchSpawnService.pointMap(
           ids,
-          MatchModeService.TEAM,
+          teamSize===3?MatchModeService.TEAM3:MatchModeService.TEAM,
           teamByPid
         );
 
@@ -435,7 +426,7 @@ const DebugMapEditorService={
           id,
           label:`P${index+1}`,
           team:
-            index<2
+            index<teamSize
               ?'red'
               :'blue',
           ...(points[id]||{})

@@ -149,7 +149,6 @@
           "applyHitEffects": true,
           "friendlyRequiresResource": "stamina",
           "homing": {
-            "requiresResource": "stamina",
             "startTravelRatio": 0.08,
             "maxTurnPerFrame": 0.04,
             "searchRange": 300,

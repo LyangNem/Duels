@@ -159,10 +159,12 @@ const CharacterRecordService=Object.freeze({
     );
   },
   roman(value){
+    if(Number(value)===10)return 'ACE';
     return ['', 'I', 'II', 'III', 'IV', 'V'][Math.max(1,Math.min(5,Math.floor(Number(value)||1)))]||'I';
   },
   masterStage(points){
     const value=Math.max(0,Math.round(Number(points)||0));
+    if(value>=26000)return {level:10,roman:'ACE',min:26000};
     if(value>=20000)return {level:5,roman:'V',min:20000};
     if(value>=18000)return {level:4,roman:'IV',min:18000};
     if(value>=16000)return {level:3,roman:'III',min:16000};
@@ -174,7 +176,7 @@ const CharacterRecordService=Object.freeze({
     const value=Math.max(0,Math.round(Number(points)||0));
     const master=this.masteryTiers.find(item=>item.id==='master');
     const stage=this.masterStage(value);
-    if(master&&stage)return {...master,name:`마스터 ${stage.roman}`,min:stage.min,masterLevel:stage.level,masterRoman:stage.roman};
+    if(master&&stage)return {...master,name:stage.level===10?stage.roman:`마스터 ${stage.roman}`,min:stage.min,masterLevel:stage.level,masterRoman:stage.roman};
     return this.masteryTiers.find(item=>value>=item.min)||this.masteryTiers[this.masteryTiers.length-1];
   },
   applyMasterStageBadge(element,points,className='master-stage-badge'){
@@ -240,17 +242,15 @@ const CharacterRecordService=Object.freeze({
       '--mastery-glow',
       tier.glow
     );
-    const masterLevel=
-      tier.id==='master'
-        ?Math.max(
-          1,
-          Math.min(
-            5,
-            Number(tier.masterLevel)||1
-          )
-        )
-        :0;
-    card.dataset.masterLevel=String(masterLevel);
+    const previousMasterLevel=card.dataset.masterLevel;
+    card.dataset.masterLevel=String(tier.masterLevel||0);
+    if((previousMasterLevel==='10')!==(card.dataset.masterLevel==='10')){
+      const portrait=card.querySelector(':scope > .char-card-portrait-bg');
+      if(portrait){
+        portrait.remove();
+        CharacterCardPortraitService.attach(card,{id:characterId});
+      }
+    }
     this.applyMasterStageBadge(
       card,
       points,
@@ -549,28 +549,28 @@ const CharacterRecordService=Object.freeze({
       detail.appendChild(empty);
     }
   },
-  cycle(card){
+  cycle(card,{all=false}={}){
     if(!card)return false;
-    const character=CharacterCardDataService.get(card.dataset.id);
-    if(!character)return false;
-
-    if(!card.classList.contains('record-detail-open')){
-      card.classList.add('record-detail-open');
-      card.dataset.detailMode='stats';
-      this.renderStats(card,character);
-      return true;
+    const mode=!card.classList.contains('record-detail-open')
+      ?'stats'
+      :card.dataset.detailMode==='stats'?'ranking':null;
+    const screen=all?card.closest('.screen'):null;
+    const cards=all?(screen||card.parentElement)?.querySelectorAll('.char-card[data-id]'):null;
+    for(const target of cards||[card]){
+      const character=CharacterCardDataService.get(target.dataset.id);
+      if(!character)continue;
+      if(!mode){
+        target.classList.remove('record-detail-open');
+        delete target.dataset.detailMode;
+        const detail=target.querySelector(':scope > .char-record-detail');
+        if(detail)delete detail.dataset.detailMode;
+        continue;
+      }
+      target.classList.add('record-detail-open');
+      target.dataset.detailMode=mode;
+      if(mode==='stats')this.renderStats(target,character);
+      else this.renderRanking(target,character);
     }
-
-    if(card.dataset.detailMode==='stats'){
-      card.dataset.detailMode='ranking';
-      this.renderRanking(card,character);
-      return true;
-    }
-
-    card.classList.remove('record-detail-open');
-    delete card.dataset.detailMode;
-    const detail=card.querySelector(':scope > .char-record-detail');
-    if(detail)delete detail.dataset.detailMode;
     return true;
   }
 });

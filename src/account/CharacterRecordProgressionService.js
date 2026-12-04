@@ -68,57 +68,6 @@ const CharacterRecordProgressionService={
     return {win:30,loss:0};
   },
 
-  teamSize(pid){
-    const member=
-      RoomService.members.get(pid);
-    const teamId=member?.team;
-    if(!teamId)return 1;
-
-    return Math.max(
-      1,
-      RoomService.matchPids().filter(
-        memberPid=>
-          RoomService.members.get(
-            memberPid
-          )?.team===teamId
-      ).length
-    );
-  },
-
-  opposingTeamSize(pid){
-    const member=RoomService.members.get(pid);
-    const ownTeam=member?.team;
-    if(!ownTeam)return 1;
-
-    const counts=new Map();
-    for(const memberPid of RoomService.matchPids()){
-      const teamId=RoomService.members.get(memberPid)?.team;
-      if(!teamId||teamId===ownTeam)continue;
-      counts.set(
-        teamId,
-        (counts.get(teamId)||0)+1
-      );
-    }
-
-    let largest=1;
-    for(const count of counts.values()){
-      largest=Math.max(largest,count);
-    }
-    return largest;
-  },
-
-  teamWinMultiplier(pid){
-    const ownSize=this.teamSize(pid);
-    const opposingSize=this.opposingTeamSize(pid);
-
-    if(opposingSize===1&&(ownSize===2||ownSize===3)){
-      return 1/ownSize;
-    }
-    if(ownSize===1&&opposingSize===2)return 1.5;
-    if(ownSize===1&&opposingSize===3)return 2;
-    return 1;
-  },
-
   won(payload,pid){
     if(
       payload?.teamVictory&&
@@ -166,35 +115,6 @@ const CharacterRecordProgressionService={
     if(placement===teamCount)return 'loss';
     return 'neutral';
   },
-  ffaScoreMultiplier(payload,pid){
-    const placement=this.placement(payload,pid);
-    const teamCount=this.ffaTeamCount(payload);
-    if(placement===null)return {kind:'neutral',multiplier:0};
-    if(placement>=teamCount)return {kind:'loss',multiplier:1};
-
-    if(placement===1){
-      const imbalance=this.teamWinMultiplier(pid);
-      if(imbalance!==1){
-        return {kind:'win',multiplier:imbalance};
-      }
-    }
-
-    if(teamCount>=4){
-      if(placement===1)return {kind:'win',multiplier:4};
-      if(placement===2)return {kind:'neutral',multiplier:2};
-      return {kind:'neutral',multiplier:1};
-    }
-    if(teamCount===3){
-      if(placement===1)return {kind:'win',multiplier:3};
-      return {kind:'neutral',multiplier:1};
-    }
-
-    if(placement===1){
-      return {kind:'win',multiplier:this.teamWinMultiplier(pid)};
-    }
-    return {kind:'loss',multiplier:1};
-  },
-
   characterId(pid){
     const entity=
       OnlineParticipantEntityService.entity(
@@ -619,62 +539,13 @@ const CharacterRecordProgressionService={
             pid
           );
 
-    const ffaScore=
-      snapshot?.ffaScore||(mode===MatchModeService.FFA
-        ?this.ffaScoreMultiplier(
-            payload,
-            pid
-          )
-        :null);
-
-    const requestedDelta=
-      Math.round(
-        mode===MatchModeService.FFA
-          ?(
-              ffaScore?.kind==='neutral'
-                ?0
-                :ffaScore?.kind==='loss'
-                ?values.loss*
-                  (
-                    ffaScore?.multiplier||
-                    1
-                  )
-                :values.win*
-                  (
-                    ffaScore?.multiplier||
-                    1
-                  )
-            )
-          :mode===MatchModeService.TEAM
-            ?(
-                won
-                  ?values.win*3
-                  :values.loss
-              )
-            :(
-                won
-                  ?values.win
-                  :values.loss
-              )
-      );
-
-    const floor=
-      Math.max(
-        0,
-        Number(tier.min)||0
-      );
-
-    const after=
-      Math.round(
-        requestedDelta<0
-          ?Math.max(
-              floor,
-              before+
-                requestedDelta
-            )
-          :before+
-            requestedDelta
-      );
+    const teamCount=this.ffaTeamCount(payload);
+    const requestedDelta=mode===MatchModeService.FFA
+      ?(placement===null||teamCount<2||placement>teamCount
+        ?0
+        :Math.round(values.loss+(values.win-values.loss)*(teamCount-placement)/(teamCount-1)))
+      :won?values.win:values.loss;
+    const after=before+requestedDelta;
 
     return {
       token:
@@ -692,7 +563,6 @@ const CharacterRecordProgressionService={
       requestedDelta,
       mode,
       placement,
-      ffaScore,
       outcome:
         mode===MatchModeService.FFA
           ?(

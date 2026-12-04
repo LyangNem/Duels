@@ -65,7 +65,7 @@
                 when: "on-hit",
                 resource: "health",
                 recipient: "source",
-                missingResourceRatio: 0.2,
+                missingResourceRatio: 0.15,
                 presentation: "none"
               },
               {type: "mode.toggle", when: "on-delivery", stateKey: "nanamnang-weapon-action", values: ["a", "b"]}
@@ -86,7 +86,7 @@
             when: "on-hit",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.2,
+            missingResourceRatio: 0.15,
             presentation: "none"
           },
         {"type": "mode.toggle","when": "on-delivery","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
@@ -143,7 +143,7 @@
             type: "resource.restore",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.7,
+            missingResourceRatio: 0.8,
             presentation: "none"
           },
           {

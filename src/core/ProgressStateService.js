@@ -791,3 +791,7 @@ const ProgressStateService=Object.freeze({
     return false;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(90,entity=>ProgressStateService.clearAll(entity));
+}

@@ -70,7 +70,7 @@
     "rmb": {
       "id": "attack.dazbin.rmb",
       "damageRatio": 0.3333333333333333,
-      "cost": 500,
+      "cost": 600,
       "cd": 400,
       "range": 820,
       "modules": [

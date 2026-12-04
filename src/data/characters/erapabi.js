@@ -152,7 +152,7 @@
       },
       counter: {
         id: "attack.erapabi.counter",
-        damageRatio: 6,
+        damageRatio: 5,
         cost: 0,
         cd: 300,
         range: 170,

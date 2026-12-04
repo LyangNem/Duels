@@ -628,11 +628,13 @@ const InstalledAreaFieldService=Object.freeze({
     source,
     state,
     target,
-    now
+    now,
+    targetReplaced=false
   ){
     let triggered=false;
 
     for(const module of this.triggerModules(state)){
+      if(targetReplaced&&(module.type==='status.apply'||module.type==='modifier.set'&&Number(module.value)<0))continue;
       triggered=
         this.applyTriggerModule(
           source,
@@ -710,6 +712,7 @@ const InstalledAreaFieldService=Object.freeze({
       return {triggered:false,hit:false};
     }
 
+    let targetReplaced=false;
     let triggered=false;
     let hit=false;
 
@@ -783,7 +786,9 @@ const InstalledAreaFieldService=Object.freeze({
             resolved:0,
             finished:false
           },
-          Number(area?.angle)||0
+          Number(area?.angle)||0,
+          null,
+          result
         );
       }
 
@@ -829,6 +834,7 @@ const InstalledAreaFieldService=Object.freeze({
         };
       }
 
+      targetReplaced=result.targetReplaced===true;
       triggered=hit||triggered;
     }
 
@@ -837,7 +843,8 @@ const InstalledAreaFieldService=Object.freeze({
         source,
         state,
         target,
-        now
+        now,
+        targetReplaced
       )||triggered;
 
 

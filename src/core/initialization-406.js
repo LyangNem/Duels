@@ -39,10 +39,9 @@ window.addEventListener('keydown',event=>{
   if(
     event.code==='Backquote'&&
     DebugAccessService.canUse()&&
-    (
-      DebugPanel.open||
-      !DebugPanel.isTypingTarget(event.target)
-    )
+    !event.isComposing&&
+    !DebugPanel.isTypingTarget(event.target)&&
+    !DebugPanel.isTypingTarget()
   ){
     event.preventDefault();
     event.stopPropagation();
@@ -52,6 +51,7 @@ window.addEventListener('keydown',event=>{
   }
 
   if(DebugPanel.capturesGameInput()){
+    if(DebugPanel.handleTargetShortcut(event))return;
     if(event.code==='Escape'&&!DebugPanel.isTypingTarget(event.target)){
       event.preventDefault();
       event.stopPropagation();
@@ -61,9 +61,19 @@ window.addEventListener('keydown',event=>{
   }
 
 
+  const tagSlot=['Digit1','Digit2','Digit3'].indexOf(event.code);
+  if(TagMatchService.roundActive&&OnlineDuelService.active&&Training.active&&tagSlot>=0&&
+    !DebugPanel.isTypingTarget(event.target)){
+    if(OnlineChatService.handleKeydown(event))return;
+    event.preventDefault();
+    if(!event.repeat)TagMatchService.switchLocal(tagSlot);
+    return;
+  }
+
   if(CharacterCommandInputService.handleKeydown(event))return;
 
   if(OnlineChatService.handleKeydown(event))return;
+
 
   if(!Training.active)return;
   Training.keys.add(event.code);

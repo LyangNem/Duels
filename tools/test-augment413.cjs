@@ -13,9 +13,9 @@ check("s.health=100;dam(t,s,100);s.health===1&&s.augmentState.lifeUses.size===1&
 init('airi',['thorn_armor']);
 R("s.health=100;DamagePipeline.apply({source:t,target:s,attack:s.character.attacks.lmb,execution:AttackExecutionService.create(t,s.character.attacks.lmb),amountOverride:100})");
 await Promise.resolve();check('!s.alive&&t.health===9970');
-init('raise',['equiv_trade']);check('var before=s.stamina;Training.use("lmb");before-s.stamina===39');
+init('raise',['equiv_trade']);check('var before=s.stamina;Training.use("lmb");before-s.stamina===30');
 init('gereta',['gum_shield']);R('s.stamina=0;Training.use("rmb")');T(1500);
-check('ChargedAttackService.update(s,1500);var charge=ChargedAttackService.states(s)[0];charge.frozenProgress==null&&charge.drained>200');
+check('ChargedAttackService.update(s,1500);var charge=ChargedAttackService.states(s)[0];charge.frozenProgress==null&&charge.drained>100');
 init('airi',['gum_shield']);check('s.stamina=300;StaminaService.spend(s,400);s.health===1175&&s.stamina===0');
 init('sherina',['big_weapon']);
 check('var a=AugmentService.prepareAttack(s,ChargedAttackService.dynamicSpec(s.character.attacks.lmb,0.5));TriggeredAttackService.execute(s,a,0);Math.abs(a.range-574.56)<1e-6&&Training.fx.find(f=>f.damage)?.range===a.range');

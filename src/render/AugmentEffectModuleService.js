@@ -98,6 +98,12 @@ const AugmentEffectModuleService=Object.freeze({
   conditionMatches(entity,augment,effect,condition,context){
     if(!condition)return true;
     const now=Number(context.now)||performance.now();
+    if(condition.type==='health.crossed-below'){
+      const target=context.target;
+      if(!target?.alive||context.targetReplaced)return false;
+      const threshold=Number(condition.value)*target.maxHealth;
+      return target.health<threshold&&target.health+context.healthDamage>=threshold;
+    }
     if(condition.type==='damage.positive')return Number(context.healthDamage)>0;
     if(condition.type==='impact.direct'){
       return !CCService.isDotImpact(context.impact);
@@ -378,7 +384,7 @@ const AugmentEffectModuleService=Object.freeze({
       }
       if(module.type==='status.apply'){
         const target=context.target;
-        if(!target||!COMBAT_STATUS_DEFS[module.status])continue;
+        if(!target||context.targetReplaced||!COMBAT_STATUS_DEFS[module.status])continue;
         const data={...(module.data||{}),sourceEntityId:entity.id};
         if(module.valueFromPipeline)data.value=value;
         const duration=Math.max(0,Number(module.duration)||0)*(module.durationPerStack?count:1);
@@ -455,15 +461,16 @@ const AugmentEffectModuleService=Object.freeze({
             module.valueRef&&typeof module.valueRef==='object'
               ?CharacterPassiveBuffService.value(entity,module.valueRef)
               :Number(module.value)||0;
+          let modifierValue=resolvedModifierValue*(module.perStack===false?1:count);
+          if(Number.isFinite(module.accumulateMax)){
+            const previous=BuffService.live(entity,module.stat,now).find(item=>item.sourceId===sourceId);
+            modifierValue=Math.min(module.accumulateMax,(Number(previous?.value)||0)+modifierValue);
+            if(previous?.value===modifierValue)continue;
+          }
           BuffService.set(
             entity,
             module.stat,
-            resolvedModifierValue*
-              (
-                module.perStack===false
-                  ?1
-                  :count
-              ),
+            modifierValue,
             sourceId,
             duration,
             {tags:TagService.effectTags(effect)}

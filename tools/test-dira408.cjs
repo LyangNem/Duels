@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');const {run,setClock}=require('./support/runtime-harness.cjs');
 const eq=(s,v)=>assert.equal(run(s),v,s);
 setClock(1000);run(`Training.selectedCharacterId='dira';Training.start();Training.settings.infiniteStamina=false;Training.settings.invulnerable=false;Training.player.x=500;Training.player.y=500;Training.dummy.x=900;Training.dummy.y=500;Training.dummy.invulnerable=false;DebugMapService.walls=()=>[];DebugMapService.movementWalls=()=>[];Training.mouseWorld=()=>({x:900,y:900});Training.aimAngle=()=>0;var d=Training.player,cs=CookingService.state(d,true),ch=d.character;`);
-eq('ch.attacks.fryingPan.modules[0].radius',40);eq('ch.attacks.fryingPan.modules[0].hitRadius',40);eq('ch.attacks.fryingPan.modules[2].style.radius',45);eq('ch.attacks.ingredient.modules[0].radius',30);eq('ch.attacks.ingredient.modules[1].walls',true);eq('ch.cooking.ingredientCapacity',10);eq('ch.cooking.mealCapacity',5);eq('ch.cooking.mealStaminaRatioPerIngredient',.4);eq('!!ch.attacks.stove',false);eq('Object.keys(ch.summons||{}).length',0);eq('ch.tooltipSkills.some(s=>/스토브/.test(s.text+s.name))',false);
+eq('ch.attacks.fryingPan.modules[0].radius',40);eq('ch.attacks.fryingPan.modules[0].hitRadius',40);eq('ch.attacks.fryingPan.modules[2].style.radius',45);eq('ch.attacks.ingredient.modules[0].radius',30);eq('ch.attacks.ingredient.modules[1].walls',true);eq('ch.cooking.ingredientCapacity',10);eq('ch.cooking.mealCapacity',5);eq('ch.cooking.mealStaminaAmountPerIngredient',400);eq('!!ch.attacks.stove',false);eq('Object.keys(ch.summons||{}).length',0);eq('ch.tooltipSkills.some(s=>/스토브/.test(s.text+s.name))',false);
 // An actual frying-pan hit grants two ingredients once, and ingredients pass walls.
 run(`var ex=AttackExecutionService.create(d,ch.attacks.fryingPan,0);AttackModuleService.onHit(d,Training.dummy,ch.attacks.fryingPan,{execution:ex},0,{});AttackModuleService.onHit(d,Training.dummy,ch.attacks.fryingPan,{execution:ex},0,{});`);eq('cs.ingredients',1);
 run(`CookingService.acquire(d,30);`);eq('cs.ingredients',10);eq('ch.worldGaugeModules[1].segments.length',10);
@@ -33,7 +33,7 @@ assert.ok(run('enemy.forcedMotion'),'eating should push nearby enemy');
 setClock(4000);run(`ProjectileService.clear();enemy.forcedMotion=null;enemy.x=880;enemy.y=500;var ally=EntityService.create({id:'ally408',kind:'player',teamId:d.teamId,x:800,y:500,maxHealth:1000,maxStamina:2000,stamina:0,radius:20});ally.character=GAME_DATA.characters.shubi;ally.health=100;cs.mealCount=1.5;CookingService.syncReady(d);Training.mouseWorld=()=>({x:800,y:500});DebugMapService.walls=()=>[{x:640,y:400,w:20,h:200}];`);
 eq("Training.use('rmb')",true);eq('cs.mealCount',0);
 for(let i=1;i<=30;i++){setClock(4000+i*17);run(`ProjectileService.update(1,${4000+i*17})`)}
-eq('ally.health',400);assert.ok(Math.abs(run('ally.stamina')-1200)<1e-6);eq('enemy.forcedMotion.distance',240);eq('enemy.forcedMotion.directionX',1);
+eq('ally.health',400);assert.ok(Math.abs(run('ally.stamina')-600)<1e-6);eq('enemy.forcedMotion.distance',240);eq('enemy.forcedMotion.directionX',1);
 // Empty inventory consumes no resources and does not stun; snapshots retain separate caps.
 setClock(5000);run(`cs.ingredients=0;cs.mealCount=0;CookingService.syncReady(d);Training.mouseWorld=()=>({x:1300,y:900});var savedStamina=d.stamina;Training.use('rmb');`);eq('d.stamina',run('savedStamina'));eq("!!CCService.active(d,'stun',5000)",false);
 run(`CookingService.applyRemote(d,{ingredients:99,mealCount:99,thrownMealCount:99,cookingCount:99});`);eq('cs.ingredients',10);eq('cs.mealCount',5);eq('cs.thrownMealCount',5);
@@ -46,7 +46,7 @@ function flush(){for(let pass=0;pass<12;pass++){let changed=false;for(let i=0;i<
 peers[0].run('CookingService.state(source,true).mealCount=1.5;CookingService.syncReady(source);Training.use("rmb")');flush();
 assert.equal(peers[1].run('ProjectileService.items.filter(p=>p.attack.id==="attack.dira.meal").length'),1,'stale remote inventory must still replay the meal');
 for(let i=1;i<=30;i++){for(const h of peers){h.setClock(1000+i*17);h.run(`ProjectileService.update(1,${1000+i*17})`)}flush();}
-assert.equal(peers[1].run('ally.health'),400,'ally owner heals only once');assert.ok(Math.abs(peers[1].run('ally.stamina')-1200)<1e-6);assert.equal(peers[0].run('victim.forcedMotion.distance'),240,'other client receives recipient-origin push');
+assert.equal(peers[1].run('ally.health'),400,'ally owner heals only once');assert.ok(Math.abs(peers[1].run('ally.stamina')-600)<1e-6);assert.equal(peers[0].run('victim.forcedMotion.distance'),240,'other client receives recipient-origin push');
 // Cooking itself is authoritatively owned, while both clients display the self stun.
 for(const h of peers){h.setClock(2000);h.run('Training.mouseWorld=()=>({x:1300,y:900})')}
 peers[0].run('CookingService.acquire(source,20);Training.use("rmb")');flush();

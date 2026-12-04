@@ -13,7 +13,7 @@ const CharacterCardInteractionService=Object.freeze({
     event.preventDefault();
     event.stopPropagation();
     CharacterTooltip.hide();
-    CharacterRecordService.cycle(card);
+    CharacterRecordService.cycle(card,{all:event.shiftKey});
     return true;
   },
 

@@ -20,7 +20,6 @@ function client(pid,character='runef'){
 }
 const advance='for(let i=0;i<150;i++)ProjectileService.update(1)';
 const health=h=>h.run('target.health');
-function settle(h){h.setClock(1050);h.run('SimulationScheduleService.update(1050)');}
 for(const [char,key,damage] of [['runef','fire',400],['siro','rmb',80],['veleu','rmb',400],['kines','lmb',100],['elin','lmb',100],['ezrail','lmb',150]]){
   for(const block of [true,false]){
     if(char==='elin'&&!block)continue; // Orb ignores body collisions and bursts at its destination.
@@ -33,12 +32,12 @@ for(const [char,key,damage] of [['runef','fire',400],['siro','rmb',80],['veleu',
     const report=defender.packet(kind);assert.ok(report,char+' defender terminal event');
     owner.run('guard.y=760;'+advance);victim.run('guard.y=760;'+advance);
     assert.equal(health(victim),1000,char+' remote range expiry cannot hurt');
-    owner.setClock(1049);
-    owner.run('SimulationScheduleService.update(1049)');
+    owner.receive('P3',victim.packet('duel-projectile-path-clear'));
+    owner.setClock(1500);
+    owner.run('SimulationScheduleService.update(1500)');
     assert.equal(owner.packet('duel-projectile-impact-confirmed'),null,char+' waits for earlier collision reports');
     owner.receive('P2',report);victim.receive('P2',report);
     assert.equal(health(victim),1000);
-    settle(owner);
     const commit=owner.packet('duel-projectile-impact-confirmed');
     if(block){
       assert.equal(commit,null,char+' delayed guard cancels queued range');
@@ -51,6 +50,71 @@ for(const [char,key,damage] of [['runef','fire',400],['siro','rmb',80],['veleu',
     }
   }
 }
+for(const [char,key] of [['runef','fire'],['veleu','rmb'],['veleu','rmbBoostedFlight']]){
+  const owner=client('P1',char),defender=client('P2',char);
+  for(const h of [owner,defender])h.run("OnlineDuelService.remotePids=OnlineDuelService.remotePids.filter(pid=>pid!=='P3')");
+  for(const h of [owner,defender])h.run(`var attack=source.character.attacks['${key}'];
+    guard.x=700;target.y=800;TriggeredAttackService.execute(source,attack,0);`);
+  owner.run('var frames=Math.ceil(325/attack.modules.find(m=>m.type==="delivery.projectile").speed);for(let i=0;i<frames;i++)ProjectileService.update(1)');
+  assert.equal(owner.run('ProjectileService.items.length'),1,char+' predicted overlap keeps the carrier');
+  defender.run(advance);
+  const report=defender.packet('duel-projectile-impact-confirmed');
+  assert.equal(report?.reason,'target');
+  owner.receive('P2',report);
+  const commit=owner.packet('duel-projectile-impact-confirmed');
+  assert.equal(commit?.reason,'target');
+  assert.deepEqual(commit.impactPoint,report.impactPoint);
+}
+for(const [char,key] of [['runef','fire'],['veleu','rmb'],['veleu','rmbBoostedFlight']]){
+  for(const end of ['guard','range','wall']){
+    const [owner,defender]=['P1','P2'].map(pid=>client(pid,char));
+    for(const h of [owner,defender]){
+      h.run(`OnlineDuelService.remotePids=OnlineDuelService.remotePids.filter(pid=>pid!=='P3');
+        var attack=source.character.attacks['${key}'];guard.x=source.x+attack.range-35;guard.y=555;target.y=800;
+        if('${end}'==='wall')DebugMapService.walls=()=>[{x:640,y:400,w:60,h:200}];`);
+    }
+    owner.run('TriggeredAttackService.execute(source,attack,0)');
+    const launch=owner.packet('duel-triggered-attack');
+    assert.equal(defender.receive('P1',launch),true);
+    if(end==='guard')defender.run("AttackGuardService.activate(guard,{shape:'circle',range:65,duration:3000},0)");
+    owner.run(advance);
+    owner.setClock(2200);owner.run('SimulationScheduleService.update(2200)');
+    assert.equal(owner.packet('duel-projectile-impact-confirmed'),null);
+    defender.receive('P1',owner.packet('duel-projectile-path-clear'));
+    defender.run(advance);
+    const kind=end==='guard'?'duel-projectile-guard-resolved':'duel-projectile-path-clear';
+    const verdict=defender.packet(kind);
+    owner.receive('P2',verdict);owner.receive('P2',verdict);
+    const commit=owner.packet('duel-projectile-impact-confirmed');
+    if(end==='guard'){
+      assert.equal(defender.packet('duel-projectile-path-clear'),null);
+      assert.equal(commit,null,char+' long-delayed shield consumes projectile');
+    }else{
+      assert.equal(commit?.reason,end);
+      assert.equal(owner.run("sent.filter(p=>p.terminalCommit).length"),1);
+      assert.equal(commit.impactPoint.x,end==='range'?400+owner.run('attack.range'):640-owner.run('attack.modules.find(m=>m.type==="delivery.projectile").radius'));
+    }
+  }
+}
+for(const front of ['guard','target']){
+  // A target's early report must not erase another peer's still-flying copy.
+  const [owner,defender,victim]=['P1','P2','P3'].map(pid=>client(pid));
+  for(const h of [owner,defender,victim])h.run(`guard.x=${front==='guard'?640:880};target.x=760;target.y=500;
+    TriggeredAttackService.execute(source,source.character.attacks.fire,0)`);
+  owner.run(advance);victim.run(advance);
+  const contact=victim.packet('duel-projectile-impact-confirmed');
+  owner.receive('P3',contact);
+  defender.receive('P3',contact);
+  assert.equal(defender.run('ProjectileService.items.length'),1);
+  defender.run("AttackGuardService.activate(guard,{shape:'circle',range:50,duration:3000},0);"+advance);
+  const kind=front==='guard'?'duel-projectile-guard-resolved':'duel-projectile-path-clear';
+  owner.receive('P2',defender.packet(kind));
+  const commit=owner.packet('duel-projectile-impact-confirmed');
+  if(front==='guard')assert.equal(commit,null);
+  else assert.deepEqual(commit?.impactPoint,contact.impactPoint);
+}
+console.log('PASS Runef and both Veleu rockets: delayed shield, range and wall, duplicate reports, multi-peer path order');
+console.log('PASS predicted contact keeps the Runef fireball and Veleu rockets until target confirmation');
 console.log('PASS delayed guard and target reports, duplicate commits: Runef, Siro, Veleu, Kines, Elin and Ezrail');
 {
  const [owner,ally,other]=['P1','P2','P3'].map(pid=>client(pid,'bell'));
@@ -93,7 +157,9 @@ console.log('PASS stealth continuity, neutral spectator and reveal before snapsh
   const contact=ally.packet('duel-projectile-impact-confirmed');
   assert.ok(contact,'ally-owned contact is reported');
   owner.run('guard.y=760;'+advance);
-  owner.receive('P2',contact);settle(owner);
+  victim.run('guard.y=760;'+advance);
+  owner.receive('P3',victim.packet('duel-projectile-path-clear'));
+  owner.receive('P2',contact);
   const outcome=owner.packet('duel-projectile-impact-confirmed');
   assert.deepEqual(outcome.impactPoint,contact.impactPoint);
   victim.receive('P1',outcome);
@@ -104,3 +170,29 @@ console.log('PASS stealth continuity, neutral spectator and reveal before snapsh
   assert.match(h.run("CharacterDescriptionService.html(source.character)"),/피격 시 회복 취소/);
 }
 console.log('PASS Ezrail ally contact and Nanamnang description');
+
+for(const [id,stateKey,duration,angle] of [
+  ['siro','movement:siro-jump',700,0],
+  ['jerry','movement:jerry-blast-jump',520,Math.PI]
+]){
+  delete require.cache[hpath];
+  const h=require(hpath);
+  h.c.queueMicrotask=()=>{};
+  h.setClock(1000);
+  h.run(`Training.selectedCharacterId='${id}';Training.start();var jumper=Training.player;
+    jumper.x=jumper.radius+12;jumper.y=500;DebugMapService.movementWalls=()=>[];
+    var counter=jumper.character.attacks.counter;
+    AttackModuleService.afterAttack(jumper,counter,${angle},AttackExecutionService.create(jumper,counter,${angle}));`);
+  assert.equal(h.run(`jumper.actionState.get('${stateKey}').distance`),12);
+  let previous=1000;
+  for(const offset of [duration/2,duration-1,duration]){
+    const now=1000+offset;
+    h.setClock(now);
+    h.run(`MovementAbilityService.update(jumper,${now},${now-previous})`);
+    assert.equal(h.run(`jumper.actionState.has('${stateKey}')`),offset<duration);
+    assert.ok(h.run('jumper.x>=jumper.radius-1e-6'));
+    previous=now;
+  }
+  assert.ok(h.run('Math.abs(jumper.x-jumper.radius)<1e-6'));
+}
+console.log('PASS Siro and Jerry jump arcs land inside the boundary at full duration');

@@ -1040,7 +1040,7 @@ const AttackModuleService=Object.freeze({
               source,target,attack:spec,execution:volley?.execution||null,impact
             });
             if(result.hit&&result.authoritative!==false&&!result.duplicateExecutionHit){
-              AttackModuleService.onHit(source,target,spec,volley,angle,module);
+              AttackModuleService.onHit(source,target,spec,volley,angle,module,result);
               volley.hits++;
             }
           }
@@ -3303,7 +3303,8 @@ const AttackModuleService=Object.freeze({
     spec,
     volley,
     attackAngle,
-    deliveryModule=null
+    deliveryModule=null,
+    hitResult=null
   ){
     const execution=volley?.execution;
     const relation=
@@ -3320,6 +3321,11 @@ const AttackModuleService=Object.freeze({
         Training.sessionMode!=='online'||
         EntitySimulationAuthorityService.isLocal(target)
       );
+
+    // Effect-only area attacks can deliver hostile effects without entering the damage pipeline.
+    if(!hitResult&&spec.effectsOnly===true&&relation==='enemy'&&EntitySimulationAuthorityService.isLocal(target)){
+      NaturalHealthRegenActivityService.mark(target);
+    }
 
     const beforeHitStatuses=new Map();
     const snapshotNow=performance.now();
@@ -3364,9 +3370,7 @@ const AttackModuleService=Object.freeze({
         )
       )return;
 
-      if(source!==target&&typeof CCService!=='undefined'&&CCService.isImmune?.(target)&&
-        (type==='movement.knockback'||type==='movement.neutralize-knockback'||type==='movement.pull'||type==='movement.projectile-tether'||
-          type==='modifier.set'&&Number(module.value)<0&&module.recipient==='target'))return;
+      if(hitResult?.targetReplaced&&type==='status.apply')return;
       const hitPhase=String(deliveryModule?.phase||'');
       if(
         module?.when==='on-projectile-outbound-hit'&&
@@ -3376,6 +3380,12 @@ const AttackModuleService=Object.freeze({
         module?.when==='on-projectile-return-hit'&&
         hitPhase!=='returning'
       )return;
+
+      const crowdControlMotion=type==='movement.knockback'||type==='movement.neutralize-knockback'||
+        type==='movement.pull'||type==='movement.projectile-tether';
+      if(source!==target&&(crowdControlMotion||type==='modifier.set'&&Number(module.value)<0&&module.recipient==='target')&&
+        (hitResult?.targetReplaced||CCService.isImmune(target)||
+          crowdControlMotion&&AugmentService.consumeCrowdControlResistance(target,performance.now())))return;
 
       if(type==='cooking.acquire'&&module.when==='on-hit'){
         if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(source))return;

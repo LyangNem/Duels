@@ -1213,3 +1213,14 @@ const MultiClickAttackService=Object.freeze({
     return true;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(80,(entity,now)=>{
+    let changed=false;
+    for(const attack of Object.values(entity.character?.attacks||{})){
+      const config=MultiClickAttackService.config(attack);
+      if(config)changed=MultiClickAttackService.clearRuntime(entity,config,now)||changed;
+    }
+    return changed;
+  });
+}

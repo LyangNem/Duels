@@ -29,20 +29,20 @@
       "key": "LMB HOLD",
       "name": "정신 차려요!",
       "attack": "lmb",
-      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.amount}"}, {"type": "neutral", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
+      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.amount}"}, {"type": "immunity", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.charge.costMax}"
     },
     {
       "key": "RMB",
       "name": "긴급 구조",
       "attack": "rmb",
-      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 회복 {v:attacks.rescueAid.modules.1.amount}"}, {"type": "neutral", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
+      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 회복 {v:attacks.rescueAid.modules.1.amount}"}, {"type": "immunity", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "마약성 진통제",
       "attack": "counter",
-      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {v:attacks.counter.modules.1.amount}"}, {"type": "neutral", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
+      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {v:attacks.counter.modules.1.amount}"}, {"type": "immunity", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
     }
   ],
   "attacks": {

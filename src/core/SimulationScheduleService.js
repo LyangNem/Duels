@@ -17,14 +17,14 @@ const SimulationScheduleService={
   clear(){
     this.items.length=0;
   },
-  clearSource(source){
+  clearSource(source,{preserveWorld=false}={}){
     if(!source)return false;
 
     let write=0;
     let removed=false;
     for(const item of this.items){
       if(
-        item?.source===source
+        item?.source===source&&(!preserveWorld||item.lifetime!=='world')
       ){
         removed=true;
         continue;
@@ -244,3 +244,14 @@ const SimulationScheduleService={
     this.items.length=write;
   }
 };
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(70,(entity,now,reason)=>{
+    const cancelled=SimulationScheduleService.clearSource(entity,{preserveWorld:reason==='tag'});
+    const pending=!!entity.abilityPending?.size;
+    const preview=!!entity.attackPreview;
+    entity.abilityPending?.clear();
+    if(preview)entity.attackPreview=null;
+    return cancelled||pending||preview;
+  });
+}

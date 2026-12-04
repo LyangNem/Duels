@@ -453,7 +453,7 @@
       "damageRatio": 1.5,
       "cost": 0,
       "cd": 300,
-      "range": 575,
+      "range": 655,
       "modules": [
         {
           "type": "delivery.area",
@@ -463,8 +463,8 @@
           "repeatCount": 4,
           "repeatPathWallPolicy": "block",
           "repeatInterval": 60,
-          "repeatCenterDistanceStart": 100,
-          "repeatCenterDistanceStep": 100,
+          "repeatCenterDistanceStart": 120,
+          "repeatCenterDistanceStep": 120,
           "renderType": "areaCircle"
         },
         {

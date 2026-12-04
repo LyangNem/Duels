@@ -28,7 +28,7 @@
       "key": "RMB HOLD",
       "name": "엑슬래시",
       "attack": "rmb",
-      "text": "선딜레이 후 베기. 홀드할수록 피해와 사거리, 빗나갔을 때의 자체 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자체 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
+      "text": "선딜레이 후 도끼로 내려찍기. 홀드할수록 피해와 사거리, 빗나갔을 때의 자체 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자체 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -70,22 +70,22 @@
     "rmb": {
       "id": "attack.gereta.rmb",
       "damageRatio": 1.3333333333333333,
-      "cost": 200,
+      "cost": 100,
       "cd": 800,
-      "range": 180,
+      "range": 153,
       "charge": {
         "duration": 1500,
-        "costMin": 200,
-        "costMax": 650,
+        "costMin": 100,
+        "costMax": 500,
         "gauge": true,
         "damageRatio": {
           "from": 1.3333333333333333,
-          "to": 5.333333333333333,
+          "to": 4,
           "step": 0.3333333333333333
         },
         "range": {
-          "from": 180,
-          "to": 325
+          "from": 153,
+          "to": 276.25
         },
         "moduleValues": [
           {
@@ -103,7 +103,7 @@
         {
           "type": "delivery.area",
           "shape": "rect",
-          "range": 180,
+          "range": 153,
           "halfWidth": 72,
           "delay": 350,
           "aimMode": "live-source",

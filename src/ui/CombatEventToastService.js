@@ -86,7 +86,8 @@ const CombatEventToastService=Object.freeze({
     const key=
       KillRewardService.key(
         payload.roundToken,
-        payload.deadPid
+        payload.deadPid,
+        payload.roundRespawns
       );
 
     if(this.shownKills.has(key)){

@@ -157,8 +157,7 @@ const RoomMatchLifecycleService=Object.freeze({
     departedTeam
   ){
     return (
-      room.matchMode===
-        MatchModeService.TEAM&&
+      MatchModeService.isTeam(room.matchMode)&&
       !this.teamHasConnectedPlayer(
         room,
         departedTeam
@@ -279,7 +278,7 @@ const RoomMatchLifecycleService=Object.freeze({
         room.duelPhase==='start-countdown'||
         room.duelPhase==='select'
       ){
-        this.applyNextRoundRoster(room);
+        if(!this.applyNextRoundRoster(room))return true;
 
         if(
           room.duelPhase==='start-countdown'
@@ -293,9 +292,7 @@ const RoomMatchLifecycleService=Object.freeze({
 
         if(
           room.duelPhase==='select'&&
-          room.characterReady.size===
-            room.matchPids().length&&
-          room.matchPids().length>=2
+          room.allParticipantsReady(room.characterReady)
         ){
           room.beginStartAugments();
           return true;
@@ -303,8 +300,7 @@ const RoomMatchLifecycleService=Object.freeze({
 
         if(
           room.duelPhase==='start-augment'&&
-          room.startAugments.size===
-            room.matchPids().length
+          room.allParticipantsReady(room.startAugments)
         ){
           room.beginStartCountdown();
         }

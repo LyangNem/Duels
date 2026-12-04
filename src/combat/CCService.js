@@ -32,6 +32,9 @@ const CCService=Object.freeze({
 
     const now=performance.now();
     if(type!=='revive'&&this.isImmune(entity,now)&&String(data.sourceEntityId||sourceId||'')!==String(entity.id))return false;
+    if(type!=='revive'&&COMBAT_STATUS_DEFS[type].kind==='cc'&&
+       (duration===Infinity||Number(duration)>0)&&!data.networkReplicated&&
+       !this.isSelfApplied(entity,{...data,sourceId})&&AugmentService.consumeCrowdControlResistance(entity,now))return false;
     const list=entity.statuses.get(type)||[];
     const params=CombatModifierService.statusParams(type,data);
     const finiteDuration=duration===Infinity

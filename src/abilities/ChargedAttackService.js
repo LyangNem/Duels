@@ -737,3 +737,7 @@ const ChargedAttackService=Object.freeze({
     return false;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(60,entity=>ChargedAttackService.cancel(entity));
+}

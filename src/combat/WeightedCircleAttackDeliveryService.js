@@ -49,8 +49,8 @@ const WeightedCircleAttackDeliveryService=Object.freeze({
       };
       AttackExecutionService.setImpactOrigin(execution,{mode:'point',x:impactOrigin.x,y:impactOrigin.y});
       AttackExecutionService.setKoOrigin(execution,{mode:'point',x:impactOrigin.x,y:impactOrigin.y});
-      AttackModuleService.onHit(source,target,attack,{execution},impactAngle,deliveryModule);
-      if(result.authoritative!==false&&typeof statusStageForTarget==='function'&&statusConfig){
+      AttackModuleService.onHit(source,target,attack,{execution},impactAngle,deliveryModule,result);
+      if(!result.targetReplaced&&result.authoritative!==false&&typeof statusStageForTarget==='function'&&statusConfig){
         StageStatusEffectService.apply(source,target,statusStageForTarget(target),statusConfig,now);
       }
       hitCount++;

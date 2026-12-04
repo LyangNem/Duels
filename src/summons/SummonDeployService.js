@@ -2514,3 +2514,13 @@ const SummonDeployService=Object.freeze({
     return SummonVisualPresentationService.body(ctx,entity,now);
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(20,(entity,now)=>{
+    let changed=false;
+    for(const [stateKey,spec] of Object.entries(entity.character?.summons||{})){
+      if(spec?.carry)changed=SummonDeployService.dropCarry(entity,stateKey,0,now)||changed;
+    }
+    return changed;
+  });
+}

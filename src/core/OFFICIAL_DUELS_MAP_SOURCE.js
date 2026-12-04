@@ -7,6 +7,9 @@
   맵 에디터/전투 시스템은 복원된 동일 tiles 인터페이스만 사용한다.
 */
 const OFFICIAL_DUELS_MAP_SOURCE=Object.freeze([
+    Object.freeze({id:"official-team3-01",name:"교차 광장",mode:"team3",rows:44,cols:64,tileWorldSize:50,wallRects:Object.freeze([[7,7,21,42],[14,18,16,16],[14,18,47,47],[19,19,28,35],[36,36,21,42],[25,29,16,16],[25,29,47,47],[24,24,28,35]])}),
+    Object.freeze({id:"official-team3-02",name:"쌍문 회랑",mode:"team3",rows:44,cols:64,tileWorldSize:50,wallRects:Object.freeze([[8,8,17,26],[8,8,37,46],[14,18,24,24],[14,18,39,39],[19,21,30,30],[19,21,33,33],[35,35,17,26],[35,35,37,46],[25,29,24,24],[25,29,39,39],[22,24,30,30],[22,24,33,33]])}),
+    Object.freeze({id:"official-team3-03",name:"중앙 정원",mode:"team3",rows:44,cols:64,tileWorldSize:50,wallRects:Object.freeze([[8,11,17,19],[8,11,44,46],[14,14,24,28],[14,14,35,39],[19,19,28,31],[19,19,32,35],[32,35,17,19],[32,35,44,46],[29,29,24,28],[29,29,35,39],[24,24,28,31],[24,24,32,35]])}),
     Object.freeze({id:"official-basic-01",name:"오픈맵1",mode:"basic",rows:28,cols:40,tileWorldSize:50,wallRects:Object.freeze([[3,7,10,10],[3,7,29,29],[11,16,10,10],[11,16,29,29],[20,24,10,10],[20,24,29,29]])}),
     Object.freeze({id:"official-basic-02",name:"오픈맵2",mode:"basic",rows:28,cols:40,tileWorldSize:50,wallRects:Object.freeze([[0,6,6,6],[0,6,33,33],[10,10,16,18],[10,10,21,23],[11,12,16,16],[11,12,23,23],[12,15,4,4],[12,15,35,35],[15,16,16,16],[15,16,23,23],[17,17,16,18],[17,17,21,23],[21,27,6,6],[21,27,33,33]])}),
     Object.freeze({id:"official-basic-03",name:"오픈맵3",mode:"basic",rows:28,cols:40,tileWorldSize:50,wallRects:Object.freeze([[5,5,7,11],[5,5,28,32],[6,10,7,7],[6,10,32,32],[17,21,7,7],[17,21,32,32],[22,22,7,11],[22,22,28,32]])}),

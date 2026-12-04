@@ -563,7 +563,8 @@ const AreaAttackService=Object.freeze({
           spec,
           volley,
           resolvedAngle,
-          effectiveModule
+          effectiveModule,
+          result
         );
         volley.hits++;
       }

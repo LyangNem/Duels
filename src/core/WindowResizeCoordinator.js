@@ -12,7 +12,6 @@ const WindowResizeCoordinator={
     this.frame=requestAnimationFrame(()=>{
       this.frame=0;
       CharacterTooltip.hide();
-      MatchSelectionLayoutService.refresh();
 
       if(Training.active){
         Training.resize();

@@ -701,7 +701,9 @@ const TargetPointProjectileService=Object.freeze({
         target,
         projectile.attack,
         projectile.volley,
-        projectile.angle
+        projectile.angle,
+        null,
+        result
       );
     }
 

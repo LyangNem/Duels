@@ -611,6 +611,18 @@ const MovementAbilityService=Object.freeze({
       damagePathSegments:[]
     };
 
+    if(state.trajectory&&state.control==='fixed'&&!state.pathPoints&&!state.reflectWalls){
+      const distance=WorldGeometryService.boundaryRayDistance(
+        state.startX,state.startY,state.angle,state.distance,entity.radius
+      );
+      state.distance=distance;
+      state.speed=state.duration>0?distance*1000/state.duration:0;
+      if(state.targetX!==null){
+        state.targetX=state.startX+Math.cos(state.angle)*distance;
+        state.targetY=state.startY+Math.sin(state.angle)*distance;
+      }
+    }
+
     state.presentationDistance=
       state.control==='fixed'&&!state.pathPoints?.length
         ?CollisionPolicyService.entityTravelDistance(

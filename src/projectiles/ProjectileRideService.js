@@ -339,3 +339,15 @@ const ProjectileRideService=Object.freeze({
     }
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(50,entity=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===ProjectileRideService.KIND){
+        changed=ProjectileRideService.finish(entity,state.stateKey,{resolveEmbedded:entity.alive!==false})||changed;
+      }
+    }
+    return changed;
+  });
+}

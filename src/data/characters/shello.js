@@ -55,7 +55,7 @@
       "key": "RMB/L-Shift",
       "name": "쉴드 어택",
       "attack": "counterParry",
-      "text": "방패 투척. 적중하면 그 위치로 이동", "condition": "패리 반격 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "방패 투척. 적중하면 그 위치로 이동", "condition": "패리 반격 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",

@@ -219,7 +219,7 @@
     "rmb": {
       "id": "attack.roon.rmb",
       "damageRatio": 1,
-      "cost": 800,
+      "cost": 700,
       "cd": 1000,
       "range": 550,
       "presentation": {

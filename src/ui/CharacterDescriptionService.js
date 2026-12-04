@@ -1667,6 +1667,13 @@ const CharacterDescriptionService=Object.freeze({
     const rank=value=>ordered[value.type]??(value.text.startsWith('무력화 넉백')?1:2);
     const combatRows=rows.map(row=>({...row,values:[...(row.values||[])].sort((a,b)=>rank(a)-rank(b))}));
     const has=word=>[...existing,...extra.map(item=>item.text)].some(text=>text.includes(word));
+    const movementModules=(attack.modules||[]).flatMap(module=>[module,module.sourceRelocate]);
+    const hasMovementEvasion=movementModules.some(module=>module?.buffs?.some(buff=>
+      buff.duration==='movement'&&['evasionInvulnerable','invulnerable'].includes(buff.type)
+    ));
+    if(hasMovementEvasion&&!has('이동 중 회피')){
+      extra.push({type:'neutral',text:'이동 중 회피'});
+    }
     for(const module of [...(attack.modules||[]),counter]){
       if(!module||module.conditions?.length||module.wallImpactStatus||module.when&&!['on-hit','after-delivery'].includes(module.when))continue;
       if(module.type==='status.apply'&&labels[module.status]&&Number(module.duration)>0){

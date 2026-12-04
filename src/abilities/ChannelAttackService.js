@@ -813,3 +813,15 @@ const ChannelAttackService=Object.freeze({
     return updated;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(41,(entity,now)=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===ChannelAttackService.KIND){
+        changed=ChannelAttackService.stop(entity,state.stateKey,now,{applyCooldown:false,createStopField:false})||changed;
+      }
+    }
+    return changed;
+  });
+}

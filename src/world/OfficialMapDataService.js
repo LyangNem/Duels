@@ -16,6 +16,12 @@ const OfficialMapDataService=Object.freeze({
       tileWorldSize:
         DUELS2_TILE_WORLD_SIZE
     }),
+    team3:Object.freeze({
+      label:'3대3',
+      cols:64,
+      rows:44,
+      tileWorldSize:DUELS2_TILE_WORLD_SIZE
+    }),
     team:Object.freeze({
       label:'팀전',
       cols:50,
@@ -129,7 +135,7 @@ const OfficialMapDataService=Object.freeze({
         isFfa:
           record.mode==='ffa',
         isTeam:
-          record.mode==='team',
+          record.mode==='team'||record.mode==='team3',
         tileWorldSize:
           record.tileWorldSize,
         worldWidth:

@@ -832,7 +832,7 @@ const AttackGuardService=Object.freeze({
 
     this.broadcastProjectileResolution(
       projectile,
-      'return',guard
+      'return',guard.source
     );
 
     return changed||
@@ -861,18 +861,15 @@ const AttackGuardService=Object.freeze({
       );
     }
 
-    if(projectile.behavior?.impact?.authoritativeTerminal===true){
-      ProjectileImpactService.cancelTerminal(projectile.source,projectile.networkKey,projectile.travel);
-    }
     this.broadcastProjectileResolution(
       projectile,
-      'remove',guard
+      'remove',guard.source
     );
     ProjectileService.finish(projectile,projectile.hadHit===true);
     ProjectileService.items.splice(index,1);
     return true;
   },
-  broadcastProjectileResolution(projectile,outcome,guard=null){
+  broadcastProjectileResolution(projectile,outcome,defender){
     if(
       Training.sessionMode!=='online'||
       !OnlineDuelService.active
@@ -886,6 +883,11 @@ const AttackGuardService=Object.freeze({
       );
     if(!ownerPid)return false;
 
+    if(outcome==='remove'&&projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)){
+      projectile.terminalReported=true;
+      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
+      record.guardDistance=Math.min(record.guardDistance,projectile.travel);
+    }
     return OnlineDuelService.sendProjectileGuardResolved(
       ownerPid,
       String(projectile?.networkKey||''),
@@ -899,7 +901,7 @@ const AttackGuardService=Object.freeze({
         x:Number(projectile?.x)||0,
         y:Number(projectile?.y)||0
       },
-      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
+      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(defender)}
     );
   },
   resolveProjectile(projectile,index,guard,now){
@@ -968,6 +970,7 @@ const AttackGuardService=Object.freeze({
         continue;
       }
       if(!this.hostile(guard,projectile.source)||guard.handledProjectiles?.has(projectile))continue;
+      if(projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
       const contact=this.contactPoint(guard,projectile);
       if(contact&&(!nearestContact||contact.distance<nearestContact.distance)){
         nearest=guard;nearestContact=contact;

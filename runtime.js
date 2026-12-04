@@ -469,316 +469,6 @@ const AccountService = Object.freeze({
   }
 });
 
-/*
- * 2026-10-31까지의 기존 계정 마이그레이션에만 사용한다.
- * 일반 로그인/회원가입/계정 load/save 기능은 제거했다.
- * AccountService는 공통 Worker 요청과 legacy ID 정규화에만 사용한다.
- */
-const LegacyMigrationService=Object.freeze({
-  bytesToHex(bytes){
-    return Array.from(
-      bytes instanceof Uint8Array
-        ?bytes
-        :new Uint8Array(bytes),
-      byte=>
-        byte.toString(16)
-          .padStart(2,'0')
-    ).join('');
-  },
-  hexToBytes(hex){
-    const value=String(hex||'');
-    const result=
-      new Uint8Array(
-        Math.floor(value.length/2)
-      );
-
-    for(
-      let index=0;
-      index<result.length;
-      index++
-    ){
-      result[index]=
-        parseInt(
-          value.slice(
-            index*2,
-            index*2+2
-          ),
-          16
-        )||0;
-    }
-
-    return result;
-  },
-  async hashPassword(
-    password,
-    saltHex,
-    iterations=150000
-  ){
-    if(!crypto?.subtle){
-      throw new Error(
-        '이 브라우저에서는 안전한 비밀번호 해시를 사용할 수 없습니다.'
-      );
-    }
-
-    const key=
-      await crypto.subtle.importKey(
-        'raw',
-        new TextEncoder().encode(
-          String(password)
-        ),
-        {name:'PBKDF2'},
-        false,
-        ['deriveBits']
-      );
-
-    const bits=
-      await crypto.subtle.deriveBits(
-        {
-          name:'PBKDF2',
-          salt:this.hexToBytes(
-            saltHex
-          ),
-          iterations,
-          hash:'SHA-256'
-        },
-        key,
-        256
-      );
-
-    return this.bytesToHex(bits);
-  },
-  decodeBase64UrlText(value){
-    let base64=
-      String(value||'')
-        .replace(/-/g,'+')
-        .replace(/_/g,'/');
-
-    while(base64.length%4){
-      base64+='=';
-    }
-
-    const binary=atob(base64);
-    const bytes=
-      new Uint8Array(
-        binary.length
-      );
-
-    for(
-      let index=0;
-      index<binary.length;
-      index++
-    ){
-      bytes[index]=
-        binary.charCodeAt(index);
-    }
-
-    return new TextDecoder()
-      .decode(bytes);
-  },
-  challengePayload(challengeToken){
-    const encoded=
-      String(challengeToken||'')
-        .split('.')[0]||'';
-
-    if(!encoded){
-      throw new Error(
-        '계정 인증 정보를 확인할 수 없습니다.'
-      );
-    }
-
-    try{
-      return JSON.parse(
-        this.decodeBase64UrlText(
-          encoded
-        )
-      );
-    }catch{
-      throw new Error(
-        '계정 인증 정보가 올바르지 않습니다.'
-      );
-    }
-  },
-  challengeMessage(payload){
-    return [
-      'duels-auth-v1',
-      String(payload?.purpose||''),
-      String(payload?.accountId||''),
-      String(payload?.nonce||''),
-      String(payload?.expiresAt||'')
-    ].join('|');
-  },
-  async createChallengeProof(
-    password,
-    challenge
-  ){
-    const hash=
-      await this.hashPassword(
-        password,
-        challenge.salt,
-        Number(
-          challenge.iterations
-        )||150000
-      );
-
-    const payload=
-      this.challengePayload(
-        challenge.challengeToken
-      );
-
-    const key=
-      await crypto.subtle.importKey(
-        'raw',
-        this.hexToBytes(hash),
-        {
-          name:'HMAC',
-          hash:'SHA-256'
-        },
-        false,
-        ['sign']
-      );
-
-    const signature=
-      await crypto.subtle.sign(
-        'HMAC',
-        key,
-        new TextEncoder().encode(
-          this.challengeMessage(
-            payload
-          )
-        )
-      );
-
-    return this.bytesToHex(
-      signature
-    );
-  },
-  async verifyCredentials(
-    accountId,
-    password
-  ){
-    const id=
-      AccountService.normalizeId(
-        accountId
-      );
-
-    if(!id||!password){
-      throw new Error(
-        '아이디와 비밀번호를 입력하세요.'
-      );
-    }
-
-    const challenge=
-      await AccountService.request(
-        '/account/migration/challenge',
-        {
-          method:'POST',
-          body:JSON.stringify({
-            accountId:id
-          })
-        }
-      );
-
-    if(
-      String(
-        challenge?.algorithm||
-        'PBKDF2-SHA256'
-      ).toUpperCase()!==
-      'PBKDF2-SHA256'
-    ){
-      throw new Error(
-        '지원하지 않는 기존 비밀번호 형식입니다.'
-      );
-    }
-
-    const proof=
-      await this.createChallengeProof(
-        password,
-        challenge
-      );
-
-    const verified=
-      await AccountService.request(
-        '/account/migration/verify',
-        {
-          method:'POST',
-          body:JSON.stringify({
-            accountId:id,
-            challengeToken:
-              challenge.challengeToken,
-            proof
-          })
-        }
-      );
-
-    return {
-      ...verified,
-      accountId:id
-    };
-  },
-  async complete(migrationToken){
-    const fb=
-      globalThis.DuelsFirebase;
-
-    const user=
-      fb?.currentUser?.();
-
-    if(!fb||!user){
-      throw new Error(
-        'Firebase 로그인이 필요합니다.'
-      );
-    }
-
-    const firebaseIdToken=
-      await user.getIdToken(true);
-
-    return AccountService.request(
-      '/account/migration/complete',
-      {
-        method:'POST',
-        body:JSON.stringify({
-          migrationToken:
-            String(
-              migrationToken||''
-            ),
-          firebaseIdToken
-        })
-      }
-    );
-  },
-  async cancelBinding(
-    legacyAccountId
-  ){
-    const fb=
-      globalThis.DuelsFirebase;
-
-    const user=
-      fb?.currentUser?.();
-
-    if(!fb||!user){
-      throw new Error(
-        'Firebase 로그인이 필요합니다.'
-      );
-    }
-
-    const firebaseIdToken=
-      await user.getIdToken(true);
-
-    return AccountService.request(
-      '/account/migration/cancel',
-      {
-        method:'POST',
-        body:JSON.stringify({
-          legacyAccountId:
-            AccountService.normalizeId(
-              legacyAccountId
-            ),
-          firebaseIdToken
-        })
-      }
-    );
-  }
-});
-
 /* 계정 UI */
 const AccountUI = Object.freeze({
   setMessage(text = '', kind = '') {
@@ -890,82 +580,6 @@ const AccountUI = Object.freeze({
     this.setMessage();
     this.updateChip();
   },
-  async cancelFirebaseMigration(){
-    const account=AccountState.current;
-    if(
-      !account ||
-      account.firebaseAccount!==true ||
-      !String(account.legacyAccountId||'').trim()
-    ){
-      alert('취소할 마이그레이션 계정이 아닙니다.');
-      return false;
-    }
-
-    const legacyAccountId=String(account.legacyAccountId||'').trim();
-    const confirmed=confirm(
-      `마이그레이션을 취소할까요?\n\n`+
-      `Firebase에 저장된 현재 듀얼즈 계정 데이터는 삭제되고, 기존 GitHub 계정(${legacyAccountId}) 데이터는 그대로 유지됩니다.\n`+
-      `다시 마이그레이션하면 GitHub에 남아 있는 기존 계정 데이터를 기준으로 새로 가져옵니다.`
-    );
-    if(!confirmed)return false;
-
-    const fb=globalThis.DuelsFirebase;
-    const user=fb?.currentUser?.();
-    if(!fb||!user){
-      alert('Firebase 로그인이 필요합니다.');
-      return false;
-    }
-    if(
-      account.firebaseUid &&
-      String(account.firebaseUid)!==String(user.uid)
-    ){
-      alert('현재 Google 계정과 마이그레이션된 계정이 일치하지 않습니다.');
-      return false;
-    }
-
-    try{
-      /* 서버의 1:1 바인딩을 먼저 해제한다. 서버 해제가 실패하면 Firebase 문서는 지우지 않는다. */
-      const cancelled=
-        await LegacyMigrationService.cancelBinding(
-          legacyAccountId
-        );
-
-      if(cancelled?.accountReset!==true){
-        throw new Error(
-          '서버에서 계정 초기화가 완료되지 않았습니다.'
-        );
-      }
-
-      localStorage.removeItem(
-        DUELS3_CONFIG.storageKeys.session
-      );
-      DebugPanel?.close?.();
-      AccountState.current=null;
-      this.updateChip();
-
-      document
-        .getElementById(
-          'duels3-account-gate'
-        )
-        ?.classList.add('hidden');
-
-      FirebaseAccountMigrationUI.open(
-        user
-      );
-
-      FirebaseAccountMigrationUI.message(
-        cancelled?.rankingCleanupPending
-          ?`마이그레이션을 취소했습니다. 계정 초기화는 완료됐고 랭킹 정리는 다음 전체 랭킹 재구축 때 반영됩니다. 기존 GitHub 계정 ${legacyAccountId} 데이터는 그대로 유지됩니다.`
-          :`마이그레이션을 취소했습니다. 기존 GitHub 계정 ${legacyAccountId} 데이터는 그대로 유지되며, 이 Google 계정은 다시 마이그레이션하거나 새 계정으로 시작할 수 있습니다.`,
-        'success'
-      );
-
-      return true;
-    }catch(error){
-      alert(error?.message||'마이그레이션 취소에 실패했습니다.');
-      return false;
-    }
-  },
   setSyncState(text='연결됨',state=''){
     const el=
       document.getElementById(
@@ -1024,7 +638,7 @@ const AccountUI = Object.freeze({
 
 
 /* Firebase 계정 저장소
-   - users/{uid}: 표시 이름/메인 캐릭터/마이그레이션 메타데이터 같은 계정 프로필
+   - users/{uid}: 표시 이름/메인 캐릭터 같은 계정 프로필
    - users/{uid}/data/progress: characterRecords / characterStats
    - permissions는 클라이언트 저장 대상에서 제외한다. */
 const FirebaseProfilePersistenceService=Object.freeze({
@@ -1100,7 +714,7 @@ const FirebaseAccountPersistenceService=Object.freeze({
   async save(account=AccountState.current){
     if(!account||account.isGuest)return account;
     if(account.firebaseAccount!==true){
-      throw new Error('기존 듀얼즈 계정의 직접 저장은 종료되었습니다. Google 계정으로 마이그레이션해주세요.');
+      throw new Error('Google 계정으로 로그인한 뒤 저장할 수 있습니다.');
     }
     const profile=await FirebaseProfilePersistenceService.save(account);
     const next={
@@ -1116,7 +730,7 @@ const FirebaseAccountPersistenceService=Object.freeze({
   }
 });
 
-/* Firebase Google 계정 온보딩 / 기존 계정 마이그레이션 */
+/* Firebase Google 계정 온보딩 */
 const FirebaseAccountCacheService=Object.freeze({
   key(uid){
     return (
@@ -1148,8 +762,6 @@ const FirebaseAccountCacheService=Object.freeze({
       duelsAccountReady:true,
       firebaseUid:uid,
       accountId:uid,
-      legacyAccountId:
-        String(profile.legacyAccountId||''),
       displayName:
         String(profile.displayName||'플레이어')
           .trim()
@@ -1234,68 +846,27 @@ const FirebaseAccountCacheService=Object.freeze({
   }
 });
 
-const FirebaseAccountMigrationUI={
-  legacyAccount:null,
-  migrationToken:'',
+const FirebaseAccountSetupUI={
   firebaseUser:null,
-  gate(){return document.getElementById('duels3-migration-gate')},
+  gate(){return document.getElementById('duels3-account-setup-gate')},
   message(text='',kind=''){
-    const el=document.getElementById('duels3-migration-message');
+    const el=document.getElementById('duels3-account-setup-message');
     if(!el)return;
     el.textContent=String(text||'');
-    el.className=`duels3-migration-msg${kind?` ${kind}`:''}`;
-  },
-  setProgressWarning(show=true){
-    document
-      .getElementById(
-        'duels3-migration-progress-warning'
-      )
-      ?.classList.toggle(
-        'hidden',
-        !show
-      );
-  },
-  showForm(show=true){
-    document.getElementById('duels3-migration-form')?.classList.toggle('hidden',!show);
-    if(show){
-      document.getElementById('duels3-new-account-form')?.classList.add('hidden');
-      document.getElementById('duels3-migration-id')?.focus();
-    }
-  },
-  showNewAccountForm(show=true){
-    document.getElementById('duels3-new-account-form')?.classList.toggle('hidden',!show);
-    if(show){
-      document.getElementById('duels3-migration-form')?.classList.add('hidden');
-      const input=document.getElementById('duels3-new-account-nickname');
-      if(input){
-        input.value='';
-        setTimeout(()=>input.focus(),0);
-      }
-    }
-  },
-  resetLegacy(){
-    this.legacyAccount=null;
-    this.migrationToken='';
-    const preview=document.getElementById('duels3-migration-preview');
-    preview?.classList.add('hidden');
-    if(preview)preview.replaceChildren();
-    const confirm=document.getElementById('duels3-migration-confirm');
-    if(confirm)confirm.disabled=true;
+    el.className=`duels3-account-setup-msg${kind?` ${kind}`:''}`;
   },
   open(user){
     this.firebaseUser=user||globalThis.DuelsFirebase?.currentUser?.()||null;
-    this.resetLegacy();
-    this.showForm(false);
-    this.showNewAccountForm(false);
-    this.setProgressWarning(false);
     this.message('');
-    const account=document.getElementById('duels3-migration-google-account');
+    const account=document.getElementById('duels3-account-setup-google-account');
     if(account){
       account.textContent=this.firebaseUser
         ?`Google 계정: ${this.firebaseUser.email||this.firebaseUser.displayName||this.firebaseUser.uid}`
         :'';
     }
     this.gate()?.classList.remove('hidden');
+    const input=document.getElementById('duels3-new-account-nickname');
+    if(input){input.value='';input.focus();}
   },
   close(){this.gate()?.classList.add('hidden')},
   accountForGame(data,user){
@@ -1309,7 +880,6 @@ const FirebaseAccountMigrationUI={
       version:Number(data?.version)||2,
       accountId:String(user?.uid||data?.accountId||''),
       firebaseUid:String(user?.uid||''),
-      legacyAccountId:String(data?.legacyAccountId||''),
       displayName,
       characterRecords:{...(data?.characterRecords||{})},
       characterStats:{...(data?.characterStats||{})},
@@ -1522,171 +1092,6 @@ const FirebaseAccountMigrationUI={
     this.open(user);
     return null;
   },
-  async verifyLegacy(){
-    this.resetLegacy();
-    const id=document.getElementById('duels3-migration-id')?.value||'';
-    const password=document.getElementById('duels3-migration-password')?.value||'';
-    if(!id||!password){this.message('기존 아이디와 비밀번호를 입력하세요.','error');return false;}
-    this.setProgressWarning(true);
-    this.message('기존 계정 인증 정보를 받는 중입니다.');
-    try{
-      /*
-       * Worker는 PBKDF2를 계산하지 않는다.
-       * challenge의 salt/iterations로 브라우저가 기존 PBKDF2-SHA256 150000회를 계산하고,
-       * 그 결과를 HMAC key로 사용한 proof만 Worker에 보낸다.
-       */
-      const verified=await LegacyMigrationService.verifyCredentials(id,password);
-      this.migrationToken=String(verified?.migrationToken||'');
-      if(!this.migrationToken)throw new Error('마이그레이션 인증 토큰을 받지 못했습니다.');
-
-      /*
-       * 기존 /account/load API는 폐기되었으므로 인증 응답의 요약 정보만 사용한다.
-       * 실제 기존 계정 전체 데이터는 /account/migration/complete에서 서버가 GitHub에서 다시 읽는다.
-       */
-      const serverAccount=verified?.account||{};
-      this.legacyAccount={
-        accountId:String(serverAccount.accountId||verified?.accountId||id),
-        displayName:String(serverAccount.displayName||''),
-        mainCharacterId:typeof serverAccount.mainCharacterId==='string'
-          ?serverAccount.mainCharacterId
-          :null
-      };
-
-      const records=Number.isFinite(Number(serverAccount.characterRecordCount))
-        ?Number(serverAccount.characterRecordCount)
-        :0;
-      const stats=Number.isFinite(Number(serverAccount.characterStatsCount))
-        ?Number(serverAccount.characterStatsCount)
-        :0;
-      const preview=document.getElementById('duels3-migration-preview');
-      if(preview){
-        preview.replaceChildren();
-        const lines=[
-          ['기존 아이디',serverAccount.accountId||verified?.accountId||id],
-          ['표시 이름',serverAccount.displayName||'-'],
-          ['레코드 캐릭터 수',String(records)],
-          ['통계 캐릭터 수',String(stats)]
-        ];
-        for(const [label,value] of lines){
-          const row=document.createElement('div');
-          const strong=document.createElement('strong');
-          strong.textContent=`${label}: `;
-          row.append(strong,document.createTextNode(String(value)));
-          preview.appendChild(row);
-        }
-        preview.classList.remove('hidden');
-      }
-      const confirm=document.getElementById('duels3-migration-confirm');
-      if(confirm)confirm.disabled=false;
-      const passwordInput=document.getElementById('duels3-migration-password');
-      if(passwordInput)passwordInput.value='';
-      this.setProgressWarning(false);
-      this.message('기존 계정 인증에 성공했습니다. 이전할 Google 계정을 확인한 뒤 진행하세요.','success');
-      return true;
-    }catch(error){
-      const code=String(error?.code||'');
-      const friendly=(
-        code==='ACCOUNT_ALREADY_MIGRATED'?'이미 마이그레이션된 계정입니다.':
-        code==='MIGRATION_PERIOD_ENDED'?'마이그레이션은 10월 31일까지만 지원됩니다.':
-        code==='INVALID_LEGACY_CREDENTIALS'?'아이디 또는 비밀번호가 올바르지 않습니다.':
-        code==='INVALID_OR_EXPIRED_CHALLENGE'?'인증 시간이 만료되었습니다. 다시 확인해주세요.':
-        error?.message||'기존 계정을 확인하지 못했습니다.'
-      );
-      this.setProgressWarning(false);
-      this.message(friendly,'error');
-      return false;
-    }
-  },
-  async migrateLegacy(){
-    const user=this.firebaseUser||globalThis.DuelsFirebase?.currentUser?.();
-    const legacy=this.legacyAccount;
-    const migrationToken=String(this.migrationToken||'');
-    if(!user||!legacy||!migrationToken){this.message('먼저 기존 계정을 다시 인증하세요.','error');return false;}
-    this.setProgressWarning(true);
-    const beforeUnloadHandler=event=>{
-      event.preventDefault();
-      event.returnValue='';
-    };
-    window.addEventListener(
-      'beforeunload',
-      beforeUnloadHandler
-    );
-
-    this.message('기존 계정과 Google 계정을 1:1로 연결하는 중입니다. 잠시만 기다려주세요.');
-    try{
-      /*
-       * 서버가 migrationToken + Firebase ID Token을 검증한 뒤
-       * GitHub의 migration binding 인덱스에 legacyAccountId <-> Firebase UID를 1:1로 고정한다.
-       * 서버가 다시 읽어 반환한 GitHub 계정 데이터를 실제 이전 기준으로 사용한다.
-       */
-      const completed=await LegacyMigrationService.complete(migrationToken);
-      const authoritativeLegacy=completed?.account;
-      if(!authoritativeLegacy||typeof authoritativeLegacy!=='object'){
-        throw new Error('서버에서 이전할 기존 계정 데이터를 받지 못했습니다.');
-      }
-      if(String(completed?.firebaseUid||'')!==String(user.uid)){
-        throw new Error('서버의 Google 계정 연결 정보가 현재 로그인과 일치하지 않습니다.');
-      }
-
-      const now=new Date().toISOString();
-      const mainCharacterId=(typeof authoritativeLegacy.mainCharacterId==='string'&&authoritativeLegacy.mainCharacterId)
-        ?authoritativeLegacy.mainCharacterId
-        :(typeof authoritativeLegacy.profile?.mainCharacterId==='string'?authoritativeLegacy.profile.mainCharacterId:null);
-      const mainCharacterExplicit=authoritativeLegacy.mainCharacterExplicit===true||authoritativeLegacy.profile?.mainCharacterExplicit===true;
-      const migrated={
-        version:2,
-        duelsAccountReady:true,
-        firebaseUid:user.uid,
-        legacyAccountId:String(completed?.legacyAccountId||authoritativeLegacy.accountId||legacy.accountId||''),
-        displayName:String(authoritativeLegacy.displayName||user.displayName||'플레이어').slice(0,24),
-        email:user.email||null,
-        createdAt:authoritativeLegacy.createdAt||now,
-        updatedAt:now,
-        migrated:true,
-        migratedAt:completed?.boundAt||now,
-        legacyCredentialVerified:true,
-        migrationBindingVersion:1,
-        mainCharacterId,
-        mainCharacterExplicit,
-        profile:{...(authoritativeLegacy.profile||{}),mainCharacterId,mainCharacterExplicit},
-        characterRecords:{...(authoritativeLegacy.characterRecords||{})},
-        characterStats:{...(authoritativeLegacy.characterStats||{})}
-      };
-
-      /*
-       * 프로필/마이그레이션 메타/진행도는 complete 요청에서 Worker가 서버 권한으로 저장한다.
-       * 브라우저는 저장을 반복하지 않고 서버에서 다시 읽은 최종 계정만 사용한다.
-       */
-      const authoritativeFirebase=await globalThis.DuelsFirebase.loadOwnAccount();
-      if(!authoritativeFirebase?.duelsAccountReady){
-        throw new Error('서버에 마이그레이션 계정이 생성되지 않았습니다.');
-      }
-      this.setProgressWarning(false);
-      window.removeEventListener(
-        'beforeunload',
-        beforeUnloadHandler
-      );
-      this.message('마이그레이션이 완료되었습니다.','success');
-      await this.enterFirebaseProfile(authoritativeFirebase,user);
-      return true;
-    }catch(error){
-      const code=String(error?.code||'');
-      const friendly=(
-        code==='LEGACY_ACCOUNT_ALREADY_BOUND'?'이 기존 계정은 이미 다른 Google 계정에 연결되어 있습니다.':
-        code==='FIREBASE_ACCOUNT_ALREADY_BOUND'?'이 Google 계정은 이미 다른 기존 계정에 연결되어 있습니다.':
-        code==='INVALID_MIGRATION_TOKEN'?'마이그레이션 인증 시간이 만료되었습니다. 기존 계정을 다시 확인해주세요.':
-        code==='INVALID_FIREBASE_TOKEN'?'Google 로그인 인증이 만료되었습니다. 다시 로그인해주세요.':
-        error?.message||'마이그레이션 저장에 실패했습니다.'
-      );
-      this.setProgressWarning(false);
-      window.removeEventListener(
-        'beforeunload',
-        beforeUnloadHandler
-      );
-      this.message(friendly,'error');
-      return false;
-    }
-  },
   async createNew(){
     const user=this.firebaseUser||globalThis.DuelsFirebase?.currentUser?.();
     if(!user){
@@ -1760,7 +1165,7 @@ const FirebaseAccountMigrationUI={
   },
   async switchGoogleAccount(){
     const fb=globalThis.DuelsFirebase;
-    const button=document.getElementById('duels3-migration-switch-google');
+    const button=document.getElementById('duels3-account-setup-switch-google');
 
     if(!fb){
       this.message('Firebase 초기화를 기다리는 중입니다.','error');
@@ -1812,30 +1217,14 @@ const FirebaseAccountMigrationUI={
     }
   },
   bind(){
-    document.getElementById('duels3-migration-switch-google')?.addEventListener('click',()=>this.switchGoogleAccount());
-    document.getElementById('duels3-migration-existing')?.addEventListener('click',()=>{
-      this.resetLegacy();
-      this.showNewAccountForm(false);
-      this.showForm(true);
-      this.message('기존 듀얼즈 계정 정보를 입력하세요.');
-    });
-    document.getElementById('duels3-migration-new')?.addEventListener('click',()=>{
-      this.resetLegacy();
-      this.showForm(false);
-      this.showNewAccountForm(true);
-      this.message('새 계정에서 사용할 닉네임을 입력하세요.');
-    });
+    document.getElementById('duels3-account-setup-switch-google')?.addEventListener('click',()=>this.switchGoogleAccount());
     document.getElementById('duels3-new-account-confirm')?.addEventListener('click',()=>this.createNew());
     document.getElementById('duels3-new-account-nickname')?.addEventListener('keydown',event=>{
       if(event.key==='Enter')this.createNew();
     });
-    document.getElementById('duels3-migration-check')?.addEventListener('click',()=>this.verifyLegacy());
-    document.getElementById('duels3-migration-confirm')?.addEventListener('click',()=>this.migrateLegacy());
-    document.getElementById('duels3-migration-password')?.addEventListener('keydown',event=>{
-      if(event.key==='Enter')this.verifyLegacy();
-    });
   }
 };
+
 
 
 
@@ -2989,7 +2378,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "L-Shift",
       "name": "내려치기",
       "attack": "counter",
-      "text": "주변 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "stun", "text": "기절 {v:abilities.counter.trigger.modules.0.cc.duration|seconds}초"}]}]
+      "text": "주변 내려치기", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "attacks": {
@@ -3298,9 +2687,11 @@ const CHARACTER_DATA=freezeCharacterData({
               "shape": "attack-shape"
             },
             "cc": {
-              "type": "status.apply",
-              "status": "stun",
-              "duration": 1000,
+              "type": "movement.neutralize-knockback",
+              "target": "hit-target",
+              "direction": "away-from-impact",
+              "distance": 84,
+              "speed": 10,
               "oncePerExecution": true
             }
           }
@@ -5163,7 +4554,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 1.5,
       "cost": 0,
       "cd": 300,
-      "range": 575,
+      "range": 655,
       "modules": [
         {
           "type": "delivery.area",
@@ -5173,8 +4564,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "repeatCount": 4,
           "repeatPathWallPolicy": "block",
           "repeatInterval": 60,
-          "repeatCenterDistanceStart": 100,
-          "repeatCenterDistanceStep": 100,
+          "repeatCenterDistanceStart": 120,
+          "repeatCenterDistanceStep": 120,
           "renderType": "areaCircle"
         },
         {
@@ -7343,7 +6734,7 @@ const CHARACTER_DATA=freezeCharacterData({
       },
       counter: {
         id: "attack.erapabi.counter",
-        damageRatio: 6,
+        damageRatio: 5,
         cost: 0,
         cd: 300,
         range: 170,
@@ -8782,7 +8173,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "ALWAYS",
       "name": "불굴의 의지",
       "showCost": false,
-      "text": "체력이 낮을수록 더 자주 공격하고 스테미나를 덜 소모한다.",
+      "text": "체력이 낮을수록 공격 간격 및 스테미나 소모량 감소",
       "effects": [{"values": [
         {"type": "attackRate", "text": "공격 간격 최대 75% 감소"},
         {"type": "staminaCost", "text": "스테미나 소모량 최대 40% 감소"}
@@ -12133,7 +11524,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.dazbin.rmb",
       "damageRatio": 0.3333333333333333,
-      "cost": 500,
+      "cost": 600,
       "cd": 400,
       "range": 820,
       "modules": [
@@ -12812,7 +12203,7 @@ const CHARACTER_DATA=freezeCharacterData({
     {
       "type": "gauge.segmented",
       "valueMode": "time",
-      "segmentDuration": 3000,
+      "segmentDuration": 5000,
       "valueRef": {
         "type": "progress",
         "stateKey": "peluna-forge-time"
@@ -12877,7 +12268,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "인력 망치",
       "attack": "counter",
       "progressAttack": "counter",
-      "text": "주변 적을 끌어당기며 공격. 적중 여부와 관계없이 즉시 {maxProgressStages}단계 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "주변 적을 끌어당기며 공격. 즉시 {maxProgressStages}단계 강화", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
     }
   ],
   "summonSpecs": [
@@ -12952,9 +12343,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmb": {
       "id": "attack.peluna.lmb",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -13012,9 +12403,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmbStage1": {
       "id": "attack.peluna.lmb-stage1",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -13070,9 +12461,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmbStage2": {
       "id": "attack.peluna.lmb-stage2",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -13120,9 +12511,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmbStage3": {
       "id": "attack.peluna.lmb-stage3",
       "damageRatio": 1,
-      "cost": 250,
+      "cost": 200,
       "cd": 450,
-      "range": 160,
+      "range": 192,
       "presentation": {
         "duration": 220
       },
@@ -13170,7 +12561,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.peluna.rmb",
       "damageRatio": 1,
-      "cost": 600,
+      "cost": 500,
       "cd": 500,
       "range": 500,
       "modules": [
@@ -13264,8 +12655,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "stateKey": "peluna-forge-time",
           "when": "on-hit",
           "operation": "add",
-          "amount": 3000,
-          "max": 9000,
+          "amount": 5000,
+          "max": 15000,
           "oncePerExecution": true,
           "decay": {
             "rate": 1000,
@@ -13275,7 +12666,7 @@ const CHARACTER_DATA=freezeCharacterData({
             {
               "stat": "damage",
               "value": 0.5,
-              "threshold": 6000,
+              "threshold": 10000,
               "strict": true
             }
           ]
@@ -13341,7 +12732,7 @@ const CHARACTER_DATA=freezeCharacterData({
             {
               "stat": "damage",
               "value": 0.5,
-              "threshold": 6000,
+              "threshold": 10000,
               "strict": true
             }
           ]
@@ -13415,7 +12806,7 @@ const CHARACTER_DATA=freezeCharacterData({
             {
               "stat": "damage",
               "value": 0.5,
-              "threshold": 6000,
+              "threshold": 10000,
               "strict": true
             }
           ]
@@ -13468,7 +12859,7 @@ const CHARACTER_DATA=freezeCharacterData({
                   {
                     "type": "state.progress-gte",
                     "stateKey": "peluna-forge-time",
-                    "value": 6000,
+                    "value": 10000,
                     "strict": true
                   }
                 ]
@@ -13479,7 +12870,7 @@ const CHARACTER_DATA=freezeCharacterData({
                   {
                     "type": "state.progress-gte",
                     "stateKey": "peluna-forge-time",
-                    "value": 3000,
+                    "value": 5000,
                     "strict": true
                   }
                 ]
@@ -13583,7 +12974,7 @@ const CHARACTER_DATA=freezeCharacterData({
                 {
                   "type": "state.progress-gte",
                   "stateKey": "peluna-forge-time",
-                  "value": 6000,
+                  "value": 10000,
                   "strict": true
                 }
               ]
@@ -13622,7 +13013,7 @@ const CHARACTER_DATA=freezeCharacterData({
             {
               "type": "state.progress-gte",
               "stateKey": "peluna-forge-time",
-              "value": 6000,
+              "value": 10000,
               "strict": true
             }
           ],
@@ -13647,7 +13038,7 @@ const CHARACTER_DATA=freezeCharacterData({
             {
               "type": "state.progress-gte",
               "stateKey": "peluna-forge-time",
-              "value": 6000,
+              "value": 10000,
               "strict": true
             }
           ],
@@ -15485,7 +14876,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.roon.rmb",
       "damageRatio": 1,
-      "cost": 800,
+      "cost": 700,
       "cd": 1000,
       "range": 550,
       "presentation": {
@@ -18469,7 +17860,7 @@ const CHARACTER_DATA=freezeCharacterData({
                 when: "on-hit",
                 resource: "health",
                 recipient: "source",
-                missingResourceRatio: 0.2,
+                missingResourceRatio: 0.15,
                 presentation: "none"
               },
               {type: "mode.toggle", when: "on-delivery", stateKey: "nanamnang-weapon-action", values: ["a", "b"]}
@@ -18490,7 +17881,7 @@ const CHARACTER_DATA=freezeCharacterData({
             when: "on-hit",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.2,
+            missingResourceRatio: 0.15,
             presentation: "none"
           },
         {"type": "mode.toggle","when": "on-delivery","stateKey": "nanamnang-weapon-action","values": ["a","b"]}
@@ -18547,7 +17938,7 @@ const CHARACTER_DATA=freezeCharacterData({
             type: "resource.restore",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.7,
+            missingResourceRatio: 0.8,
             presentation: "none"
           },
           {
@@ -19609,8 +19000,9 @@ const CHARACTER_DATA=freezeCharacterData({
         key: "LMB",
         name: "손기술",
         attack: "lmb",
-        detailAttack: "lmbFinal",
-        text: "근거리 {attackSequenceCount}연타", "effects": [{"values": [{"type": "damage", "text": "피해 {damage} (첫 두 타격), {detailDamage} (3타)"}]}]
+        linkedAttack: "lmbSecond",
+        secondaryAttack: "lmbFinal",
+        text: "근거리 {attackSequenceCount}연타", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/{linkedDamage}/{secondaryDamage}"}]}]
       },
       {
         key: "RMB",
@@ -19633,7 +19025,7 @@ const CHARACTER_DATA=freezeCharacterData({
         damageRatio: 1,
         cost: 200,
         cd: 750,
-        range: 160,
+        range: 192,
         modules: [
           {
             type: "delivery.area",
@@ -19666,7 +19058,7 @@ const CHARACTER_DATA=freezeCharacterData({
         damageRatio: 1,
         cost: 0,
         cd: 0,
-        range: 160,
+        range: 192,
         modules: [
           {
             type: "delivery.area",
@@ -19699,7 +19091,7 @@ const CHARACTER_DATA=freezeCharacterData({
         damageRatio: 3,
         cost: 0,
         cd: 0,
-        range: 160,
+        range: 192,
         modules: [
           {
             type: "delivery.area",
@@ -21074,7 +20466,6 @@ const CHARACTER_DATA=freezeCharacterData({
           "applyHitEffects": true,
           "friendlyRequiresResource": "stamina",
           "homing": {
-            "requiresResource": "stamina",
             "startTravelRatio": 0.08,
             "maxTurnPerFrame": 0.04,
             "searchRange": 300,
@@ -21593,7 +20984,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB",
       "name": "달 전륜",
       "attack": "lmb",
-      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자 게이지 충전 및 스테미나 회복", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
+      "text": "달 전륜 투척. 날아갈수록 피해와 속도 감소. 적중 시 달 그림자 게이지 충전", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}, {"type": "stamina", "text": "적 플레이어 적중 시 스테미나 {v:attacks.lmb.modules.7.amount} 회복"}]}]
     },
     {
       "key": "RMB",
@@ -21606,13 +20997,13 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "추가 전륜",
       "attack": "lmbShadow",
       "costAttack": "lmb",
-      "text": "전륜을 하나 더 발사", "condition": "달 그림자 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}]}]
+      "text": "전륜을 하나 더 발사", "condition": "달 그림자 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {maxDamage}~{minDamage}"}, {"type": "stamina", "text": "적 플레이어 적중 시 스테미나 {v:attacks.lmbShadow.modules.7.amount} 회복"}]}]
     },
     {
       "key": "L-Shift",
       "name": "슬라이딩",
       "attack": "counter",
-      "text": "빠르게 슬라이딩하며 경로 공격. 달 그림자 활성 중 적 플레이어 적중 시 지속시간 갱신", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "사용 시 달 그림자 게이지 {progressPercent}% 충전"}]}]
+      "text": "빠르게 슬라이딩하며 경로 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "사용 시 달 그림자 게이지 {progressPercent}% 충전"}]}]
     }
   ],
   "attacks": {
@@ -22443,7 +21834,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB/L-Shift",
       "name": "쉴드 어택",
       "attack": "counterParry",
-      "text": "방패 투척. 적중하면 그 위치로 이동", "condition": "패리 반격 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "방패 투척. 적중하면 그 위치로 이동", "condition": "패리 반격 활성", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutralize", "text": "무력화 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
@@ -24710,7 +24101,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "id": "attack.hapupu.lmb",
       "damageRatio": 1,
       "cost": 200,
-      "cd": 500,
+      "cd": 500 / 1.2,
       "range": 90,
       "presentation": {
         "color": "#ffe6f7"
@@ -30884,9 +30275,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "ingredientCapacity": 10.0,
     "fryingPanIngredientGain": 1.0,
     "counterIngredientGain": 1.0,
-    "ingredientHealAmount": 300,
-    "mealHealthAmountPerIngredient": 300,
-    "mealStaminaAmountPerIngredient": 800,
+    "ingredientHealAmount": 200,
+    "mealHealthAmountPerIngredient": 200,
+    "mealStaminaAmountPerIngredient": 400,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
@@ -32259,7 +31650,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
-    "difficulty": 2
+    "difficulty": 3
   },
   "desc": "적과 공격에서 아이디어를 얻고 상황에 맞는 모듈을 추가하는 캐릭터",
   "ideaModules": {
@@ -35401,7 +34792,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "id": "attack.lena.rmb",
       "damageRatio": 0.0,
       "cost": 400,
-      "cd": 1200,
+      "cd": 500,
       "range": 360,
       "modules": [
         {
@@ -35527,7 +34918,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "id": "attack.lena.rmbBoost",
       "damageRatio": 0.0,
       "cost": 400,
-      "cd": 1200,
+      "cd": 500,
       "range": 360,
       "modules": [
         {
@@ -35863,7 +35254,7 @@ const CHARACTER_DATA=freezeCharacterData({
           {
             "type": "ability.lock",
             "when": "handled",
-            "duration": 1200
+            "duration": 500
           }
         ]
       },
@@ -36405,20 +35796,20 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB HOLD",
       "name": "정신 차려요!",
       "attack": "lmb",
-      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.amount}"}, {"type": "neutral", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
+      "text": "호루라기를 불어 아군 지원", "condition": "{v:attacks.lmb.charge.duration|seconds}초 홀드", "effects": [{"values": [{"type": "heal", "text": "아군 회복 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.0.amount}"}, {"type": "immunity", "text": "CC 면역 {v:attacks.lmb.charge.stages.1.spec.modules.0.damage.extraModules.1.duration|seconds}초"}]}],
       "costText": "스테미나 {v:attacks.lmb.charge.costMax}"
     },
     {
       "key": "RMB",
       "name": "긴급 구조",
       "attack": "rmb",
-      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 회복 {v:attacks.rescueAid.modules.1.amount}"}, {"type": "neutral", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
+      "text": "대상에게 벽을 통과하는 유도탄 발사. 아군에게 적중하면 그 위치로 이동", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "아군 회복 {v:attacks.rescueAid.modules.1.amount}"}, {"type": "immunity", "text": "아군 CC 면역 {v:attacks.rescueAid.modules.2.duration|seconds}초"}, {"type": "neutral", "text": "도착 지점 넉백(중)"}]}]
     },
     {
       "key": "L-Shift",
       "name": "마약성 진통제",
       "attack": "counter",
-      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {v:attacks.counter.modules.1.amount}"}, {"type": "neutral", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
+      "text": "대상 주변을 조준해 유도 약물 발사. 적중하면 자신과 맞은 아군을 지원", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "heal", "text": "회복 {v:attacks.counter.modules.1.amount}"}, {"type": "immunity", "text": "CC 면역 {v:attacks.counter.modules.3.duration|seconds}초"}]}]
     }
   ],
   "attacks": {
@@ -38019,7 +37410,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB HOLD",
       "name": "엑슬래시",
       "attack": "rmb",
-      "text": "선딜레이 후 베기. 홀드할수록 피해와 사거리, 빗나갔을 때의 자체 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자체 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
+      "text": "선딜레이 후 도끼로 내려찍기. 홀드할수록 피해와 사거리, 빗나갔을 때의 자체 기절 시간 증가", "condition": "최대 {chargeSeconds}초 홀드", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}, {"label":"빗나감","values":[{"type":"stun","text":"자체 기절 {v:attacks.rmb.charge.moduleValues.0.from|seconds}~{v:attacks.rmb.charge.moduleValues.0.to|seconds}초"}]}]
     },
     {
       "key": "L-Shift",
@@ -38061,22 +37452,22 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.gereta.rmb",
       "damageRatio": 1.3333333333333333,
-      "cost": 200,
+      "cost": 100,
       "cd": 800,
-      "range": 180,
+      "range": 153,
       "charge": {
         "duration": 1500,
-        "costMin": 200,
-        "costMax": 650,
+        "costMin": 100,
+        "costMax": 500,
         "gauge": true,
         "damageRatio": {
           "from": 1.3333333333333333,
-          "to": 5.333333333333333,
+          "to": 4,
           "step": 0.3333333333333333
         },
         "range": {
-          "from": 180,
-          "to": 325
+          "from": 153,
+          "to": 276.25
         },
         "moduleValues": [
           {
@@ -38094,7 +37485,7 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "delivery.area",
           "shape": "rect",
-          "range": 180,
+          "range": 153,
           "halfWidth": 72,
           "delay": 350,
           "aimMode": "live-source",
@@ -38535,13 +37926,67 @@ window.CharacterDataService=CharacterDataService;
 /* 증강 데이터 */
 const AUGMENTS=Object.freeze([
   Object.freeze({
+    id:'refit',name:'재정비',emoji:'🔧',rarity:'common',
+    desc:'반격기 사용 시 <b>최대 스테미나의 30% 회복</b>',
+    effects:Object.freeze([Object.freeze({
+      id:'counter-refit',type:'trigger',event:'counter-used',
+      modules:Object.freeze([Object.freeze({
+        type:'resource.restore',resource:'stamina',maxResourceRatio:.30,perStack:true
+      })])
+    })])
+  }),
+  Object.freeze({
+    id:'vitality_exchange',name:'생명력 전환',emoji:'💗',rarity:'rare',
+    desc:'최대 체력 <b>+40%</b>, 최대 스테미나 <r>-15%</r>',
+    effects:Object.freeze([
+      Object.freeze({type:'modifier.constant',stat:'maxHealth',value:.40}),
+      Object.freeze({type:'modifier.constant',stat:'maxStamina',value:-.15})
+    ])
+  }),
+  Object.freeze({
+    id:'sturdiness',name:'견고함',emoji:'🧱',rarity:'common',
+    desc:'최대 체력 <b>+30%</b>, 연사속도 <r>-10%</r>',
+    effects:Object.freeze([
+      Object.freeze({type:'modifier.constant',stat:'maxHealth',value:.30}),
+      Object.freeze({type:'modifier.constant',stat:'attackRate',value:-.10})
+    ])
+  }),
+  Object.freeze({
+    id:'resistance',name:'저항',emoji:'🛡️',rarity:'epic',nonStackable:true,
+    desc:'<b>5초</b>마다 다음 CC기 1회 면역',
+    effects:Object.freeze([
+      Object.freeze({type:'cooldown',id:'resist',duration:5000,startCharged:false,presentation:Object.freeze({type:'charge-bar'})})
+    ])
+  }),
+  Object.freeze({
+    id:'life_accumulation',name:'생명 축적',emoji:'🌱',rarity:'rare',
+    desc:'저스트 회피 성공 시 최대 체력 <b>+5%</b> (최대 +50%). 중첩 시 회피당 증가량 +5%',
+    effects:Object.freeze([Object.freeze({
+      id:'dodge-vitality',type:'trigger',event:'just-dodge',
+      modules:Object.freeze([Object.freeze({
+        type:'modifier.set',stat:'maxHealth',value:.05,accumulateMax:.50
+      })])
+    })])
+  }),
+  Object.freeze({
+    id:'emergency_rations',name:'비상식량',emoji:'🍫',rarity:'rare',
+    desc:'체력이 40% 미만으로 떨어지면 <b>5초간 스테미나 회복 속도 +50%</b>',
+    effects:Object.freeze([Object.freeze({
+      id:'rations-below-threshold',type:'trigger',event:'damage-received',
+      conditions:Object.freeze([Object.freeze({type:'health.crossed-below',value:.40})]),
+      modules:Object.freeze([Object.freeze({
+        type:'modifier.set',stat:'staminaRegen',value:.50,duration:5000
+      })])
+    })])
+  }),
+  Object.freeze({
     id:'big_bullet',
     name:'거대 총알',
     emoji:'🔴',
     rarity:'common',
-    desc:'탄환 크기 <b>+60%</b>, 스테미나 회복 속도 <r>-15%</r>',
+    desc:'탄환 크기 <b>+40%</b>, 스테미나 회복 속도 <r>-15%</r>',
     effects:Object.freeze([
-      Object.freeze({type:'modifier.constant',stat:'projectileRadius',value:.60}),
+      Object.freeze({type:'modifier.constant',stat:'projectileRadius',value:.40}),
       Object.freeze({type:'modifier.constant',stat:'staminaRegen',value:-.15})
     ])
   }),
@@ -38554,16 +37999,6 @@ const AUGMENTS=Object.freeze([
     effects:Object.freeze([
       Object.freeze({type:'modifier.constant',stat:'maxStamina',value:.35}),
       Object.freeze({type:'modifier.constant',stat:'speed',value:-.10})
-    ])
-  }),
-  Object.freeze({
-    id:'protection',
-    name:'보호',
-    emoji:'🪨',
-    rarity:'common',
-    desc:'모든 받는 피해 <b>15% 감소</b>',
-    effects:Object.freeze([
-      Object.freeze({type:'modifier.constant',stat:'defense',value:.15})
     ])
   }),
   Object.freeze({
@@ -38717,8 +38152,11 @@ const AUGMENTS=Object.freeze([
   }),
   Object.freeze({
     id:'fast_regen',name:'빠른 재생',emoji:'💉',rarity:'common',
-    desc:'자연 체력회복까지 걸리는 시간 <b>-20%</b>',
-    effects:Object.freeze([Object.freeze({type:'modifier.constant',stat:'regenDelay',value:-.20})])
+    desc:'자연 체력회복까지 걸리는 시간 <b>-20%</b>, 최대 체력 <r>-10%</r>',
+    effects:Object.freeze([
+      Object.freeze({type:'modifier.constant',stat:'regenDelay',value:-.20}),
+      Object.freeze({type:'modifier.constant',stat:'maxHealth',value:-.10})
+    ])
   }),
   Object.freeze({
     id:'pull_in',name:'중력장',emoji:'🧲',rarity:'common',
@@ -38765,15 +38203,15 @@ const AUGMENTS=Object.freeze([
   }),
   Object.freeze({
     id:'diversified_investment',name:'분산 투자',emoji:'📊',rarity:'common',
-    desc:'스테미나 소모량 <b>-40%</b>, 피해량 <r>-25%</r>',
+    desc:'스테미나 소모량 <b>-40%</b>, 피해량 <r>-30%</r>',
     effects:Object.freeze([
       Object.freeze({type:'modifier.constant',stat:'staminaCost',value:-.40}),
-      Object.freeze({type:'modifier.constant',stat:'damage',value:-.25})
+      Object.freeze({type:'modifier.constant',stat:'damage',value:-.30})
     ])
   }),
   Object.freeze({
     id:'overcharged_attack',name:'과충전 공격',emoji:'🔌',rarity:'common',
-    desc:'스테미나가 최대일 때 피해량 및 탄속 <b>+40%</b>',
+    desc:'스테미나가 최대일 때 피해량 및 탄속 <b>+75%</b>',
     effects:Object.freeze([]),
     attackAdjustments:Object.freeze([Object.freeze({
       selector:Object.freeze({}),
@@ -38781,8 +38219,8 @@ const AUGMENTS=Object.freeze([
         Object.freeze({type:'resource.full',resource:'stamina'}),
         Object.freeze({type:'attack.not-charge'})
       ]),
-      damageBonus:.40,
-      projectileSpeedBonus:.40,
+      damageBonus:.75,
+      projectileSpeedBonus:.75,
       presentationBuffs:Object.freeze(['damage','projectileSpeed'])
     })])
   }),
@@ -38864,32 +38302,6 @@ const AUGMENTS=Object.freeze([
     ])
   }),
   Object.freeze({
-    id:'counter_def',
-    name:'공격방어',
-    emoji:'🛡',
-    rarity:'rare',
-    desc:'공격 적중 후 <b>2.5초간 받는 피해 20% 감소</b>',
-    effects:Object.freeze([
-      Object.freeze({
-        id:'guard-after-hit',
-        type:'trigger',
-        event:'damage-dealt',
-        conditions:Object.freeze([
-          Object.freeze({type:'impact.direct'})
-        ]),
-        modules:Object.freeze([
-          Object.freeze({
-            type:'modifier.set',
-            stat:'defense',
-            value:.20,
-            duration:2500,
-            key:'guard-after-hit'
-          })
-        ])
-      })
-    ])
-  }),
-  Object.freeze({
     id:'big_weapon',
     name:'범위 증폭',
     emoji:'⚔️',
@@ -38909,27 +38321,6 @@ const AUGMENTS=Object.freeze([
         }),
         rangeBonus:.20
       })
-    ])
-  }),
-  Object.freeze({
-    id:'guard_dodge',name:'가드 회피',emoji:'🔰',rarity:'rare',
-    desc:'회피 시 3초간 받는 피해 <b>25% 감소</b>',
-    effects:Object.freeze([Object.freeze({
-      id:'dodge-guard',type:'trigger',event:'dodge-started',
-      modules:Object.freeze([
-        Object.freeze({type:'modifier.set',stat:'defense',value:.25,duration:3000,key:'dodge-guard'})
-      ])
-    })])
-  }),
-  Object.freeze({
-    id:'equiv_trade',name:'등가교환',emoji:'⚖️',rarity:'rare',
-    desc:'스킬 스테미나 소모량 <b>-30%</b><br>평타 스테미나 소모량 <r>+30%</r>',
-    attackAdjustments:Object.freeze([
-      Object.freeze({selector:Object.freeze({tags:Object.freeze(['평타'])}),costMultiplier:1.30}),
-      Object.freeze({selector:Object.freeze({any:Object.freeze([
-        Object.freeze({tags:Object.freeze(['스킬'])}),
-        Object.freeze({tags:Object.freeze(['반격'])})
-      ])}),costMultiplier:.70})
     ])
   }),
   Object.freeze({
@@ -39088,7 +38479,7 @@ const AUGMENTS=Object.freeze([
     name:'스턴샷',
     emoji:'🌀',
     rarity:'epic',
-    desc:'<b>4초</b>마다 다음 평타 적중 시 <b>0.3초 기절</b>',
+    desc:'<b>4초</b>마다 다음 평타 적중 시 <b>0.4초 기절</b>',
     effects:Object.freeze([
       Object.freeze({
         id:'charge',
@@ -39107,7 +38498,7 @@ const AUGMENTS=Object.freeze([
           Object.freeze({type:'cooldown.ready',cooldownId:'charge'})
         ]),
         modules:Object.freeze([
-          Object.freeze({type:'status.apply',status:'stun',duration:300,durationPerStack:true}),
+          Object.freeze({type:'status.apply',status:'stun',duration:400,durationPerStack:true}),
           Object.freeze({
             type:'cooldown.consume',
             cooldownId:'charge',
@@ -39173,37 +38564,17 @@ const AugmentDataService=Object.freeze({
 const PROFILE_CHARACTER_IMAGE_BASE='https://raw.githubusercontent.com/LyangNem/Duels/main/character/';
 
 const ProfileCharacterImageService=Object.freeze({
-  source(characterId){
+  source(characterId,{masterX=false,layer=null}={}){
     const id=String(characterId||'').trim();
-    return id?`${PROFILE_CHARACTER_IMAGE_BASE}${id}.png`:'';
+    return id?`${PROFILE_CHARACTER_IMAGE_BASE}${masterX?'master-x/':''}${id}${masterX&&layer?'-'+layer:''}.png`:'';
   }
 });
 
 /* 캐릭터 카드 배경 초점 */
 const CharacterCardPortraitService=Object.freeze({
   cache:new Map(),
+  masterXHoverCards:new WeakSet(),
   fallback:Object.freeze({x:50,y:22}),
-  directions:Object.freeze([
-    Object.freeze({x:-14,y:0}),
-    Object.freeze({x:14,y:0}),
-    Object.freeze({x:0,y:-12}),
-    Object.freeze({x:0,y:12}),
-    Object.freeze({x:-10,y:-8}),
-    Object.freeze({x:10,y:-8}),
-    Object.freeze({x:-10,y:8}),
-    Object.freeze({x:10,y:8})
-  ]),
-  direction(characterId){
-    const id=String(characterId||'');
-    let hash=2166136261;
-
-    for(let index=0;index<id.length;index++){
-      hash^=id.charCodeAt(index);
-      hash=Math.imul(hash,16777619);
-    }
-
-    return this.directions[Math.abs(hash) % this.directions.length];
-  },
   async focus(source,loadedImage=null){
     if(!source)return this.fallback;
     if(this.cache.has(source))return this.cache.get(source);
@@ -39371,7 +38742,6 @@ const CharacterCardPortraitService=Object.freeze({
       );
       if(!background)continue;
 
-      const direction=this.direction(card.dataset.id);
 
       for(const animation of background.getAnimations?.()||[]){
         if(animation.id==='duels-portrait-enter'){
@@ -39380,18 +38750,7 @@ const CharacterCardPortraitService=Object.freeze({
       }
 
       const animation=background.animate(
-        [
-          {
-            opacity:0,
-            transform:
-              `translate(${direction.x}%, ${direction.y}%) scale(1.075)`
-          },
-          {
-            opacity:.75,
-            transform:
-              'translate(0, 0) scale(1.055)'
-          }
-        ],
+        [{opacity:0},{opacity:getComputedStyle(background).opacity}],
         {
           duration:420,
           delay:index*10,
@@ -39412,7 +38771,56 @@ const CharacterCardPortraitService=Object.freeze({
 
     return animated>0;
   },
-  attach(card,character,onReady=null){
+  animateMasterXDrift(portrait){
+    if(typeof portrait.animate!=='function')return;
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    if(motion.matches)return;
+    const layers=[...portrait.children];
+    const targets=layers.length
+      ? [{element:layers[0],x:2,y:2},{element:layers[1],x:4,y:3}]
+      : [{element:portrait,x:2,y:2}];
+    const phaseX=Math.PI/3;
+    const phaseY=Math.PI/2;
+    // Blend waves with different periods so velocity carries through direction changes.
+    const path=Array.from({length:145},(_,index)=>{
+      const angle=(index%144)/144*2*Math.PI;
+      return {
+        x:.68*Math.sin(7*angle+phaseX)+.32*Math.sin(4*angle+phaseY),
+        y:.65*Math.sin(9*angle+phaseY)+.35*Math.sin(5*angle+phaseX)
+      };
+    });
+    for(const {element,x,y} of targets){
+      const drift=element.animate(path.map(point=>({
+        transform:`translate(${point.x*x}px,${point.y*y}px)`
+      })),{duration:36000,iterations:Infinity,composite:'add',id:'master-x-drift'});
+      // Late-loading cards join the same document timeline phase.
+      drift.startTime=0;
+    }
+  },
+  bindMasterXHover(card){
+    if(this.masterXHoverCards.has(card))return;
+    this.masterXHoverCards.add(card);
+    const portrait=()=>card.querySelector(':scope > .master-x-portrait.loaded');
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    card.addEventListener('pointermove',event=>{
+      if(event.pointerType==='touch'||motion.matches)return;
+      const background=portrait();
+      if(!background)return;
+      const rect=card.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+      const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      background.style.setProperty('--master-x-shift-x',`${(x-.5)*18}px`);
+      background.style.setProperty('--master-x-shift-y',`${(y-.5)*14}px`);
+    });
+    card.addEventListener('pointerleave',()=>{
+      const background=portrait();
+      for(const property of ['shift-x','shift-y']){
+        background?.style.removeProperty(`--master-x-${property}`);
+      }
+    });
+  },
+  attach(card,character,onReady=null,{useReward=true}={}){
     if(
       !card||
       !character||
@@ -39420,46 +38828,70 @@ const CharacterCardPortraitService=Object.freeze({
       card.querySelector(':scope > .char-card-portrait-bg')
     )return null;
 
-    const source=ProfileCharacterImageService.source(character.id);
+    const reward=useReward&&card.dataset.masterLevel==='10';
+    const source=ProfileCharacterImageService.source(character.id,{masterX:reward});
     if(!source)return;
 
-    const direction=this.direction(character.id);
     const background=document.createElement('div');
     background.className='char-card-portrait-bg';
-    background.style.backgroundImage=`url("${source}")`;
+
     background.style.setProperty('--portrait-focus-x','50%');
     background.style.setProperty('--portrait-focus-y','22%');
-    background.style.setProperty('--portrait-enter-x',`${direction.x}%`);
-    background.style.setProperty('--portrait-enter-y',`${direction.y}%`);
 
     const image=new Image();
     image.crossOrigin='anonymous';
     image.decoding='async';
-    image.src=source;
 
-    image.addEventListener('load',()=>{
+    const show=async(focusSource,focusImage)=>{
       if(!background.isConnected)return;
 
-      this.focus(source,image).then(focus=>{
-        if(!background.isConnected)return;
-        const focusX=Math.max(22,Math.min(78,focus.x));
-        const focusY=Math.max(10,Math.min(30,focus.y-1));
-        background.style.setProperty('--portrait-focus-x',`${focusX}%`);
-        background.style.setProperty('--portrait-focus-y',`${focusY}%`);
-      });
+      const focus=await this.focus(focusSource,focusImage);
+      if(!background.isConnected)return;
+      const focusX=Math.max(22,Math.min(78,focus.x));
+      const focusY=Math.max(10,Math.min(30,focus.y-1));
+      background.style.setProperty('--portrait-focus-x',`${focusX}%`);
+      background.style.setProperty('--portrait-focus-y',`${focusY}%`);
 
       requestAnimationFrame(()=>{
         if(!background.isConnected)return;
         background.classList.add('loaded');
+        if(reward){
+          background.classList.add('master-x-portrait');
+          this.bindMasterXHover(card);
+          this.animateMasterXDrift(background);
+        }
         onReady?.(background,card);
       });
-    },{once:true});
+    };
+    image.addEventListener('load',()=>show(source,image),{once:true});
 
     image.addEventListener('error',()=>{
+      if(background.parentNode!==card)return;
       background.remove();
+      if(reward)this.attach(card,character,onReady,{useReward:false});
     },{once:true});
 
     card.prepend(background);
+    const showSingle=()=>{
+      if(background.parentNode!==card)return;
+      background.style.backgroundImage=`url("${source}")`;
+      image.src=source;
+    };
+    if(reward){
+      const layers=['background','foreground'];
+      const sources=layers.map(layer=>ProfileCharacterImageService.source(character.id,{masterX:true,layer}));
+      Promise.all(sources.map(url=>this.load(url))).then(images=>{
+        if(background.parentNode!==card)return;
+        background.classList.add('master-x-layered');
+        for(const [index,layer] of layers.entries()){
+          const element=document.createElement('div');
+          element.className=`master-x-layer master-x-layer-${layer}`;
+          element.style.backgroundImage=`url("${sources[index]}")`;
+          background.appendChild(element);
+        }
+        show(sources[1],images[1]);
+      },showSingle);
+    }else showSingle();
     return background;
   }
 });
@@ -40124,7 +39556,26 @@ const CharacterPortraitService=Object.freeze({
 
     return '';
   },
-  create(character,className=''){
+  async applyMasterX(node,characterId,{foregroundOnly=false}={}){
+    const source=layer=>ProfileCharacterImageService.source(characterId,{masterX:true,layer});
+    const layerNames=foregroundOnly?['foreground']:['background','foreground'];
+    const layers=await Promise.all(layerNames.map(layer=>
+      CharacterCardPortraitService.load(source(layer))
+    )).catch(()=>null);
+    const images=layers||(foregroundOnly?null:await CharacterCardPortraitService.load(source())
+      .then(image=>[image],()=>null));
+    if(!images)return;
+    for(const image of images){
+      image.alt='';
+      image.draggable=false;
+    }
+    node.classList.toggle('master-x-profile-layers',images.length===2);
+    node.replaceChildren(...images);
+    node.classList.add('has-image');
+    node.classList.remove('color-only');
+    node.style.background='#091018';
+  },
+  create(character,className='',recordPoints=0,options={}){
     const node=document.createElement('div');
     node.className=className;
 
@@ -40141,12 +39592,14 @@ const CharacterPortraitService=Object.freeze({
       image.loading='eager';
 
       image.addEventListener('load',()=>{
+        if(image.parentNode!==node)return;
         node.classList.add('has-image');
         node.classList.remove('color-only');
         node.style.background='#091018';
       },{once:true});
 
       image.addEventListener('error',()=>{
+        if(image.parentNode!==node)return;
         image.remove();
         node.classList.remove('has-image');
         node.classList.add('color-only');
@@ -40160,6 +39613,9 @@ const CharacterPortraitService=Object.freeze({
       node.style.background=color;
     }
 
+    if(character&&CharacterRecordService.tier(recordPoints).masterLevel===10){
+      this.applyMasterX(node,character.id,options);
+    }
     return node;
   }
 });
@@ -40518,10 +39974,12 @@ const CharacterRecordService=Object.freeze({
     );
   },
   roman(value){
+    if(Number(value)===10)return 'ACE';
     return ['', 'I', 'II', 'III', 'IV', 'V'][Math.max(1,Math.min(5,Math.floor(Number(value)||1)))]||'I';
   },
   masterStage(points){
     const value=Math.max(0,Math.round(Number(points)||0));
+    if(value>=26000)return {level:10,roman:'ACE',min:26000};
     if(value>=20000)return {level:5,roman:'V',min:20000};
     if(value>=18000)return {level:4,roman:'IV',min:18000};
     if(value>=16000)return {level:3,roman:'III',min:16000};
@@ -40533,7 +39991,7 @@ const CharacterRecordService=Object.freeze({
     const value=Math.max(0,Math.round(Number(points)||0));
     const master=this.masteryTiers.find(item=>item.id==='master');
     const stage=this.masterStage(value);
-    if(master&&stage)return {...master,name:`마스터 ${stage.roman}`,min:stage.min,masterLevel:stage.level,masterRoman:stage.roman};
+    if(master&&stage)return {...master,name:stage.level===10?stage.roman:`마스터 ${stage.roman}`,min:stage.min,masterLevel:stage.level,masterRoman:stage.roman};
     return this.masteryTiers.find(item=>value>=item.min)||this.masteryTiers[this.masteryTiers.length-1];
   },
   applyMasterStageBadge(element,points,className='master-stage-badge'){
@@ -40599,17 +40057,15 @@ const CharacterRecordService=Object.freeze({
       '--mastery-glow',
       tier.glow
     );
-    const masterLevel=
-      tier.id==='master'
-        ?Math.max(
-          1,
-          Math.min(
-            5,
-            Number(tier.masterLevel)||1
-          )
-        )
-        :0;
-    card.dataset.masterLevel=String(masterLevel);
+    const previousMasterLevel=card.dataset.masterLevel;
+    card.dataset.masterLevel=String(tier.masterLevel||0);
+    if((previousMasterLevel==='10')!==(card.dataset.masterLevel==='10')){
+      const portrait=card.querySelector(':scope > .char-card-portrait-bg');
+      if(portrait){
+        portrait.remove();
+        CharacterCardPortraitService.attach(card,{id:characterId});
+      }
+    }
     this.applyMasterStageBadge(
       card,
       points,
@@ -40908,31 +40364,32 @@ const CharacterRecordService=Object.freeze({
       detail.appendChild(empty);
     }
   },
-  cycle(card){
+  cycle(card,{all=false}={}){
     if(!card)return false;
-    const character=CharacterCardDataService.get(card.dataset.id);
-    if(!character)return false;
-
-    if(!card.classList.contains('record-detail-open')){
-      card.classList.add('record-detail-open');
-      card.dataset.detailMode='stats';
-      this.renderStats(card,character);
-      return true;
+    const mode=!card.classList.contains('record-detail-open')
+      ?'stats'
+      :card.dataset.detailMode==='stats'?'ranking':null;
+    const screen=all?card.closest('.screen'):null;
+    const cards=all?(screen||card.parentElement)?.querySelectorAll('.char-card[data-id]'):null;
+    for(const target of cards||[card]){
+      const character=CharacterCardDataService.get(target.dataset.id);
+      if(!character)continue;
+      if(!mode){
+        target.classList.remove('record-detail-open');
+        delete target.dataset.detailMode;
+        const detail=target.querySelector(':scope > .char-record-detail');
+        if(detail)delete detail.dataset.detailMode;
+        continue;
+      }
+      target.classList.add('record-detail-open');
+      target.dataset.detailMode=mode;
+      if(mode==='stats')this.renderStats(target,character);
+      else this.renderRanking(target,character);
     }
-
-    if(card.dataset.detailMode==='stats'){
-      card.dataset.detailMode='ranking';
-      this.renderRanking(card,character);
-      return true;
-    }
-
-    card.classList.remove('record-detail-open');
-    delete card.dataset.detailMode;
-    const detail=card.querySelector(':scope > .char-record-detail');
-    if(detail)delete detail.dataset.detailMode;
     return true;
   }
 });
+
 
 
 
@@ -41207,57 +40664,6 @@ const CharacterRecordProgressionService={
     return {win:30,loss:0};
   },
 
-  teamSize(pid){
-    const member=
-      RoomService.members.get(pid);
-    const teamId=member?.team;
-    if(!teamId)return 1;
-
-    return Math.max(
-      1,
-      RoomService.matchPids().filter(
-        memberPid=>
-          RoomService.members.get(
-            memberPid
-          )?.team===teamId
-      ).length
-    );
-  },
-
-  opposingTeamSize(pid){
-    const member=RoomService.members.get(pid);
-    const ownTeam=member?.team;
-    if(!ownTeam)return 1;
-
-    const counts=new Map();
-    for(const memberPid of RoomService.matchPids()){
-      const teamId=RoomService.members.get(memberPid)?.team;
-      if(!teamId||teamId===ownTeam)continue;
-      counts.set(
-        teamId,
-        (counts.get(teamId)||0)+1
-      );
-    }
-
-    let largest=1;
-    for(const count of counts.values()){
-      largest=Math.max(largest,count);
-    }
-    return largest;
-  },
-
-  teamWinMultiplier(pid){
-    const ownSize=this.teamSize(pid);
-    const opposingSize=this.opposingTeamSize(pid);
-
-    if(opposingSize===1&&(ownSize===2||ownSize===3)){
-      return 1/ownSize;
-    }
-    if(ownSize===1&&opposingSize===2)return 1.5;
-    if(ownSize===1&&opposingSize===3)return 2;
-    return 1;
-  },
-
   won(payload,pid){
     if(
       payload?.teamVictory&&
@@ -41305,35 +40711,6 @@ const CharacterRecordProgressionService={
     if(placement===teamCount)return 'loss';
     return 'neutral';
   },
-  ffaScoreMultiplier(payload,pid){
-    const placement=this.placement(payload,pid);
-    const teamCount=this.ffaTeamCount(payload);
-    if(placement===null)return {kind:'neutral',multiplier:0};
-    if(placement>=teamCount)return {kind:'loss',multiplier:1};
-
-    if(placement===1){
-      const imbalance=this.teamWinMultiplier(pid);
-      if(imbalance!==1){
-        return {kind:'win',multiplier:imbalance};
-      }
-    }
-
-    if(teamCount>=4){
-      if(placement===1)return {kind:'win',multiplier:4};
-      if(placement===2)return {kind:'neutral',multiplier:2};
-      return {kind:'neutral',multiplier:1};
-    }
-    if(teamCount===3){
-      if(placement===1)return {kind:'win',multiplier:3};
-      return {kind:'neutral',multiplier:1};
-    }
-
-    if(placement===1){
-      return {kind:'win',multiplier:this.teamWinMultiplier(pid)};
-    }
-    return {kind:'loss',multiplier:1};
-  },
-
   characterId(pid){
     const entity=
       OnlineParticipantEntityService.entity(
@@ -41758,62 +41135,13 @@ const CharacterRecordProgressionService={
             pid
           );
 
-    const ffaScore=
-      snapshot?.ffaScore||(mode===MatchModeService.FFA
-        ?this.ffaScoreMultiplier(
-            payload,
-            pid
-          )
-        :null);
-
-    const requestedDelta=
-      Math.round(
-        mode===MatchModeService.FFA
-          ?(
-              ffaScore?.kind==='neutral'
-                ?0
-                :ffaScore?.kind==='loss'
-                ?values.loss*
-                  (
-                    ffaScore?.multiplier||
-                    1
-                  )
-                :values.win*
-                  (
-                    ffaScore?.multiplier||
-                    1
-                  )
-            )
-          :mode===MatchModeService.TEAM
-            ?(
-                won
-                  ?values.win*3
-                  :values.loss
-              )
-            :(
-                won
-                  ?values.win
-                  :values.loss
-              )
-      );
-
-    const floor=
-      Math.max(
-        0,
-        Number(tier.min)||0
-      );
-
-    const after=
-      Math.round(
-        requestedDelta<0
-          ?Math.max(
-              floor,
-              before+
-                requestedDelta
-            )
-          :before+
-            requestedDelta
-      );
+    const teamCount=this.ffaTeamCount(payload);
+    const requestedDelta=mode===MatchModeService.FFA
+      ?(placement===null||teamCount<2||placement>teamCount
+        ?0
+        :Math.round(values.loss+(values.win-values.loss)*(teamCount-placement)/(teamCount-1)))
+      :won?values.win:values.loss;
+    const after=before+requestedDelta;
 
     return {
       token:
@@ -41831,7 +41159,6 @@ const CharacterRecordProgressionService={
       requestedDelta,
       mode,
       placement,
-      ffaScore,
       outcome:
         mode===MatchModeService.FFA
           ?(
@@ -42845,7 +42172,19 @@ const MatchSpawnService=Object.freeze({
     teamByPid={}
   ){
     const ids=[...(pids||[])];
-    if(!MatchModeService.isFfa(mode)){
+    let pairs=null;
+    if(MatchModeService.isFfa(mode)&&ids.length===6){
+      // Keep teammates adjacent while retaining the host's randomized starting order.
+      const groups=new Map();
+      for(const pid of ids){
+        const team=teamByPid[pid]||RoomService.members.get(pid)?.team||pid;
+        if(!groups.has(team))groups.set(team,[]);
+        groups.get(team).push(pid);
+      }
+      const teams=[...groups.values()];
+      if(teams.length===3&&teams.every(team=>team.length===2))pairs=teams;
+      ids.splice(0,ids.length,...teams.flat());
+    }else if(!MatchModeService.isFfa(mode)){
       ids.sort(
         (a,b)=>String(a).localeCompare(String(b))
       );
@@ -42856,7 +42195,7 @@ const MatchSpawnService=Object.freeze({
 
     if(
       MatchModeService.isTeam(mode)&&
-      ids.length===4
+      [4,6].includes(ids.length)
     ){
       const groups=new Map();
 
@@ -42881,7 +42220,7 @@ const MatchSpawnService=Object.freeze({
       if(
         teamIds.length===2&&
         teamIds.every(team=>
-          groups.get(team).length===2
+          groups.get(team).length===ids.length/2
         )
       ){
         const spawnX=[
@@ -42902,14 +42241,12 @@ const MatchSpawnService=Object.freeze({
           );
           const centerY=height*.5;
 
-          out[members[0]]={
-            x:spawnX[index],
-            y:centerY-verticalGap
-          };
-          out[members[1]]={
-            x:spawnX[index],
-            y:centerY+verticalGap
-          };
+          members.forEach((pid,slot)=>{
+            out[pid]={
+              x:spawnX[index],
+              y:centerY+(2*slot-members.length+1)*verticalGap
+            };
+          });
         });
 
         if(
@@ -42955,6 +42292,21 @@ const MatchSpawnService=Object.freeze({
     ];
     const baseRotation=-Math.PI/2;
 
+    const spawnPattern=(rotation,radius)=>{
+      if(!pairs)return this.polygon(ids,rotation,radius,width,height);
+      const anchors=this.polygon(pairs.map(pair=>pair[0]),rotation,radius,width,height);
+      const positions={};
+      pairs.forEach(([first,second],index)=>{
+        const anchor=anchors[first];
+        const angle=rotation+Math.PI*2*index/3;
+        const xOffset=-Math.sin(angle)*50;
+        const yOffset=Math.cos(angle)*50;
+        positions[first]={x:anchor.x+xOffset,y:anchor.y+yOffset};
+        positions[second]={x:anchor.x-xOffset,y:anchor.y-yOffset};
+      });
+      return positions;
+    };
+
     // 모든 참가자의 반지름을 한꺼번에 바꾸고 전체 정다각형을 함께 회전한다.
     // 특정 플레이어만 벽을 피해 밀어내지 않으므로 대칭성과 공정한 간격이 유지된다.
     for(const ratio of radiusRatios){
@@ -42965,13 +42317,7 @@ const MatchSpawnService=Object.freeze({
         const rotation=
           baseRotation+
           Math.PI*2*step/72;
-        const candidate=this.polygon(
-          ids,
-          rotation,
-          radius,
-          width,
-          height
-        );
+        const candidate=spawnPattern(rotation,radius);
 
         if(
           ids.every(pid=>
@@ -42987,13 +42333,7 @@ const MatchSpawnService=Object.freeze({
     }
 
     // 비정상적으로 모든 후보가 막힌 맵에서도 정다각형 자체는 깨지지 않는다.
-    return this.polygon(
-      ids,
-      baseRotation,
-      baseRadius*.21,
-      width,
-      height
-    );
+    return spawnPattern(baseRotation,baseRadius*.21);
   }
 });
 
@@ -44352,6 +43692,7 @@ const HealthService=Object.freeze({
     let defeated=entity.health<=0;
     let defeatPrevented=false;
     let defeatReplacementPresentation=null;
+    let targetReplaced=false;
 
     if(defeated&&typeof options.beforeDefeat==='function'){
       const decision=options.beforeDefeat({
@@ -44383,6 +43724,7 @@ const HealthService=Object.freeze({
           now
         );
       if(replacement?.prevented===true){
+        targetReplaced=true;
         if(replacement.presentDefeat===true){
           defeatReplacementPresentation={
             point:replacement.presentationPoint||null
@@ -44402,6 +43744,12 @@ const HealthService=Object.freeze({
       }
     }
 
+
+    if(defeated&&TagMatchService.replaceDefeat(entity,now)){
+      defeated=false;
+      defeatPrevented=true;
+      targetReplaced=true;
+    }
 
     if(defeated){
       if(typeof ModeGearPresentationService!=='undefined')ModeGearPresentationService.captureDeath(entity,now);
@@ -44440,6 +43788,7 @@ const HealthService=Object.freeze({
       healthDamage:actual,
       defeated,
       defeatPrevented,
+      targetReplaced,
       defeatReplacementPresentation
     };
   },
@@ -44708,138 +44057,50 @@ const ShieldService=Object.freeze({
   clear(entity,source=entity,options={}){
     return this.set(entity,0,source,{...options,reason:String(options.reason||'clear')});
   }
-});
+});// Modules register their own exit cleanup and optional character-slot state.
+const CharacterExitActionService=(()=>{
+  const exitHandlers=[];
+  const slotKinds=new Set();
 
-
-
-
-/*
-  사망한 단일 Entity의 캐릭터 전투 수명만 초기화한다.
-  매치/라운드/다른 Entity/증강 인벤토리는 건드리지 않는다.
-*/
-/* 캐릭터 교체/사망 직전에 현재 캐릭터에 종속된 '진행 중 행동'만 종료한다.
-   외부에 이미 생성된 소환수/투사체/설치 field와 일반 CC/buff는 건드리지 않는다. */
-const CharacterExitActionService=Object.freeze({
-  stop(entity,now=performance.now()){
-    if(!entity)return false;
-    let changed=false;
-
-    if(
-      typeof OrbitInventoryService!=='undefined'
-    ){
-      changed=
-        OrbitInventoryService.clear(
-          entity,
-          {preserveInventory:true}
-        )||
-        changed;
-    }
-
-    /* carry는 소환수 자체를 지우지 않고 내려놓기만 한다. */
-    for(const [stateKey,spec] of Object.entries(entity.character?.summons||{})){
-      if(!spec?.carry)continue;
-      changed=SummonDeployService.dropCarry(entity,stateKey,0,now)||changed;
-    }
-
-    changed=SustainedBuffModeService.clear(entity)||changed;
-
-    if(entity.actionState){
-      for(const state of [...entity.actionState.values()]){
-        if(state?.kind===StealthModeService.KIND){
-          changed=StealthModeService.stop(entity,state.stateKey,now)||changed;
-        }else if(state?.kind===ChannelAttackService.KIND){
-          changed=ChannelAttackService.stop(
-            entity,
-            state.stateKey,
-            now,
-            {applyCooldown:false,createStopField:false}
-          )||changed;
-        }
+  return Object.freeze({
+    register(order,stop){
+      exitHandlers.push({order,stop});
+      exitHandlers.sort((a,b)=>a.order-b.order);
+    },
+    keepInSlot(kind){
+      slotKinds.add(kind);
+    },
+    removeKinds(entity,...kinds){
+      let changed=false;
+      for(const [key,state] of entity?.actionState||[]){
+        if(kinds.includes(state?.kind))changed=entity.actionState.delete(key)||changed;
       }
-    }
-
-    /* 나레 등 투사체 탑승은 태그/사망 시 정상 하차 처리한다. */
-    if(entity.actionState){
-      for(const state of [...entity.actionState.values()]){
-        if(state?.kind!==ProjectileRideService.KIND)continue;
-        changed=
-          ProjectileRideService.finish(
-            entity,
-            state.stateKey,
-            {resolveEmbedded:entity.alive!==false}
-          )||changed;
+      return changed;
+    },
+    exchangeSlots(entity,outgoing,incoming){
+      if(!entity.actionState)return;
+      outgoing.actionState.clear();
+      for(const [key,state] of entity.actionState){
+        if(!slotKinds.has(state?.kind))continue;
+        outgoing.actionState.set(key,state);
+        entity.actionState.delete(key);
       }
-    }
-
-    changed=ChargedAttackService.cancel(entity)||changed;
-
-    /*
-      태그/사망은 현재 캐릭터의 입력 세션 자체를 끝낸다.
-      이미 월드에 생성된 projectile/summon/field는 지우지 않고,
-      아직 실행되지 않은 ability continuation과 캐릭터 내부 진행도만 폐기한다.
-    */
-    changed=
-      SimulationScheduleService.clearSource(entity)||
-      changed;
-
-    if(entity.abilityPending?.size){
-      entity.abilityPending.clear();
-      changed=true;
-    }
-
-    if(entity.attackPreview){
-      entity.attackPreview=null;
-      changed=true;
-    }
-
-    if(entity.character?.attacks){
-      for(const attack of Object.values(entity.character.attacks)){
-        const multiClick=
-          MultiClickAttackService.config(attack);
-        if(!multiClick)continue;
-
-        MultiClickAttackService.clearRuntime(
-          entity,
-          multiClick,
-          now
-        );
-        changed=true;
+      for(const [key,state] of incoming.actionState){
+        entity.actionState.set(key,state);
       }
-    }
-
-    changed=
-      ProgressStateService.clearAll(entity)||
-      changed;
-
-    /*
-      waypoint 투사체 본체는 유지하되 현재 누르고 있던 hold 입력만 종료한다.
-      따라서 레비나 창 자체는 태그 후에도 남지만 차징/회수 홀드는 이어지지 않는다.
-    */
-    if(entity.actionState){
-      for(const [key,state] of [...entity.actionState]){
-        if(
-          state?.kind===
-            WaypointProjectileService.HOLD_KIND
-        ){
-          entity.actionState.delete(key);
-          changed=true;
-          continue;
-        }
-
-        if(
-          state?.kind===ModeStateService.KIND||
-          state?.kind===FormulaSequenceService.KIND||
-          state?.kind===FormulaSequenceService.FLASH_KIND
-        ){
-          entity.actionState.delete(key);
-          changed=true;
-        }
+      incoming.actionState.clear();
+    },
+    stop(entity,now=performance.now(),reason='death'){
+      if(!entity)return false;
+      let changed=false;
+      for(const {stop} of exitHandlers){
+        changed=stop(entity,now,reason)||changed;
       }
+      return changed;
     }
+  });
+})();
 
-    return changed;
-  }
-});
 
 const EntityCharacterDeathResetService=Object.freeze({
   reset(entity,now=performance.now(),options={}){
@@ -45322,7 +44583,7 @@ const COMBAT_BUFF_DEFS=Object.freeze({
   damage:Object.freeze({label:'DAMAGE',min:-.90}),
   defense:Object.freeze({label:'DEFENSE',max:.90}),
   speed:Object.freeze({label:'SPEED',min:-.90}),
-  regenDelay:Object.freeze({label:'REGEN WAIT',min:-1.00}),
+  regenDelay:Object.freeze({label:'REGEN WAIT',min:-.90}),
   regenFlat:Object.freeze({label:'REGEN FLAT',limitMode:'flat'}),
   regenPercent:Object.freeze({label:'REGEN %',min:-1}),
   regeneration:Object.freeze({label:'REGEN',limitMode:'flat',debugHidden:true}),
@@ -45331,7 +44592,7 @@ const COMBAT_BUFF_DEFS=Object.freeze({
   stealth:Object.freeze({label:'STEALTH',limitMode:'flat',toggleOnly:true,presentation:Object.freeze({opacity:1})}),
   staminaRegen:Object.freeze({label:'STAMINA REGEN',min:-.90}),
   staminaCostScale:Object.freeze({label:'STAMINA COST',limitMode:'flat'}),
-  staminaCost:Object.freeze({label:'STAMINA COST',min:-.40}),
+  staminaCost:Object.freeze({label:'STAMINA COST',min:-.90}),
   attackRate:Object.freeze({label:'ATTACK SPEED',max:.90}),
   projectileSpeed:Object.freeze({label:'PROJECTILE SPEED',min:-.90}),
   dodgeDistance:Object.freeze({label:'DODGE DISTANCE',min:-1.00}),
@@ -46470,6 +45731,9 @@ const CCService=Object.freeze({
 
     const now=performance.now();
     if(type!=='revive'&&this.isImmune(entity,now)&&String(data.sourceEntityId||sourceId||'')!==String(entity.id))return false;
+    if(type!=='revive'&&COMBAT_STATUS_DEFS[type].kind==='cc'&&
+       (duration===Infinity||Number(duration)>0)&&!data.networkReplicated&&
+       !this.isSelfApplied(entity,{...data,sourceId})&&AugmentService.consumeCrowdControlResistance(entity,now))return false;
     const list=entity.statuses.get(type)||[];
     const params=CombatModifierService.statusParams(type,data);
     const finiteDuration=duration===Infinity
@@ -47585,13 +46849,13 @@ const CombatStatLimitService=Object.freeze({
     stats.projectileSpeedMult=Math.max(.10,stats.projectileSpeedMult);
     stats.speedMult=Math.max(.10,stats.speedMult);
     stats.staminaRegenMult=Math.max(.10,stats.staminaRegenMult);
-    stats.staminaCostMult=Math.max(.60,stats.staminaCostMult);
+    stats.staminaCostMult=Math.max(.10,stats.staminaCostMult);
     stats.attackSpeedMult=Math.max(.0001,stats.attackSpeedMult);
     stats.damageTakenMult=Math.max(.10,stats.damageTakenMult);
     stats.dodgeDistanceMult=Math.max(0,stats.dodgeDistanceMult);
     stats.dodgeSpeedMult=Math.max(.10,stats.dodgeSpeedMult);
     stats.healingMult=Math.max(0,stats.healingMult);
-    stats.regenDelayMult=Math.max(0,stats.regenDelayMult);
+    stats.regenDelayMult=Math.max(.10,stats.regenDelayMult);
     return stats;
   }
 });
@@ -49583,6 +48847,11 @@ const ProgressStateService=Object.freeze({
   }
 });
 
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(90,entity=>ProgressStateService.clearAll(entity));
+}
+
+
 const TriggerConditionService=Object.freeze({
   resourceState(source,resource,context={}){
     if(!source)return null;
@@ -50714,6 +49983,12 @@ const AugmentEffectModuleService=Object.freeze({
   conditionMatches(entity,augment,effect,condition,context){
     if(!condition)return true;
     const now=Number(context.now)||performance.now();
+    if(condition.type==='health.crossed-below'){
+      const target=context.target;
+      if(!target?.alive||context.targetReplaced)return false;
+      const threshold=Number(condition.value)*target.maxHealth;
+      return target.health<threshold&&target.health+context.healthDamage>=threshold;
+    }
     if(condition.type==='damage.positive')return Number(context.healthDamage)>0;
     if(condition.type==='impact.direct'){
       return !CCService.isDotImpact(context.impact);
@@ -50994,7 +50269,7 @@ const AugmentEffectModuleService=Object.freeze({
       }
       if(module.type==='status.apply'){
         const target=context.target;
-        if(!target||!COMBAT_STATUS_DEFS[module.status])continue;
+        if(!target||context.targetReplaced||!COMBAT_STATUS_DEFS[module.status])continue;
         const data={...(module.data||{}),sourceEntityId:entity.id};
         if(module.valueFromPipeline)data.value=value;
         const duration=Math.max(0,Number(module.duration)||0)*(module.durationPerStack?count:1);
@@ -51071,15 +50346,16 @@ const AugmentEffectModuleService=Object.freeze({
             module.valueRef&&typeof module.valueRef==='object'
               ?CharacterPassiveBuffService.value(entity,module.valueRef)
               :Number(module.value)||0;
+          let modifierValue=resolvedModifierValue*(module.perStack===false?1:count);
+          if(Number.isFinite(module.accumulateMax)){
+            const previous=BuffService.live(entity,module.stat,now).find(item=>item.sourceId===sourceId);
+            modifierValue=Math.min(module.accumulateMax,(Number(previous?.value)||0)+modifierValue);
+            if(previous?.value===modifierValue)continue;
+          }
           BuffService.set(
             entity,
             module.stat,
-            resolvedModifierValue*
-              (
-                module.perStack===false
-                  ?1
-                  :count
-              ),
+            modifierValue,
             sourceId,
             duration,
             {tags:TagService.effectTags(effect)}
@@ -51475,6 +50751,13 @@ const AugmentService=Object.freeze({
   effects(entity){
     return this.owner(entity)?.augmentCache?.effects||
       EMPTY_AUGMENT_EFFECTS;
+  },
+  consumeCrowdControlResistance(entity,now){
+    const owner=this.owner(entity);
+    if(owner!==entity||!owner?.alive||!EntitySimulationAuthorityService.isLocal(owner)||!this.count(owner,'resistance'))return false;
+    const augment=AugmentDataService.get('resistance');
+    if(!AugmentCooldownService.ready(owner,augment,'resist',now))return false;
+    return AugmentCooldownService.consume(owner,augment,'resist',now);
   },
   captureResourceConditionSnapshot(entity){
     if(!entity)return null;
@@ -52742,6 +52025,7 @@ const AugmentService=Object.freeze({
         0,
         Number(result.executionHealthDamage??result.healthDamage)||0
       ),
+      targetReplaced:result.targetReplaced===true,
       now:Number(result.now)||performance.now()
     };
 
@@ -52787,6 +52071,7 @@ const AugmentService=Object.freeze({
     execution,
     impact,
     healthDamage,
+    targetReplaced=false,
     now=performance.now()
   }){
     if(
@@ -52824,6 +52109,7 @@ const AugmentService=Object.freeze({
         amount,
         healthDamage:amount,
         executionHealthDamage,
+        targetReplaced,
         now
       }
     );
@@ -53224,7 +52510,7 @@ const StaminaService=Object.freeze({
   multiplier(entity,now=performance.now()){
     if(!entity)return 1;
     const stats=CombatStatsService.current(entity,now);
-    return Math.max(.60,Number(stats.staminaCostMult)||1)*Math.max(.1,Number(stats.staminaCostScale??1)||1);
+    return Math.max(.10,(Number(stats.staminaCostMult)||1)*(Number(stats.staminaCostScale)||1));
   },
   cost(entity,amount,now=performance.now()){
     const value=Math.max(0,Number(amount)||0);
@@ -53351,14 +52637,14 @@ const SimulationScheduleService={
   clear(){
     this.items.length=0;
   },
-  clearSource(source){
+  clearSource(source,{preserveWorld=false}={}){
     if(!source)return false;
 
     let write=0;
     let removed=false;
     for(const item of this.items){
       if(
-        item?.source===source
+        item?.source===source&&(!preserveWorld||item.lifetime!=='world')
       ){
         removed=true;
         continue;
@@ -53578,6 +52864,17 @@ const SimulationScheduleService={
     this.items.length=write;
   }
 };
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(70,(entity,now,reason)=>{
+    const cancelled=SimulationScheduleService.clearSource(entity,{preserveWorld:reason==='tag'});
+    const pending=!!entity.abilityPending?.size;
+    const preview=!!entity.attackPreview;
+    entity.abilityPending?.clear();
+    if(preview)entity.attackPreview=null;
+    return cancelled||pending||preview;
+  });
+}
 
 
 
@@ -54393,6 +53690,19 @@ const ChannelAttackService=Object.freeze({
     return updated;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(41,(entity,now)=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===ChannelAttackService.KIND){
+        changed=ChannelAttackService.stop(entity,state.stateKey,now,{applyCooldown:false,createStopField:false})||changed;
+      }
+    }
+    return changed;
+  });
+}
+
 
 /* 이동 */
 const WorldGeometryService=Object.freeze({
@@ -57078,7 +56388,9 @@ const EffectSpawnService=Object.freeze({
           resolved:0,
           finished:false
         },
-        Number(effect.angle)||0
+        Number(effect.angle)||0,
+        null,
+        result
       );
       return true;
     }
@@ -57178,7 +56490,7 @@ const EffectSpawnService=Object.freeze({
             Number(projectile.x)||0,
             Number(projectile.y)||0
           );
-          AttackGuardService.broadcastProjectileResolution(projectile,'remove');
+          AttackGuardService.broadcastProjectileResolution(projectile,'remove',source);
           ProjectileService.finish(projectile,projectile.hadHit===true);
           ProjectileService.items.splice(index,1);
           hitAny=clearedAny=true;
@@ -57612,7 +56924,7 @@ const EffectSpawnService=Object.freeze({
           AttackModuleService.onHit(
             source,target,state.attack,
             {execution:state.execution,hits:0,total:1,resolved:0,finished:false},
-            angle
+            angle,null,result
           );
         }
       },state.attack);
@@ -58911,11 +58223,13 @@ const InstalledAreaFieldService=Object.freeze({
     source,
     state,
     target,
-    now
+    now,
+    targetReplaced=false
   ){
     let triggered=false;
 
     for(const module of this.triggerModules(state)){
+      if(targetReplaced&&(module.type==='status.apply'||module.type==='modifier.set'&&Number(module.value)<0))continue;
       triggered=
         this.applyTriggerModule(
           source,
@@ -58993,6 +58307,7 @@ const InstalledAreaFieldService=Object.freeze({
       return {triggered:false,hit:false};
     }
 
+    let targetReplaced=false;
     let triggered=false;
     let hit=false;
 
@@ -59066,7 +58381,9 @@ const InstalledAreaFieldService=Object.freeze({
             resolved:0,
             finished:false
           },
-          Number(area?.angle)||0
+          Number(area?.angle)||0,
+          null,
+          result
         );
       }
 
@@ -59112,6 +58429,7 @@ const InstalledAreaFieldService=Object.freeze({
         };
       }
 
+      targetReplaced=result.targetReplaced===true;
       triggered=hit||triggered;
     }
 
@@ -59120,7 +58438,8 @@ const InstalledAreaFieldService=Object.freeze({
         source,
         state,
         target,
-        now
+        now,
+        targetReplaced
       )||triggered;
 
 
@@ -62911,6 +62230,18 @@ const MovementAbilityService=Object.freeze({
       damagePathSegments:[]
     };
 
+    if(state.trajectory&&state.control==='fixed'&&!state.pathPoints&&!state.reflectWalls){
+      const distance=WorldGeometryService.boundaryRayDistance(
+        state.startX,state.startY,state.angle,state.distance,entity.radius
+      );
+      state.distance=distance;
+      state.speed=state.duration>0?distance*1000/state.duration:0;
+      if(state.targetX!==null){
+        state.targetX=state.startX+Math.cos(state.angle)*distance;
+        state.targetY=state.startY+Math.sin(state.angle)*distance;
+      }
+    }
+
     state.presentationDistance=
       state.control==='fixed'&&!state.pathPoints?.length
         ?CollisionPolicyService.entityTravelDistance(
@@ -63874,7 +63205,9 @@ const RoomTeams=Object.freeze({
   red:Object.freeze({id:'red',label:'빨강',color:'#ff5757'}),
   blue:Object.freeze({id:'blue',label:'파랑',color:'#4aa8ff'}),
   yellow:Object.freeze({id:'yellow',label:'노랑',color:'#ffd34e'}),
-  green:Object.freeze({id:'green',label:'초록',color:'#58cf7b'})
+  green:Object.freeze({id:'green',label:'초록',color:'#58cf7b'}),
+  mint:Object.freeze({id:'mint',label:'민트',color:'#51e2cb'}),
+  purple:Object.freeze({id:'purple',label:'보라',color:'#ba83ff'})
 });
 
 const TeamColorPresentationService=Object.freeze({
@@ -64170,7 +63503,6 @@ const MatchSelectionLayoutService=Object.freeze({
   refresh(){
     const startChars=document.getElementById('start-aug-char-row');
     const startAugs=document.getElementById('start-aug-grid');
-    const betweenChars=document.getElementById('between-char-grid');
     const betweenAugs=document.getElementById('between-aug-grid');
 
     if(startChars&&!startChars.closest('.hidden')){
@@ -64182,13 +63514,6 @@ const MatchSelectionLayoutService=Object.freeze({
         180,
         5
       );
-    }
-    if(betweenChars&&!betweenChars.closest('.hidden')){
-      this.apply(
-          betweenChars,
-          betweenChars.children.length,
-          160
-        );
     }
     if(betweenAugs&&!betweenAugs.closest('.hidden')){
       for(
@@ -64597,6 +63922,7 @@ const MatchModeService=Object.freeze({
   DUEL:'duel',
   FFA:'ffa',
   TEAM:'team',
+  TEAM3:'team3',
   participants(members){
     return [
       ...(members?.values?.()||members||[])
@@ -64638,7 +63964,7 @@ const MatchModeService=Object.freeze({
     const list=this.participants(members);
     const count=list.length;
 
-    if(count<2||count>4)return null;
+    if(count<2||count>6)return null;
 
     if(count===2){
       const first=list[0];
@@ -64659,10 +63985,14 @@ const MatchModeService=Object.freeze({
       return this.TEAM;
     }
 
-    // 정확한 2+2가 아닌 3~4인은 FFA지만
-    // 실제 적대 팀이 하나 이상 있어야 게임을 시작할 수 있다.
+    // 팀전 전용 편성 이외에는 자유전 규칙을 사용한다.
     const counts=this.teamCounts(list);
     if(counts.size<2)return null;
+    if(count===6){
+      const sizes=[...counts.values()];
+      if(sizes.length===2&&sizes.every(size=>size===3))return this.TEAM3;
+
+    }
 
     return this.FFA;
   },
@@ -64670,7 +64000,7 @@ const MatchModeService=Object.freeze({
     return mode===this.FFA;
   },
   isTeam(mode){
-    return mode===this.TEAM;
+    return mode===this.TEAM||mode===this.TEAM3;
   },
 });
 
@@ -64906,8 +64236,7 @@ const RoomMatchLifecycleService=Object.freeze({
     departedTeam
   ){
     return (
-      room.matchMode===
-        MatchModeService.TEAM&&
+      MatchModeService.isTeam(room.matchMode)&&
       !this.teamHasConnectedPlayer(
         room,
         departedTeam
@@ -65028,7 +64357,7 @@ const RoomMatchLifecycleService=Object.freeze({
         room.duelPhase==='start-countdown'||
         room.duelPhase==='select'
       ){
-        this.applyNextRoundRoster(room);
+        if(!this.applyNextRoundRoster(room))return true;
 
         if(
           room.duelPhase==='start-countdown'
@@ -65042,9 +64371,7 @@ const RoomMatchLifecycleService=Object.freeze({
 
         if(
           room.duelPhase==='select'&&
-          room.characterReady.size===
-            room.matchPids().length&&
-          room.matchPids().length>=2
+          room.allParticipantsReady(room.characterReady)
         ){
           room.beginStartAugments();
           return true;
@@ -65052,8 +64379,7 @@ const RoomMatchLifecycleService=Object.freeze({
 
         if(
           room.duelPhase==='start-augment'&&
-          room.startAugments.size===
-            room.matchPids().length
+          room.allParticipantsReady(room.startAugments)
         ){
           room.beginStartCountdown();
         }
@@ -65150,6 +64476,7 @@ const ROOM_CHAT_PACKET_TYPES=new Set([
 ]);
 
 const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
+  'duel-tag-switch',
   'duel-windup-commit',
   'duel-windup-interrupt',
   'duel-state',
@@ -65160,6 +64487,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-field-clear',
   'duel-field-resolved',
   'duel-projectile-impact-confirmed',
+  'duel-projectile-path-clear',
   'duel-projectile-relay',
   'duel-projectile-redirect',
   'duel-projectile-guard-resolved',
@@ -65177,7 +64505,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-feature-state',
 ]);// One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:3, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
+  protocol:12, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -65198,18 +64526,44 @@ const RoomConnectionService={
     if(migrating)OnlineDuelService.stop({returnToRoom:false});
     if(mode==='join')RoomUI.setJoinStatus(message,'err');else RoomUI.showLobby(message);
   },
-  watchChannel(connection,current,onLost){
-    let ended=false,lastAt=Date.now(),lastPoll=lastAt,timer=0;
-    const stop=()=>{if(ended)return;ended=true;this.cancel(timer);};
+  watchChannel(connection,current,onLost,inMatch=()=>false){
+    let ended=false,lastAt=Date.now(),lastPoll=lastAt,timer=0,wasOpen=false;
+    let channel=null,peer=null;
+    const stop=()=>{
+      if(ended)return;
+      ended=true;
+      this.cancel(timer);
+      channel?.removeEventListener?.('close',lost);
+      peer?.removeEventListener?.('connectionstatechange',checkPeer);
+      peer?.removeEventListener?.('iceconnectionstatechange',checkPeer);
+    };
     const lost=()=>{if(ended)return;stop();if(current())onLost();};
+    const checkPeer=()=>{
+      if(peer?.connectionState==='failed'||peer?.connectionState==='closed'||
+        peer?.iceConnectionState==='failed'||peer?.iceConnectionState==='closed')lost();
+    };
+    const observeNative=()=>{
+      if(ended||!current())return;
+      wasOpen=true;
+      channel=connection.dataChannel;
+      peer=connection.peerConnection;
+      channel?.addEventListener?.('close',lost);
+      peer?.addEventListener?.('connectionstatechange',checkPeer);
+      peer?.addEventListener?.('iceconnectionstatechange',checkPeer);
+      if(channel?.readyState==='closed')lost();
+      else checkPeer();
+    };
     const poll=()=>{
       if(ended||!current()){stop();return;}
-      const now=Date.now();if(now-lastPoll>15000)lastAt=now;lastPoll=now;
+      const now=Date.now(),timeout=inMatch()?10000:90000;
+      if(wasOpen&&!connection.open){lost();return;}
+      if(now-lastPoll>Math.min(15000,timeout/2))lastAt=now;
+      lastPoll=now;
       if(connection.open){
-        if(now-lastAt>90000){lost();return;}
+        if(now-lastAt>=timeout){lost();return;}
         NetworkPayloadCodec.send(connection,{type:'room-ping'});
       }
-      timer=this.later(poll,5000);
+      timer=this.later(poll,2000);
     };
     connection.on('data',raw=>{
       if(ended||!current())return;
@@ -65218,8 +64572,11 @@ const RoomConnectionService={
       if(payload.type==='room-ping')NetworkPayloadCodec.send(connection,{type:'room-pong'});
       if(payload.type==='room-leave')lost();
     });
-    connection.on('close',stop);connection.on('error',stop);
-    timer=this.later(poll,5000);return stop;
+    connection.on('close',lost);connection.on('error',lost);
+    connection.on('open',observeNative);
+    if(connection.open)observeNative();
+    if(!ended)timer=this.later(poll,2000);
+    return stop;
   },
   watchSignaling(room,peer,token){
     peer.on('disconnected',()=>{
@@ -65324,11 +64681,12 @@ const RoomConnectionService={
 
 
 const RoomService={
-  maxChoiceCount:25,
-  maxPlayers:4,peer:null,hostConnection:null,connections:new Map(),members:new Map(),localPid:null,code:'',isHost:false,serverMatchId:'',
-  settings:{winsRequired:5,characterCount:15,augmentCount:5,gameMode:'normal'},
-  teamOrder:['red','blue','yellow','green'],matchMode:null,
+  maxChoiceCount:30,
+  maxPlayers:6,peer:null,hostConnection:null,connections:new Map(),members:new Map(),localPid:null,code:'',isHost:false,serverMatchId:'',
+  settings:{winsRequired:5,characterCount:10,augmentCount:5,respawnCount:0,tagCooldownSeconds:5,gameMode:'normal'},
+  teamOrder:Object.keys(RoomTeams),matchMode:null,
   duelPhase:'room',activeMatchPids:new Set(),duelSelections:new Map(),characterReady:new Set(),startAugmentChoices:new Map(),startAugments:new Map(),matchAugments:new Map(),
+  tagRosters:new Map(),
   betweenReady:new Set(),betweenSelections:new Map(),
   bannedCharacters:new Set(),characterBanProposal:null,_characterBanProposalSequence:0,characterBanNotice:null,_characterBanNoticeSequence:0,_lastCharacterBanNoticeId:0,
   roundScores:new Map(),resolvedRoundTokens:new Set(),currentRound:1,roundToken:0,currentMapId:null,currentSpawnOrder:[],_betweenPacket:null,
@@ -65353,22 +64711,23 @@ const RoomService={
   },
   savedRoomSettings(mode=null){
     const data=this.roomSettingsStore();
-    const gameMode=(mode||data.gameMode)==='augment'?'augment':'normal';
+    const requested=mode||data.gameMode;
+    const gameMode=['augment','tag'].includes(requested)?requested:'normal';
     const saved=data.modes?.[gameMode]||{};
     const bounded=(value,fallback,max,min=0)=>Number.isFinite(Number(value))?Math.max(min,Math.min(max,Math.floor(Number(value)))):fallback;
-    return {gameMode,winsRequired:bounded(saved.winsRequired,5,8,1),characterCount:bounded(saved.characterCount,gameMode==='normal'?15:7,25),augmentCount:bounded(saved.augmentCount,5,25)};
+    return {gameMode,winsRequired:bounded(saved.winsRequired,gameMode==='tag'?3:5,gameMode==='tag'?5:8,1),characterCount:bounded(saved.characterCount,10,this.maxChoiceCount),augmentCount:bounded(saved.augmentCount,5,this.maxChoiceCount),respawnCount:gameMode==='tag'?0:bounded(saved.respawnCount,0,8),tagCooldownSeconds:bounded(saved.tagCooldownSeconds,5,30)};
   },
   saveRoomSettings(){
     const data=this.roomSettingsStore();
     data.gameMode=this.settings.gameMode;
-    data.modes={...(data.modes||{}),[this.settings.gameMode]:{winsRequired:this.settings.winsRequired,characterCount:this.settings.characterCount,augmentCount:this.settings.augmentCount}};
+    data.modes={...(data.modes||{}),[this.settings.gameMode]:{winsRequired:this.settings.winsRequired,characterCount:this.settings.characterCount,augmentCount:this.settings.augmentCount,respawnCount:this.settings.respawnCount,tagCooldownSeconds:this.settings.tagCooldownSeconds}};
     try{localStorage.setItem('duels-room-settings-v1',JSON.stringify(data))}catch(_){}
   },
   reset(){
     RoomConnectionService.dispose(this);this.roomInstance='';
     this.members.clear();this.localPid=null;this.code='';this.isHost=false;this.serverMatchId='';
     this.settings=this.savedRoomSettings();
-    this.matchMode=null;this.duelPhase='room';this.activeMatchPids.clear();this.duelSelections.clear();this.characterReady.clear();
+    this.matchMode=null;this.duelPhase='room';this.activeMatchPids.clear();this.duelSelections.clear();this.tagRosters.clear();this.characterReady.clear();
     this.startAugmentChoices.clear();this.startAugments.clear();this.matchAugments.clear();
     this.betweenReady.clear();this.betweenSelections.clear();this.bannedCharacters.clear();this.characterBanProposal=null;this._characterBanProposalSequence=0;this.characterBanNotice=null;this._characterBanNoticeSequence=0;this._lastCharacterBanNoticeId=0;this.roundScores.clear();this.resolvedRoundTokens.clear();CharacterRecordProgressionService.reset();this.characterPreviewSelections.clear();this.augmentPreviewSelections.clear();
     this.currentRound=1;this.roundToken=0;this.currentMapId=null;this.currentSpawnOrder=[];this._betweenPacket=null;
@@ -65687,6 +65046,7 @@ const RoomService={
       currentSpawnOrder:[...this.currentSpawnOrder],
       roundScores:this.scoreObject(),
       duelSelections:this.selectionObject(),
+      tagRosters:Object.fromEntries(this.tagRosters),
       characterReady:[...this.characterReady],
       startAugmentChoices:Object.fromEntries(
         [...this.startAugmentChoices].map(
@@ -65790,8 +65150,10 @@ const RoomService={
         );
     }
     delete incomingSettings.total;
+    incomingSettings.tagCooldownSeconds=this.normalizeTagCooldown(incomingSettings.tagCooldownSeconds);
 
 
+    this.tagRosters=new Map(Object.entries(payload?.tagRosters||{}));
     this.settings={
       ...this.settings,
       ...incomingSettings
@@ -65991,63 +65353,37 @@ const RoomService={
     if(this.duelPhase!=='room')return '현재는 게임을 시작할 수 없습니다.';
     if(this.characterBanProposal)return '캐릭터 금지 제안의 동의를 기다리는 중입니다.';
 
-    const members=[...this.members.values()].filter(
-      member=>member&&member.connected!==false&&member.departed!==true&&!member.spectator
-    );
+    const members=MatchModeService.participants(this.members);
     if(members.length<2)return '상대 플레이어가 참가해야 시작할 수 있습니다.';
+    if(members.length>this.maxPlayers)return `참가 인원은 최대 ${this.maxPlayers}명입니다.`;
+    if(members.some(member=>!member.host&&member.ready!==true))
+      return '참가자의 준비 완료를 기다리는 중입니다.';
 
-    const waiting=members.filter(member=>!member.host&&!member.ready);
-    if(waiting.length)return '참가자의 준비 완료를 기다리는 중입니다.';
-
-    if(!MatchModeService.resolve(members)){
-      return '현재 팀 구성으로 게임을 시작할 수 없습니다.';
-    }
-
+    const available=Object.keys(GAME_DATA.characters).filter(id=>!this.isCharacterBanned(id)).length;
+    if(this.settings.gameMode==='tag'&&available<3)
+      return '태그전에는 선택 가능한 캐릭터가 3명 이상 필요합니다.';
+    if(!available)return '선택 가능한 캐릭터가 없습니다. 캐릭터 금지를 해제하세요.';
+    if(!MatchModeService.resolve(members))return '서로 다른 팀이 두 팀 이상 있어야 합니다.';
     return '';
   },
-  matchEntryTrigger(){
-    return {
-      type:'trigger',
-      event:'room.start-request',
-      conditions:[
-        {type:'room.members-count-between',min:2,max:4},
-        {type:'room.non-host-ready'},
-        {type:'room.match-format-valid'}
-      ]
-    };
-  },
   requestGameStart(){
-    if(!this.isHost||this.duelPhase!=='room')return false;
-    if(this.characterBanProposal){
-      RoomUI.setStatus(
-        '캐릭터 금지 제안의 동의를 기다리는 중입니다.'
-      );
+    if(!this.isHost)return false;
+    const reason=this.startBlockReason();
+    if(reason){
+      RoomUI.setStatus(reason,'err');
       return false;
     }
-
-    let started=false;
-    TriggerDispatchService.execute(
-      this.matchEntryTrigger(),
-      'room.start-request',
-      {room:this,source:this},
-      ()=>{
-        this.matchMode=
-          MatchModeService.resolve(this.members);
-        if(!this.matchMode)return;
-        this.beginDuelSelect();
-        started=true;
-      }
-    );
-    if(started)return true;
-
-    const reason=this.startBlockReason();
-    if(reason)RoomUI.setStatus(reason,'err');
-    return false;
+    this.matchMode=MatchModeService.resolve(this.members);
+    return this.beginDuelSelect();
+  },
+  allParticipantsReady(ready){
+    const pids=this.matchPids();
+    return pids.length>=2&&pids.every(pid=>ready.has(pid));
   },
   resetMatchRuntimeForSelection({
     participants=null
   }={}){
-    this.duelSelections.clear();
+    this.duelSelections.clear();this.tagRosters.clear();
     this.characterReady.clear();
     this.startAugmentChoices.clear();
     this.startAugments.clear();
@@ -66123,8 +65459,16 @@ const RoomService={
       participants
     });
 
+    if(this.settings.gameMode==='augment'){
+      for(const pid of this.matchPids()){
+        this.startAugmentChoices.set(pid,MatchChoiceService.augmentOptions(this.settings.augmentCount));
+      }
+    }
+
     const packet={
       type:'duel-select',
+      gameMode:this.settings.gameMode,
+      choicesByPid:Object.fromEntries(this.startAugmentChoices),
       mode:this.matchMode,
       serverMatchId:this.serverMatchId,
       members:this.matchPids().map(pid=>{
@@ -66153,124 +65497,43 @@ const RoomService={
         this.members.get(otherPid)?.departed!==true
     );
   },
-  submitCharacterPreview(characterId){
-    const id=String(characterId||'');
-    const previewPhase=
-      this.duelPhase==='select'||
-      this.duelPhase==='between';
+  submitCharacterPreview(selection){
+    if(!['select','between'].includes(this.duelPhase)||!this.localPid||
+       !this.alliedCharacterPreviewPids(this.localPid).length)return false;
 
-    if(
-      !previewPhase||
-      !this.localPid||
-      (
-        id&&
-        (
-          !GAME_DATA.characters[id]||
-          this.isCharacterBanned(id)
-        )
-      )
-    )return false;
-
-    // 아군이 없는 1대1/개인 FFA에서는 추가 패킷을 만들지 않는다.
-    if(
-      !this.alliedCharacterPreviewPids(
-        this.localPid
-      ).length
-    ){
-      return false;
-    }
-
-    if(this.isHost){
-      return this.receiveCharacterPreview(
-        this.localPid,
-        id
-      );
-    }
-
-    return NetworkPayloadCodec.send(
-      this.hostConnection,
-      {
-        type:'duel-character-preview',
-        characterId:id
-      }
-    );
+    const roster=Array.isArray(selection)?[...selection]:undefined;
+    const characterId=roster?.[0]||String(roster?'':selection||'');
+    if(this.isHost)return this.receiveCharacterPreview(this.localPid,characterId,roster);
+    return NetworkPayloadCodec.send(this.hostConnection,{
+      type:'duel-character-preview',characterId,roster,phase:this.duelPhase
+    });
   },
-  receiveCharacterPreview(pid,characterId){
-    const id=String(characterId||'');
-    const member=this.members.get(pid);
-    const previewPhase=
-      this.duelPhase==='select'||
-      this.duelPhase==='between';
+  receiveCharacterPreview(pid,characterId,roster,phase=this.duelPhase){
+    if(!this.isHost||phase!==this.duelPhase||!['select','between'].includes(phase)||
+       !this.activeMatchPids.has(pid))return false;
 
-    if(
-      !this.isHost||
-      !previewPhase||
-      !this.activeMatchPids.has(pid)||
-      !member||
-      (
-        id&&
-        (
-          !GAME_DATA.characters[id]||
-          this.isCharacterBanned(id)
-        )
-      )
-    )return false;
-
-    if(id){
-      this.characterPreviewSelections.set(
-        pid,
-        id
-      );
-    }else{
-      this.characterPreviewSelections.delete(
-        pid
-      );
+    const allies=this.alliedCharacterPreviewPids(pid);
+    if(!allies.length)return false;
+    const tag=this.settings.gameMode==='tag';
+    if(roster!==undefined&&(!tag||!Array.isArray(roster)))return false;
+    const ids=roster??(characterId?[characterId]:[]);
+    if(ids.length>(tag?3:1)||new Set(ids).size!==ids.length||
+       ids.some(id=>typeof id!=='string'||!Object.hasOwn(GAME_DATA.characters,id)||this.isCharacterBanned(id)))return false;
+    if(phase==='between'){
+      const current=tag?this.tagRosters.get(pid)||[]:[this.duelSelections.get(pid)];
+      const options=this._betweenPacket?.charChoices||[];
+      if(ids.some(id=>!current.includes(id)&&!options.includes(id)))return false;
     }
 
     const packet={
-      type:'duel-character-preview',
-      pid,
-      characterId:id,
-      team:member.team,
-      name:
-        PlayerDisplayNameService.resolve(
-          pid,
-          member.profile
-        )
+      type:'duel-character-preview',pid,phase,characterId:ids[0]||'',roster:tag?[...ids]:undefined
     };
-
-    // 호스트 자신이 같은 팀이면 로컬 UI에도 즉시 적용한다.
-    if(
-      this.localPid!==pid&&
-      this.members.get(this.localPid)?.team===
-        member.team
-    ){
-      OnlineDuelService
-        .updateCharacterPreview(packet);
-    }
-
-    for(
-      const allyPid of
-      this.alliedCharacterPreviewPids(pid)
-    ){
+    if(allies.includes(this.localPid))OnlineDuelService.updateCharacterPreview(packet);
+    for(const allyPid of allies){
       if(allyPid===this.localPid)continue;
-
-      const connection=
-        this.connections.get(allyPid);
-      if(!connection?.open)continue;
-
-      NetworkPayloadCodec.send(
-        connection,
-        packet
-      );
+      const connection=this.connections.get(allyPid);
+      if(connection?.open)NetworkPayloadCodec.send(connection,packet);
     }
-
-    // 클릭한 본인의 UI에도 닉네임 배지를 같은 단일 렌더 경로로 적용.
-    if(pid===this.localPid){
-      OnlineDuelService
-        .updateCharacterPreview(packet);
-    }
-
     return true;
   },
   submitAugmentPreview(augmentId){
@@ -66378,12 +65641,13 @@ const RoomService={
 
     return true;
   },
-  submitCharacter(characterId){
+  submitCharacter(characterId,roster=null,augmentId=null){
+    if(this.settings.gameMode==='tag'&&!TagMatchService.validRoster(roster))return false;
     const id=String(characterId||'');if(!GAME_DATA.characters[id]||this.isCharacterBanned(id)||!this.localPid)return false;
-    if(this.isHost)this.receiveCharacterReady(this.localPid,id);else NetworkPayloadCodec.send(this.hostConnection,{type:'duel-character-ready',characterId:id});
-    return true;
+    if(this.isHost)return this.receiveCharacterReady(this.localPid,id,roster,augmentId);
+    return NetworkPayloadCodec.send(this.hostConnection,{type:'duel-character-ready',characterId:id,roster,augmentId});
   },
-  receiveCharacterReady(pid,characterId){
+  receiveCharacterReady(pid,characterId,roster=null,augmentId=null){
     if(
       !this.isHost||
       this.duelPhase!=='select'||
@@ -66391,41 +65655,33 @@ const RoomService={
       !GAME_DATA.characters[characterId]||
       this.isCharacterBanned(characterId)
     )return false;
+    if(this.characterReady.has(pid))return false;
+    const choices=this.startAugmentChoices.get(pid)||[];
+    if(augmentId&&(this.settings.gameMode!=='augment'||!choices.includes(augmentId)))return false;
+    if(this.settings.gameMode==='tag'){
+      if(!TagMatchService.validRoster(roster)||roster[0]!==characterId)return false;
+      this.tagRosters.set(pid,[...roster]);
+      this.receiveCharacterPreview(pid,characterId,roster);
+    }
     this.duelSelections.set(pid,characterId);
-    this.characterPreviewSelections.set(
-      pid,
-      characterId
-    );
+    this.startAugments.set(pid,augmentId||null);
     this.characterReady.add(pid);
     const statePacket={type:'duel-character-state',ready:[...this.characterReady],selections:this.selectionObject()};
     this.sendToPeers(statePacket);
     OnlineDuelService.updateCharacterReadyState(statePacket);
-    if(
-      this.matchPids().length>=2&&
-      this.characterReady.size===this.matchPids().length
-    )this.beginStartAugments();
+    if(this.allParticipantsReady(this.characterReady))this.beginStartAugments();
     return true;
   },
   beginStartAugments(){
     this.duelPhase='start-augment';
-    const choicesByPid={};
-    for(const pid of this.matchPids()){
-      const choices=this.settings.gameMode==='augment'?MatchChoiceService.augmentOptions(10):[];
-      this.startAugmentChoices.set(pid,choices);
-      choicesByPid[pid]=choices;
-    }
     const packet={
       type:'duel-start-augment',
       gameMode:this.settings.gameMode,
-      choicesByPid,
       selections:this.selectionObject(),
     };
     this.sendToPeers(packet);
     OnlineDuelService.showStartAugment(packet);
-    if(this.settings.gameMode!=='augment'){
-      for(const pid of this.matchPids())this.startAugments.set(pid,null);
-      this.beginStartCountdown();
-    }
+    this.beginStartCountdown();
   },
   cancelMatchReady(stage){
     if(!this.localPid)return false;
@@ -66440,6 +65696,7 @@ const RoomService={
     if(stage==='character'){
       if(this.duelPhase!=='select'||!this.characterReady.has(pid))return false;
       this.characterReady.delete(pid);
+      this.startAugments.delete(pid);
       packet={type:'duel-character-state',ready:[...this.characterReady],selections:this.selectionObject()};
     }else if(stage==='start'){
       if(this.duelPhase!=='start-augment'||!this.startAugments.has(pid))return false;
@@ -66495,13 +65752,13 @@ const RoomService={
     this.sendToPeers(statePacket);
     OnlineDuelService.updateStartAugmentReadyState(statePacket);
 
-    if(this.startAugments.size===this.matchPids().length){
+    if(this.allParticipantsReady(this.startAugments)){
       this.beginStartCountdown();
     }
     return true;
   },
   beginStartCountdown(){
-    if(!this.isHost||this.duelPhase!=='start-augment')return false;
+    if(!this.isHost||this.duelPhase!=='start-augment'||!this.allParticipantsReady(this.startAugments))return false;
     this.duelPhase='start-countdown';
     const readyEpoch=this._startReadyEpoch=(this._startReadyEpoch||0)+1;
 
@@ -66595,6 +65852,7 @@ const RoomService={
       type,
       mode:this.matchMode,
       selections:this.selectionObject(),
+      tagRosters:this.settings.gameMode==='tag'?Object.fromEntries(this.tagRosters):undefined,
       teams:this.teamObject(),
       augments:this.augmentObject(),
       scores:this.scoreObject(),
@@ -66664,7 +65922,8 @@ const RoomService={
       winnerTeamId=null,
       teamVictory=false,
       simultaneousDeath=false,
-      placements=null
+      placements=null,
+      ffaTeamCount=0
     }={}
   ){
     if(!this.isHost||this.duelPhase!=='playing')return false;
@@ -66738,6 +65997,7 @@ const RoomService={
         placements&&typeof placements==='object'
           ?{...placements}
           :null,
+      ffaTeamCount,
       scores,
       round:this.currentRound,
       roundToken:token,
@@ -66849,13 +66109,16 @@ const RoomService={
       this.currentMapId||
       'open';
 
+    if(this.settings.gameMode==='tag')TagMatchService.capturePreviousRound();
     const packet={
       type:'duel-between',
+      previousRoundUsed:this.settings.gameMode==='tag'?Object.fromEntries(TagMatchService.previousRoundUsed):undefined,
       mode:this.matchMode,
       mapId:this.currentMapId,
       winnerPid,
       loserPid:losers[0]||null,
       loserPids:losers,
+      tagRosters:this.settings.gameMode==='tag'?Object.fromEntries(this.tagRosters):undefined,
       charChoices,
       augChoices:
         augChoicesByPid[losers[0]]||[],
@@ -66881,6 +66144,7 @@ const RoomService={
 
     const packet={
       type:'duel-between-ready',
+      roster:payload?.roster,
       characterId:payload?.characterId||null,
       augmentId:payload?.augmentId||null
     };
@@ -66899,7 +66163,11 @@ const RoomService={
 
     const between=this._betweenPacket||{};
     const currentCharacter=this.duelSelections.get(pid);
-    const requestedCharacter=payload?.characterId||null;
+    const roster=this.settings.gameMode==='tag'?payload?.roster:null;
+    if(this.settings.gameMode==='tag'&&!TagMatchService.validRoster(
+      roster,[...(this.tagRosters.get(pid)||[]),...(between.charChoices||[])]
+    ))return false;
+    const requestedCharacter=roster?.[0]||payload?.characterId||null;
     const augmentMode=this.settings.gameMode==='augment';
     const requestedAugment=
       augmentMode
@@ -66913,7 +66181,7 @@ const RoomService={
         !GAME_DATA.characters[requestedCharacter]||
         this.isCharacterBanned(requestedCharacter)
       )return false;
-      if(Array.isArray(between.charChoices)&&between.charChoices.length&&!between.charChoices.includes(requestedCharacter))return false;
+      if(!roster&&requestedCharacter!==currentCharacter&&Array.isArray(between.charChoices)&&between.charChoices.length&&!between.charChoices.includes(requestedCharacter))return false;
       nextCharacter=requestedCharacter;
     }
 
@@ -66947,6 +66215,7 @@ const RoomService={
 
     this.betweenReady.add(pid);
     this.betweenSelections.set(pid,{
+      roster:roster?[...roster]:undefined,
       characterId:requestedCharacter||null,
       resolvedCharacterId:nextCharacter,
       augmentId:
@@ -66968,7 +66237,7 @@ const RoomService={
     this.sendToPeers(statePacket);
     OnlineDuelService.updateBetweenState(statePacket);
 
-    if(this.betweenReady.size===this.matchPids().length)this.beginBetweenCountdown();
+    if(this.allParticipantsReady(this.betweenReady))this.beginBetweenCountdown();
     return true;
   },
   beginBetweenCountdown(){
@@ -67004,6 +66273,7 @@ const RoomService={
         this._betweenCountdownTimer=0;
 
         for(const [pid,value] of this.betweenSelections){
+          if(value.roster)this.tagRosters.set(pid,value.roster);
           if(this.settings.gameMode==='augment'&&value?.augmentId){
             this.matchAugments.set(pid,[...(this.matchAugments.get(pid)||[]),value.augmentId]);
           }
@@ -67039,9 +66309,11 @@ const RoomService={
 
     return {
       type:'duel-spectator-start',
+      teamRespawns:Object.fromEntries(OnlineDuelService.roundTeamRespawns),
       spectatorActivation:true,
       mode:this.matchMode,
       selections:this.selectionObject(),
+      tagRosters:this.settings.gameMode==='tag'?Object.fromEntries(this.tagRosters):undefined,
       teams:this.teamObject(),
       augments:this.augmentObject(),
       scores:this.scoreObject(),
@@ -67348,7 +66620,9 @@ const RoomService={
     ){
       return this.receiveCharacterPreview(
         pid,
-        payload.characterId
+        payload.characterId,
+        payload.roster,
+        payload.phase
       );
     }
 
@@ -67372,7 +66646,7 @@ const RoomService={
 
 
     if(payload.type==='duel-character-ready'){
-      return this.receiveCharacterReady(pid,String(payload.characterId||''));
+      return this.receiveCharacterReady(pid,String(payload.characterId||''),payload.roster,payload.augmentId);
     }
 
     if(payload.type==='duel-ready-cancel')return this.receiveMatchReadyCancel(pid,String(payload.stage||''));
@@ -67754,9 +67028,7 @@ const RoomService={
       }
     );
 
-    connection.on('close',close);
-    connection.on('error',close);
-    RoomConnectionService.watchChannel(connection,current,close);
+    RoomConnectionService.watchChannel(connection,current,close,()=>this.duelPhase==='playing');
   },
   showJoin(){
     RoomUI.showJoin();
@@ -67797,6 +67069,8 @@ const RoomService={
       !payload||
       typeof payload!=='object'
     )return false;
+
+    if(payload.type==='duel-round-respawn')return OnlineDuelService.applyRoundRespawn(payload);
 
     const localMember=
       this.localMember();
@@ -68015,9 +67289,17 @@ const RoomService={
     }
 
     if(payload.type==='duel-select'){
+      if(['normal','augment','tag'].includes(payload.gameMode))this.settings.gameMode=payload.gameMode;
+      for(const {pid,team} of payload.members||[]){
+        const member=this.members.get(pid);
+        if(member)member.team=team;
+      }
       this.duelPhase='select';
       this.serverMatchId=String(payload?.serverMatchId||this.serverMatchId||'');
-      this.resetMatchRuntimeForSelection();
+      this.resetMatchRuntimeForSelection({
+        participants:Array.isArray(payload.members)?payload.members.map(member=>member.pid):null
+      });
+      this.startAugmentChoices=new Map(Object.entries(payload.choicesByPid||{}));
       OnlineDuelService.showSelect(payload);
       return true;
     }
@@ -68026,31 +67308,7 @@ const RoomService={
       payload.type===
         'duel-character-preview'
     ){
-      const pid=String(payload.pid||'');
-      const characterId=
-        String(payload.characterId||'');
-
-      if(pid){
-        if(
-          characterId&&
-          GAME_DATA.characters[
-            characterId
-          ]
-        ){
-          this.characterPreviewSelections.set(
-            pid,
-            characterId
-          );
-        }else if(!characterId){
-          this.characterPreviewSelections.delete(
-            pid
-          );
-        }
-
-        OnlineDuelService
-          .updateCharacterPreview(payload);
-      }
-      return true;
+      return OnlineDuelService.updateCharacterPreview(payload);
     }
 
     if(
@@ -68249,6 +67507,7 @@ const RoomService={
     }
 
     if(payload.type==='duel-between'){
+      if(payload.tagRosters)this.tagRosters=new Map(Object.entries(payload.tagRosters));
       this.duelPhase='between';
       this.currentMapId=
         payload.mapId||
@@ -68394,8 +67653,8 @@ const RoomService={
       try{connection.close()}catch(_){}
       this.beginHostMigration();
     };
-    connection.on('close',disconnected);connection.on('error',disconnected);
-    RoomConnectionService.watchChannel(connection,current,disconnected);return true;
+    RoomConnectionService.watchChannel(connection,current,disconnected,()=>this.duelPhase==='playing');
+    return true;
   },
   join(code){
     const normalized=String(code||'').trim();
@@ -68534,7 +67793,7 @@ const RoomService={
         .updateCharacterReadyState(packet);
 
       if(
-        this.characterReady.size===pids.length
+        this.allParticipantsReady(this.characterReady)
       ){
         this.beginStartAugments();
       }
@@ -68562,7 +67821,7 @@ const RoomService={
         .updateStartAugmentReadyState(state);
 
       if(
-        this.startAugments.size===pids.length
+        this.allParticipantsReady(this.startAugments)
       ){
         this.beginStartCountdown();
       }
@@ -68616,7 +67875,7 @@ const RoomService={
       );
 
       if(
-        this.betweenReady.size===pids.length
+        this.allParticipantsReady(this.betweenReady)
       ){
         this.beginBetweenCountdown();
       }
@@ -68702,18 +67961,25 @@ const RoomService={
     );
     return true;
   },
+  normalizeTagCooldown(value){
+    const seconds=Number(value??5);
+    return Number.isFinite(seconds)?Math.max(0,Math.min(30,Math.floor(seconds))):5;
+  },
   setSettings(next){
     if(!this.isHost||this.duelPhase!=='room')return false;
-    const nextMode=(next.gameMode??this.settings.gameMode)==='augment'?'augment':'normal';
+    const requested=next.gameMode??this.settings.gameMode;
+    const nextMode=['augment','tag'].includes(requested)?requested:'normal';
     if(nextMode!==this.settings.gameMode){
       this.saveRoomSettings();
       this.settings=this.savedRoomSettings(nextMode);
     }
     this.settings={
       gameMode:nextMode,
-      winsRequired:Math.max(1,Math.min(8,Number(next.winsRequired??next.total??this.settings.winsRequired)||this.settings.winsRequired)),
+      winsRequired:Math.max(1,Math.min(nextMode==='tag'?5:8,Number(next.winsRequired??next.total??this.settings.winsRequired)||this.settings.winsRequired)),
       characterCount:Math.max(0,Math.min(this.maxChoiceCount,Number(next.characterCount??this.settings.characterCount)||0)),
-      augmentCount:Math.max(0,Math.min(this.maxChoiceCount,Number(next.augmentCount??this.settings.augmentCount)||0))
+      augmentCount:Math.max(0,Math.min(this.maxChoiceCount,Number(next.augmentCount??this.settings.augmentCount)||0)),
+      tagCooldownSeconds:this.normalizeTagCooldown(next.tagCooldownSeconds??this.settings.tagCooldownSeconds),
+      respawnCount:nextMode==='tag'?0:Math.max(0,Math.min(8,Math.floor(Number(next.respawnCount??this.settings.respawnCount)||0)))
     };
     this.saveRoomSettings();
     this.broadcast();
@@ -70681,9 +69947,14 @@ const BetweenAugmentHudService=Object.freeze({
     peer.style.display='none';
 
     const localPid=RoomService.localPid;
-    const pids=RoomService.matchPids();
+    const matchPids=RoomService.matchPids();
+    const pids=OnlineDuelService.mode===MatchModeService.FFA||OnlineDuelService.spectatorOnly
+      ?matchPids
+      :[localPid,...OnlineDuelService.remotePids,...matchPids]
+        .filter((pid,index,order)=>matchPids.includes(pid)&&order.indexOf(pid)===index);
 
     const resolvedCharacterId=pid=>
+      OnlineDuelService._betweenPacket?.selections?.[pid]||
       selections?.[pid]?.resolvedCharacterId||
       RoomService.duelSelections.get(pid)||
       null;
@@ -70698,6 +69969,14 @@ const BetweenAugmentHudService=Object.freeze({
       label.textContent=
         PlayerDisplayNameService.resolve(pid);
       row.appendChild(label);
+
+      if(RoomService.settings.gameMode==='tag'){
+        const ids=OnlineDuelService._betweenPacket?.tagRosters?.[pid]||
+          RoomService.tagRosters.get(pid)||[resolvedCharacterId(pid)];
+        for(const id of ids)this.characterIcon(row,id,pid!==localPid,pid);
+        local.appendChild(row);
+        continue;
+      }
 
       this.characterIcon(
           row,
@@ -70853,6 +70132,16 @@ const RoundScorePresentationService=Object.freeze({
       document.createElement('span');
     name.className='round-score-name';
     name.textContent=team.label;
+    if(pids.length>2){
+      name.classList.add('round-score-team-roster');
+      for(const pid of pids){
+        const player=document.createElement('span');
+        player.className='round-score-name';
+        player.textContent=PlayerDisplayNameService.resolve(pid,RoomService.members.get(pid)?.profile);
+        player.title=player.textContent;
+        name.appendChild(player);
+      }
+    }
 
     const pips=
       document.createElement('span');
@@ -70955,47 +70244,13 @@ const RoundScorePresentationService=Object.freeze({
 
     container.replaceChildren();
 
-    if(
-      mode===MatchModeService.TEAM
-    ){
-      const teamRow=
-        this.teamRow(
-          scores,
-          winsNeeded
-        );
-
-      if(teamRow){
-        container.appendChild(teamRow);
-      }
-    }else if(
-      mode===MatchModeService.FFA||
-      pids.length>2
-    ){
-      container.appendChild(
-        this.row(
-          pids[0]||null,
-          pids[1]||null,
-          scores,
-          winsNeeded
-        )
-      );
-      container.appendChild(
-        this.row(
-          pids[2]||null,
-          pids[3]||null,
-          scores,
-          winsNeeded
-        )
-      );
+    const teamRow=MatchModeService.isTeam(mode)?this.teamRow(scores,winsNeeded):null;
+    if(teamRow){
+      container.appendChild(teamRow);
     }else{
-      container.appendChild(
-        this.row(
-          pids[0]||null,
-          pids[1]||null,
-          scores,
-          winsNeeded
-        )
-      );
+      for(let index=0;index<pids.length;index+=2){
+        container.appendChild(this.row(pids[index],pids[index+1]||null,scores,winsNeeded));
+      }
     }
 
     const spectatorCount=
@@ -71057,8 +70312,8 @@ const OnlineKillAttributionService=Object.freeze({
 
 const KillRewardService=Object.freeze({
   healthRatio:.30,
-  key(roundToken,deadPid){
-    return `${Number(roundToken)||0}:${String(deadPid||'')}`;
+  key(roundToken,deadPid,roundRespawns=0){
+    return `${Number(roundToken)||0}:${String(deadPid||'')}:${Number(roundRespawns)||0}`;
   },
   reset(){
     return true;
@@ -71309,7 +70564,8 @@ const CombatEventToastService=Object.freeze({
     const key=
       KillRewardService.key(
         payload.roundToken,
-        payload.deadPid
+        payload.deadPid,
+        payload.roundRespawns
       );
 
     if(this.shownKills.has(key)){
@@ -71393,6 +70649,262 @@ const OnlineWorldDestructionSyncService=Object.freeze({
   }
 });
 GameEvents.on('world-walls-destroyed',event=>OnlineWorldDestructionSyncService.send(event));
+const TagMatchService={
+  cooldownMs(){
+    return RoomService.normalizeTagCooldown(RoomService.settings.tagCooldownSeconds)*1000;
+  },
+  protectionMs:1000,
+  selection:[],
+  roundActive:false,
+  previousRoundUsed:new Map(),
+  hudSignature:null,
+
+  validRoster(roster,allowed=null){
+    return Array.isArray(roster)&&roster.length===3&&new Set(roster).size===3&&
+      roster.every(id=>typeof id==='string'&&Object.hasOwn(GAME_DATA.characters,id)&&
+        !RoomService.isCharacterBanned(id)&&(!allowed||allowed.includes(id)));
+  },
+  initialize(entity,roster){
+    if(!entity||!this.validRoster(roster)||entity.character?.id!==roster[0])return;
+    entity.tagRoster={
+      slot:0,revision:0,lockedUntil:0,seen:new Set([0]),used:new Set([0]),
+      members:roster.map(id=>({
+        id,health:GAME_DATA.characters[id].maxHealth,
+        stamina:GAME_DATA.stamina.max,cooldowns:new Map(),actionState:new Map(),shield:0,defeated:false
+      }))
+    };
+    entity.tagRoster.members[0].cooldowns=entity.cooldowns;
+  },
+  applyCharacter(entity,id){
+    const character=GAME_DATA.characters[id];
+    Object.assign(entity,{
+      character,color:character.color,radius:character.radius,speed:character.speed,
+      baseDamage:character.baseDamage,baseMaxHealth:character.maxHealth,maxHealth:character.maxHealth,
+      baseMaxStamina:GAME_DATA.stamina.max,maxStamina:GAME_DATA.stamina.max
+    });
+    AugmentService.rebuild(entity);
+  },
+  switchLocal(slot,forced=false,now=performance.now()){
+    const entity=Training.player;
+    const roster=entity?.tagRoster;
+    const next=roster?.members[slot];
+    if(!this.roundActive||!OnlineDuelService.active||OnlineDuelService.roundResolving||
+      !entity?.alive||!next||next.defeated||slot===roster.slot)return false;
+    if(!forced&&(now<roster.lockedUntil||CCService.has(entity,'silence',now)))return false;
+
+    const old=roster.members[roster.slot];
+    CharacterExitActionService.stop(entity,now,'tag');
+    PointerHoldInputService.releaseAll();
+    DragPathInputService.clearAll(entity);
+    MovementAbilityService.clear(entity);
+    AttackGuardService.clearSource(entity);
+    MovementService.finalizeForcedMotion(entity);
+    Object.assign(old,{
+      health:entity.health,stamina:entity.stamina,shield:ShieldService.current(entity),shieldDecay:entity.shieldDecay,
+      cooldowns:entity.cooldowns
+    });
+    roster.slot=slot;
+    roster.used.add(slot);
+    roster.revision++;
+    roster.lockedUntil=now+this.cooldownMs();
+    CharacterExitActionService.exchangeSlots(entity,old,next);
+    entity.cooldowns=next.cooldowns;
+    this.applyCharacter(entity,next.id);
+    entity.health=Math.min(entity.maxHealth,next.health);
+    entity.stamina=Math.min(entity.maxStamina,next.stamina);
+    entity.shield=next.shield;
+    entity.shieldDecay=next.shieldDecay||null;
+    entity.healthTrailHealth=entity.health;
+    entity.healthTrailDelayUntil=0;
+    entity.counterWindup=null;
+    entity.counterReadyUntil=0;
+    entity.counterReadyCharges=0;
+    entity.lastStaminaUse=now;
+    entity.wallDeferredAttacks=[];
+    entity.forcedNaturalRegenAt=0;
+    NaturalHealthRegenActivityService.mark(entity,now);
+    if(forced){
+      BuffService.set(entity,'invulnerable',1,'tag-forced',this.protectionMs);
+      CombatStatusApplicationService.apply({
+        source:entity,target:entity,type:'silence',duration:this.protectionMs,sourceId:'tag-forced'
+      });
+    }
+    Training.selectedCharacterId=next.id;
+    entity.combatSnapshotDirty=true;
+    RoomService.sendGameplay({
+      type:'duel-tag-switch',roundToken:OnlineDuelService.roundToken,
+      tag:this.snapshot(entity,now),health:entity.health,stamina:entity.stamina
+    });
+    return true;
+  },
+  replaceDefeat(entity,now){
+    if(!this.roundActive||!OnlineDuelService.active||entity!==Training.player)return false;
+    const roster=entity.tagRoster;
+    if(!roster)return false;
+    roster.members[roster.slot].defeated=true;
+    for(let step=1;step<3;step++){
+      const slot=(roster.slot+step)%3;
+      if(!roster.members[slot].defeated&&this.switchLocal(slot,true,now))return true;
+    }
+    return false;
+  },
+  snapshot(entity,now){
+    const roster=entity?.tagRoster;
+    if(!this.roundActive||!roster)return undefined;
+    return {
+      used:[...roster.used],slot:roster.slot,revision:roster.revision,lockMs:Math.max(0,roster.lockedUntil-now),
+      members:roster.members.map((member,index)=>({
+        health:index===roster.slot?entity.health:member.health,
+        stamina:index===roster.slot?entity.stamina:member.stamina,
+        defeated:member.defeated
+      }))
+    };
+  },
+  receive(entity,packet){
+    const roster=entity?.tagRoster;
+    const info=packet.tag;
+    if(!this.roundActive||!roster||!info||!Number.isInteger(info.slot)||
+      !roster.members[info.slot]||!Number.isSafeInteger(info.revision)||info.revision<roster.revision||!Array.isArray(info.members)||info.members.length!==3)return false;
+    if(info.revision===roster.revision&&info.slot!==roster.slot)return false;
+    const newRevision=info.revision>roster.revision;
+    roster.revision=info.revision;
+    if(info.slot!==roster.slot){
+      const current=roster.members[roster.slot];
+      const next=roster.members[info.slot];
+      current.cooldowns=entity.cooldowns;
+      CharacterExitActionService.exchangeSlots(entity,current,next);
+      entity.cooldowns=next.cooldowns;
+      this.applyCharacter(entity,next.id);
+      roster.slot=info.slot;
+      entity.health=Math.min(entity.maxHealth,Math.max(0,Number(packet.health)||0));
+      entity.stamina=Math.min(entity.maxStamina,Math.max(0,Number(packet.stamina)||0));
+      entity.healthTrailHealth=entity.health;
+    }
+    roster.used.add(info.slot);
+    if(Array.isArray(info.used))for(const slot of info.used){
+      if(Number.isInteger(slot)&&roster.members[slot])roster.used.add(slot);
+    }
+    if(newRevision)roster.lockedUntil=performance.now()+Math.max(0,Math.min(this.cooldownMs(),Number(info.lockMs)||0));
+    for(const [index,member] of roster.members.entries()){
+      const incoming=info.members[index];
+      if(!incoming)continue;
+      member.health=Math.max(0,Number(incoming.health)||0);
+      member.stamina=Math.max(0,Number(incoming.stamina)||0);
+      member.defeated=incoming.defeated===true;
+    }
+    return true;
+  },
+
+  pick(id,grid){
+    const current=this.selection.indexOf(id);
+    if(current>=0)this.selection.splice(current,1);
+    else{
+      if(this.selection.length===3)this.selection.shift();
+      this.selection.push(id);
+    }
+    this.renderSelection(grid);
+    return true;
+  },
+  renderSelection(grid){
+    const enabled=Training.sessionMode==='online'&&RoomService.settings.gameMode==='tag';
+    for(const card of grid?.querySelectorAll('.char-card[data-id]')||[]){
+      card.querySelector(':scope > .tag-selection-order')?.remove();
+      const slot=enabled?this.selection.indexOf(card.dataset.id):-1;
+      card.classList.toggle('tag-roster-selected',slot>=0);
+      if(!enabled)continue;
+      card.classList.toggle('sel',slot>=0);
+      if(slot<0)continue;
+      const badge=document.createElement('span');
+      badge.className='tag-selection-order';
+      badge.textContent=String(slot+1);
+      card.appendChild(badge);
+    }
+  },
+  capturePreviousRound(shared={}){
+    if(!this.roundActive&&Object.keys(shared||{}).length===0)return;
+    for(const pid of RoomService.matchPids()){
+      const roster=OnlineParticipantEntityService.entity(pid)?.tagRoster;
+      const allowed=RoomService.tagRosters.get(pid)||[];
+      const observed=roster?[...roster.used].map(slot=>roster.members[slot]?.id):[];
+      const host=Array.isArray(shared?.[pid])?shared[pid]:[];
+      const used=new Set([...(this.previousRoundUsed.get(pid)||[]),...observed,...host]);
+      const ids=allowed.filter(id=>used.has(id));
+      if(ids.length)this.previousRoundUsed.set(pid,ids);
+    }
+  },
+  attachMeters(icon,slot){
+    icon.dataset.tagSlot=String(slot);
+    const bars=document.createElement('div');
+    bars.className='tag-slot-bars';
+    for(const kind of ['hp','st']){
+      const track=document.createElement('div');
+      track.className='tag-slot-bar';
+      const fill=document.createElement('div');
+      fill.className='tag-slot-fill '+kind;
+      track.appendChild(fill);
+      bars.appendChild(track);
+    }
+    icon.appendChild(bars);
+  },
+  revealAll(){
+    if(!this.roundActive)return;
+    for(const entity of Training.remotePlayers.values()){
+      const roster=entity.tagRoster;
+      if(roster)roster.seen=new Set([0,1,2]);
+    }
+    this.renderHud();
+  },
+  observe(entity){
+    if(this.roundActive&&entity.tagRoster&&entity.alive&&
+      WorldViewportVisibilityService.containsWorldPoint(entity.x,entity.y,entity.radius)){
+      entity.tagRoster.seen.add(entity.tagRoster.slot);
+    }
+  },
+  renderHud(){
+    if(!this.roundActive||!OnlineDuelService.active||!Training.active){
+      this.hudSignature=null;
+      return;
+    }
+    const root=document.getElementById('aug-hud');
+    if(!root)return;
+    const players=[Training.player,...Training.remotePlayers.values()].filter(entity=>entity?.tagRoster);
+    const signature=JSON.stringify(players.map(entity=>{
+      const roster=entity.tagRoster;
+      return [entity.id,roster.slot,[...roster.seen],roster.members.map(member=>member.defeated)];
+    }));
+    const rebuild=signature!==this.hudSignature;
+    if(rebuild){
+      this.hudSignature=signature;
+      Training.renderAugHud();
+    }
+
+    const now=performance.now();
+    for(const timer of root.querySelectorAll('.tag-cooldown-countdown[data-pid]')){
+      const roster=OnlineParticipantEntityService.entity(timer.dataset.pid)?.tagRoster;
+      const seconds=Math.ceil(((roster?.lockedUntil||0)-now)/1000);
+      const label=seconds>0?`${seconds}초`:'';
+      if(timer.textContent!==label)timer.textContent=label;
+    }
+
+    for(const icon of root.querySelectorAll('.tag-slot-icon[data-tag-slot]')){
+      const entity=OnlineParticipantEntityService.entity(icon.dataset.pid);
+      const roster=entity?.tagRoster;
+      const slot=Number(icon.dataset.tagSlot);
+      const member=roster?.members[slot];
+      if(!member)continue;
+      const active=slot===roster.slot;
+      const hp=member.defeated?0:(active?entity.health:member.health)/
+        Math.max(1,active?entity.maxHealth:GAME_DATA.characters[member.id].maxHealth);
+      const st=member.defeated?0:(active?entity.stamina:member.stamina)/
+        Math.max(1,active?entity.maxStamina:GAME_DATA.stamina.max);
+      for(const [selector,ratio] of [['.hp',hp],['.st',st]]){
+        const meter=icon.querySelector('.tag-slot-fill'+selector);
+        const width=Math.round(Math.max(0,Math.min(1,ratio))*100)+'%';
+        if(meter&&meter.style.width!==width)meter.style.width=width;
+      }
+    }
+  }
+};
 
 
 
@@ -71407,7 +70919,7 @@ const OnlineDuelService={
   actionSequence:0,lastRemoteActionSequence:0,lastRemoteActionSequences:new Map(),
   lastRemoteCounterResolveSequence:0,lastRemoteCounterResolveSequences:new Map(),
   localAugments:[],remoteAugments:[],remoteAugmentsByPid:new Map(),
-  round:1,scores:{},winsRequired:5,roundToken:0,roundResolving:false,pendingDeathAt:0,_deadPids:new Set(),_deathOrder:[],
+  round:1,scores:{},winsRequired:5,roundToken:0,roundResolving:false,pendingDeathAt:0,_deadPids:new Set(),roundTeamRespawns:new Map(),_deathOrder:[],
   _deathPresentations:new Map(),_confirmedDeathPids:new Set(),_processedConfirmedDeathEffects:new Set(),localDefeatPresentation:null,lastConfirmedDeath:null,
   handledRoundResults:new Set(),
   startAugmentSelected:null,betweenCharacterId:null,betweenAugmentId:null,
@@ -71429,12 +70941,9 @@ const OnlineDuelService={
       this.characterPreviewGrid();
     if(!grid)return false;
 
-    for(
-      const card of
-      grid.querySelectorAll(
-        ':scope > .char-card'
-      )
-    ){
+    const current=RoomService.duelPhase==='between'?document.getElementById('between-current-grid'):null;
+    const allyCards=RoomService.duelPhase==='between'?document.getElementById('between-ally-rosters')?.querySelectorAll('.char-card'):null;
+    for(const card of [...grid.children,...(current?.children||[]),...(allyCards||[])]){
       card.classList.remove(
         'team-preview-selected'
       );
@@ -71454,59 +70963,83 @@ const OnlineDuelService={
 
     this.clearCharacterPreviewPresentation();
 
-    const localMember=
-      RoomService.localMember();
-    if(!localMember?.team)return false;
+    const dock=document.getElementById('ally-character-picks');
+    dock?.replaceChildren();
+    if(dock)dock.hidden=true;
 
     const byCharacter=new Map();
+    const tag=RoomService.settings.gameMode==='tag';
+    const current=RoomService.duelPhase==='between'?document.getElementById('between-current-grid'):null;
+    const cards=[...grid.children,...(current?.children||[])];
+    const previousAllyCards=RoomService.duelPhase==='between'
+      ?[...(document.getElementById('between-ally-rosters')?.querySelectorAll('.char-card')||[])]
+      :[];
+    const previousEntries=new Map();
+    for(const pid of RoomService.alliedCharacterPreviewPids(RoomService.localPid)){
+      const member=RoomService.members.get(pid);
+      const previous=RoomService.duelPhase==='between'?this._betweenPacket:null;
+      const previousId=previous?.selections?.[pid]||(previous?RoomService.duelSelections.get(pid):null);
+      const previousIds=previous?.tagRosters?.[pid]||
+        (previous&&tag?RoomService.tagRosters.get(pid):null)||(previousId?[previousId]:[]);
+      const ids=RoomService.characterPreviewSelections.get(pid)||previousIds;
+      previousIds.forEach((id,slot)=>{
+        const card=previousAllyCards.find(node=>node.dataset.id===id&&node.dataset.allyPid===pid);
+        if(card)previousEntries.set(card,[{pid,member,slot,selected:ids.includes(id)}]);
+      });
+      if(!tag&&!ids.length)continue;
 
-    for(
-      const [pid,characterId] of
-      RoomService.characterPreviewSelections
-    ){
-      const member=
-        RoomService.members.get(pid);
-
-      if(
-        pid===RoomService.localPid||
-        !member||
-        member.team!==localMember.team||
-        member.departed===true||
-        !GAME_DATA.characters[characterId]||
-        RoomService.isCharacterBanned(characterId)
-      )continue;
-
-      if(!byCharacter.has(characterId)){
-        byCharacter.set(
-          characterId,
-          []
-        );
-      }
-      byCharacter.get(characterId).push(
-        {
-          pid,
-          member
+      const name=PlayerDisplayNameService.resolve(pid,member.profile);
+      const row=document.createElement('div');
+      row.className='ally-character-pick-row';
+      row.style.setProperty('--ally-pick-color',RoomTeams[member.team]?.color||'#4af');
+      const label=document.createElement('div');
+      label.className='ally-character-pick-label';
+      label.textContent=`아군 · ${name}`;
+      const picks=document.createElement('div');
+      picks.className='ally-character-pick-list';
+      const slots=tag?[ids[0],ids[1],ids[2]]:ids;
+      for(const [slot,id] of slots.entries()){
+        const character=GAME_DATA.characters[id];
+        if(character&&!RoomService.isCharacterBanned(id)){
+          if(!byCharacter.has(id))byCharacter.set(id,[]);
+          byCharacter.get(id).push({pid,member,slot});
         }
-      );
+        const card=character&&(cards.find(node=>node.dataset.id===id)||
+          previousAllyCards.find(node=>node.dataset.id===id&&node.dataset.allyPid===pid));
+        const pick=document.createElement(card?'button':'span');
+        pick.className='ally-character-pick-name';
+        if(card){
+          pick.type='button';
+          pick.onclick=()=>{
+            const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            card.scrollIntoView({block:'center',inline:'nearest',behavior:reducedMotion?'auto':'smooth'});
+            const color=RoomTeams[member.team]?.color||'#4af';
+            card.animate?.([
+              {outline:`3px solid ${color}`,outlineOffset:'2px'},
+              {outline:'3px solid transparent',outlineOffset:'2px'}
+            ],{duration:reducedMotion?1:1100});
+          };
+        }
+        pick.textContent=tag?`${slot+1}. ${character?.name||'미선택'}`:character?.name||'';
+        picks.appendChild(pick);
+      }
+      row.append(label,picks);
+      dock?.appendChild(row);
+    }
+    if(dock)dock.hidden=!dock.children.length;
+
+    for(const card of cards){
+      const entries=byCharacter.get(card.dataset.id);
+      if(entries?.length)previousEntries.set(card,entries);
     }
 
-    for(
-      const [characterId,entries] of
-      byCharacter
-    ){
-      const card=grid.querySelector(
-        `.char-card[data-id="${CSS.escape(characterId)}"]`
-      );
-      if(!card)continue;
-
+    for(const [card,entries] of previousEntries){
       const team=
         RoomTeams[entries[0]?.member?.team];
       const color=
         team?.color||'#4af';
 
-      card.classList.add(
-        'team-preview-selected'
-      );
+      card.classList.toggle('team-preview-selected',entries.some(entry=>entry.selected!==false));
       card.style.setProperty(
         '--team-preview-color',
         color
@@ -71518,17 +71051,12 @@ const OnlineDuelService={
         'team-preview-badges';
 
       for(
-        const {pid,member} of entries
+        const {pid,member,slot} of entries
       ){
-        const badge=
-          document.createElement('span');
-        badge.className=
-          'team-preview-badge';
-        badge.textContent=
-          PlayerDisplayNameService.resolve(
-            pid,
-            member.profile
-          );
+        const badge=document.createElement('span');
+        badge.className='team-preview-badge';
+        const name=PlayerDisplayNameService.resolve(pid,member.profile);
+        badge.textContent=tag?`${slot+1} ${name}`:name;
         badge.style.setProperty(
           '--team-preview-color',
           color
@@ -71542,34 +71070,14 @@ const OnlineDuelService={
     return true;
   },
   updateCharacterPreview(payload){
-    if(
-      RoomService.duelPhase!=='select'&&
-      RoomService.duelPhase!=='between'&&
-      this.selecting!==true
-    )return false;
-
+    const phase=RoomService.duelPhase;
+    if(!['select','between'].includes(phase)||(payload?.phase&&payload.phase!==phase))return false;
     const pid=String(payload?.pid||'');
-    const characterId=
-      String(
-        payload?.characterId||''
-      );
+    if(!RoomService.alliedCharacterPreviewPids(RoomService.localPid).includes(pid))return false;
 
-    if(pid){
-      if(
-        characterId&&
-        GAME_DATA.characters[characterId]
-      ){
-        RoomService.characterPreviewSelections
-          .set(
-            pid,
-            characterId
-          );
-      }else if(!characterId){
-        RoomService.characterPreviewSelections
-          .delete(pid);
-      }
-    }
-
+    const ids=Array.isArray(payload.roster)?payload.roster:payload.characterId?[payload.characterId]:[];
+    if(ids.length)RoomService.characterPreviewSelections.set(pid,[...ids]);
+    else RoomService.characterPreviewSelections.delete(pid);
     return this.renderCharacterPreviews();
   },
   clearAugmentPreviewPresentation(){
@@ -71720,9 +71228,37 @@ const OnlineDuelService={
     if(roundOverlay)roundOverlay.style.display='none';
 
     RoomService.characterPreviewSelections.clear();
+    TagMatchService.selection=[];
+    this.startAugmentSelected=null;
+    this.startAugmentNoPickWarned=false;
     Training.showSelect('online');
+    this.renderInitialAugments();
     this.updateCharacterReadyState({ready:[],selections:{}});
     this.renderCharacterPreviews();
+  },
+  renderInitialAugments(){
+    const grid=document.getElementById('initial-augment-grid');
+    const panel=document.getElementById('initial-augment-panel');
+    const options=RoomService.startAugmentChoices.get(RoomService.localPid)||[];
+    if(!grid||!panel)return;
+    panel.hidden=RoomService.settings.gameMode!=='augment'||!options.length;
+    grid.replaceChildren();
+    if(panel.hidden)return;
+    for(const id of options){
+      const card=AugmentSelectionCardViewService.create(id,{interactive:true});
+      if(!card)continue;
+
+      card.onclick=()=>{
+        if(RoomService.duelPhase!=='select'||RoomService.characterReady.has(RoomService.localPid))return;
+        grid.querySelectorAll('.aug-pick-card').forEach(node=>node.classList.remove('sel'));
+        const selected=this.startAugmentSelected!==id;
+        card.classList.toggle('sel',selected);
+        this.startAugmentSelected=selected?id:null;
+        this.startAugmentNoPickWarned=false;
+      };
+
+      grid.appendChild(card);
+    }
   },
   updateCharacterReadyState(payload){
     if(
@@ -71743,11 +71279,10 @@ const OnlineDuelService={
             pid,
             charId
           );
-          RoomService.characterPreviewSelections
-            .set(
-              pid,
-              charId
-            );
+          if(RoomService.settings.gameMode!=='tag'&&
+             RoomService.alliedCharacterPreviewPids(RoomService.localPid).includes(pid)){
+            RoomService.characterPreviewSelections.set(pid,[charId]);
+          }
         }
       }
     }
@@ -71793,6 +71328,8 @@ const OnlineDuelService={
     }
 
     document.querySelectorAll('#char-grid .char-card').forEach(card=>card.classList.toggle('selection-locked',localReady));
+    document.querySelectorAll('#initial-augment-grid .aug-pick-card').forEach(card=>card.classList.toggle('locked',localReady));
+    if(!localReady)this.startAugmentNoPickWarned=false;
     const randomButton=document.getElementById('random-btn');if(randomButton)randomButton.disabled=localReady;
     this.renderCharacterPreviews();
     return true;
@@ -71800,11 +71337,21 @@ const OnlineDuelService={
   confirmCharacter(){
     if(!this.selecting)return false;
     if(RoomService.characterReady.has(RoomService.localPid))return RoomService.cancelMatchReady('character');
-    const characterId=Training.selectedCharacterId;
+    const roster=RoomService.settings.gameMode==='tag'?[...TagMatchService.selection]:null;
+    if(roster&&!TagMatchService.validRoster(roster)){UiStatusService.set('sel-status','캐릭터 3명을 선택하세요.','err');return false;}
+    const characterId=roster?.[0]||Training.selectedCharacterId;
     if(!GAME_DATA.characters[characterId]){UiStatusService.set('sel-status','캐릭터를 선택해주세요!','err');return false}
-    RoomService.submitCharacter(characterId);
+    const augmentMode=RoomService.settings.gameMode==='augment';
+    const hasOptions=(RoomService.startAugmentChoices.get(RoomService.localPid)||[]).length>0;
+    if(augmentMode&&hasOptions&&!this.startAugmentSelected&&!this.startAugmentNoPickWarned){
+      this.startAugmentNoPickWarned=true;
+      UiStatusService.set('sel-status','증강 없이 시작하려면 선택 완료를 다시 누르세요.','err');
+      return false;
+    }
+    if(!RoomService.submitCharacter(characterId,roster,augmentMode?this.startAugmentSelected:null))return false;
     const confirm=document.getElementById('confirm-btn');
     if(confirm){confirm.disabled=false;confirm.textContent='준비 취소';confirm.classList.add('ready-cancel')}
+    document.querySelectorAll('#initial-augment-grid .aug-pick-card').forEach(card=>card.classList.add('locked'));
     const randomButton=document.getElementById('random-btn');
     if(randomButton)randomButton.disabled=true;
     document.querySelectorAll('#char-grid .char-card').forEach(card=>card.classList.add('selection-locked'));
@@ -71830,18 +71377,7 @@ const OnlineDuelService={
       }
     }
 
-    const startCharacterRow=document.getElementById('start-aug-char-row');
-    if(startCharacterRow){
-      startCharacterRow.style.removeProperty('grid-template-columns');
-      startCharacterRow.style.removeProperty('width');
-      startCharacterRow.style.removeProperty('display');
-      startCharacterRow.style.removeProperty('flex-wrap');
-      [...startCharacterRow.children].forEach(card=>{
-        card.style.removeProperty('flex');
-        card.style.removeProperty('width');
-        card.style.removeProperty('max-width');
-      });
-    }
+    document.getElementById('start-aug-char-row')?.classList.remove('tag-countdown-stack');
 
     const startTitle=document.getElementById('start-aug-title');
     const startSubtitle=document.getElementById('start-aug-subtitle');
@@ -71862,8 +71398,6 @@ const OnlineDuelService={
 
     const charRow=document.getElementById('start-aug-char-row');
     if(charRow){
-      charRow.innerHTML='';
-
       const renderChar=(charId,cls,label,pid)=>{
         const char=GAME_DATA.characters[charId];
         if(!char)return;
@@ -71917,7 +71451,7 @@ const OnlineDuelService={
         }
         CharacterCardPortraitService.attach(card,char);
 
-charRow.appendChild(card);
+        return card;
       };
 
       const localPid=RoomService.localPid||'P1';
@@ -71925,60 +71459,14 @@ charRow.appendChild(card);
         Object.keys(payload?.selections||{})
           .sort((a,b)=>a.localeCompare(b));
 
-      for(const pid of participantPids){
-        const charId=
-          RoomService.duelSelections.get(pid)||
-          payload?.selections?.[pid]||
-          null;
-        if(!charId)continue;
-
-        renderChar(
-          charId,
-          pid===localPid?'me':'peer',
-          pid===localPid
-            ?`${PlayerDisplayNameService.resolve(pid)} · 나`
-            :PlayerDisplayNameService.resolve(pid),
-          pid
-        );
-      }
+      this.renderCountdownTeams(charRow,participantPids,pid=>{
+        const charId=RoomService.duelSelections.get(pid)||payload.selections[pid];
+        const name=PlayerDisplayNameService.resolve(pid);
+        return renderChar(charId,pid===localPid?'me':'peer',pid===localPid?`${name} · 나`:name,pid);
+      });
     }
 
-    const options=normalMode?[]:payload?.choicesByPid?.[RoomService.localPid]||[];
-    const grid=document.getElementById('start-aug-grid');
-    if(grid){
-      grid.style.display=normalMode?'none':'';
-      grid.innerHTML='';
-
-      for(const id of options){
-        const augment=AugmentDataService.get(id);
-        if(!augment)continue;
-
-        const rarityColor=AugmentRarityPresentation.color(augment.rarity);
-        const card=document.createElement('div');
-        card.className='start-aug-item';
-        card.dataset.id=augment.id;
-        card.dataset.rarity=augment.rarity||'common';
-
-        card.innerHTML=`
-          <div class="start-aug-emoji">${augment.emoji||'◆'}</div>
-          <div class="start-aug-name" style="color:${rarityColor}">${augment.name}</div>
-          <div class="start-aug-rarity" style="color:${rarityColor}">${AugmentRarityPresentation.label(augment.rarity)}</div>
-          <div class="start-aug-desc"></div>`;
-
-        const desc=card.querySelector('.start-aug-desc');
-        if(desc)desc.innerHTML=augment.desc||'';
-
-        card.onclick=()=>{
-          if(this.startAugmentReady)return;
-          grid.querySelectorAll('.start-aug-item').forEach(node=>node.classList.remove('sel'));
-          card.classList.add('sel');
-          this.startAugmentSelected=augment.id;
-          this.startAugmentNoPickWarned=false;
-        };
-
-        grid.appendChild(card);
-      }
-    }
+    document.getElementById('start-aug-grid')?.replaceChildren();
 
     requestAnimationFrame(()=>{
       const startCharRow=document.getElementById(
@@ -71988,20 +71476,9 @@ charRow.appendChild(card);
         'start-aug-grid'
       );
 
-      MatchSelectionLayoutService.apply(
-        startCharRow,
-        startCharRow?.children.length||0,
-        160
-      );
-      MatchSelectionLayoutService.applyHorizontalRow(
-        startAugGrid,
-        180,
-        5
-      );
-
       SelectionEntranceAnimationService.animate(
         startCharRow,
-        ':scope > .start-aug-char-card'
+        '.start-aug-char-card'
       );
       SelectionEntranceAnimationService.animate(
         startAugGrid,
@@ -72186,6 +71663,9 @@ charRow.appendChild(card);
     }
   },
   showStartAugmentCountdown(payload){
+    document.getElementById('start-aug-char-row')?.classList.toggle(
+      'tag-countdown-stack',RoomService.settings.gameMode==='tag'
+    );
     const seconds=
       Math.max(
         0,
@@ -72220,8 +71700,7 @@ charRow.appendChild(card);
 
     if(peerInfo){
       peerInfo.replaceChildren();
-      peerInfo.style.cssText=
-        'display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px;margin-bottom:12px;';
+      peerInfo.style.display='flex';
 
       const remotePids=RoomService.settings.gameMode!=='augment'?[]:
         RoomService.matchPids().filter(
@@ -72283,7 +71762,7 @@ charRow.appendChild(card);
           ?'대기 중'
           :(
             ffa||
-            this.mode===MatchModeService.TEAM
+            MatchModeService.isTeam(this.mode)
           )
             ?'모든 플레이어 선택 완료!'
             :'양쪽 선택 완료!';
@@ -72354,6 +71833,7 @@ charRow.appendChild(card);
     this.roundResolving=false;
     this.pendingDeathAt=0;
     this._deadPids=new Set();
+    this.roundTeamRespawns=new Map(Object.entries(payload.teamRespawns||{}));
     this._deathOrder.length=0;
     this._deathPresentations.clear();
     this._confirmedDeathPids.clear();
@@ -72366,7 +71846,6 @@ charRow.appendChild(card);
       ?.replaceChildren();
     this.localDefeatPresentation=null;
     this.lastConfirmedDeath=null;
-    this._deathRoundToken=0;
     this._reportedLocalDeathToken=0;
 
     this.remotePlayer=null;
@@ -72502,6 +71981,10 @@ charRow.appendChild(card);
       );
     if(overlay)overlay.style.display='none';
 
+    TagMatchService.hudSignature=null;
+    TagMatchService.previousRoundUsed.clear();
+    TagMatchService.roundActive=!!payload.tagRosters;
+    if(payload.tagRosters)RoomService.tagRosters=new Map(Object.entries(payload.tagRosters));
     Training.startOnline({
       mode:this.mode,
       localPid,
@@ -72512,6 +71995,13 @@ charRow.appendChild(card);
         :participants.map(item=>item.pid)
     });
 
+    if(TagMatchService.roundActive){
+      for(const {pid} of participants){
+        const entity=pid===localPid&&!spectatorOnly?Training.player:Training.remotePlayers.get(pid);
+        TagMatchService.initialize(entity,RoomService.tagRosters.get(pid));
+      }
+      TagMatchService.renderHud();
+    }
     this.remotePlayers=
       Training.remotePlayers;
     this.remotePlayer=
@@ -72736,6 +72226,7 @@ charRow.appendChild(card);
 
     return {
       type:'duel-state',
+      tag:TagMatchService.snapshot(player,now),
       worldDestruction:includeCombatSnapshot?WorldDestructionService.snapshot():undefined,
       sequence:++this.packetSequence,
       roundToken:this.roundToken,
@@ -72751,6 +72242,8 @@ charRow.appendChild(card);
       commandOverclockActive:
         player._commandOverclock?.active===true,
       alive:player.alive,
+      roundRespawns:player.roundRespawns||0,
+      spawnProtectionRemaining:Math.max(0,(player.spawnProtectionUntil||0)-now),
       recordPoints:
         CharacterRecordService.points(
           player.character?.id,
@@ -72986,6 +72479,7 @@ charRow.appendChild(card);
       );
     if(!ownerPid)return false;
 
+    if(projectile.behavior?.impact?.authoritativeTerminal&&!terminalCommit)projectile.terminalReported=true;
     RoomService.sendGameplay({
       type:'duel-projectile-impact-confirmed',
       terminalCommit,
@@ -73431,6 +72925,8 @@ charRow.appendChild(card);
       this.remotePlayers.get(pid)||
       Training.remotePlayers.get(pid);
 
+    if(payload.type==='duel-tag-switch')return TagMatchService.receive(remote,payload);
+
     if(payload.type==='duel-attack-snapshot'){
       if(!remote)return false;
       this.reconcileRemoteAction(pid,remote,payload);
@@ -73503,6 +72999,18 @@ charRow.appendChild(card);
       return true;
     }
 
+    if(payload.type==='duel-projectile-path-clear'){
+      const owner=OnlineParticipantEntityService.entity(payload.projectileOwnerPid);
+      if(!owner||!payload.projectileKey||!Number.isFinite(payload.terminalTravel))return false;
+      if(pid===payload.projectileOwnerPid||payload.projectileOwnerPid===this.localPid){
+        // Only the shooter's own endpoint limits other simulations. A peer's clear
+        // says it has finished checking its own guards and targets.
+        ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,
+          pid===payload.projectileOwnerPid?payload.terminalTravel:null);
+      }
+      return true;
+    }
+
     if(payload.type==='duel-projectile-impact-confirmed'){
       const ownerPid=String(
         payload.projectileOwnerPid||''
@@ -73530,14 +73038,20 @@ charRow.appendChild(card);
       if(!ownerPid||!point)return false;
       const impactOwner=OnlineParticipantEntityService.entity(ownerPid);
       if(!impactOwner)return false;
-      const terminalAttack=AbilityService.attackById(impactOwner.character,String(payload.attackId||''));
+      const attackId=String(payload.attackId||'');
+      const terminalAttack=ProjectileImpactService.attackById(impactOwner,attackId);
       const terminal=terminalAttack&&ProjectileModuleService.config(terminalAttack)?.impact?.authoritativeTerminal===true;
       const terminalCommit=payload.terminalCommit===true;
       if(terminal&&(!projectileKey||
-         (terminalCommit?pid!==ownerPid:!EntitySimulationAuthorityService.isLocal(impactOwner))))return false;
+         (terminalCommit?pid!==ownerPid:pid===ownerPid||reason!=='target'||!Number.isFinite(payload.terminalTravel))))return false;
+
+      if(terminal&&!terminalCommit&&ownerPid!==this.localPid){
+        ProjectileImpactService.observeTerminal(impactOwner,projectileKey,pid,payload.terminalTravel);
+        return true;
+      }
 
       const dedupeKey=
-        `${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
+        `${this.roundToken}:${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
           0,
           Math.floor(
             Number(payload.executionSequence)||0
@@ -73584,6 +73098,9 @@ charRow.appendChild(card);
           )
           :null;
 
+      // A remote contact is a candidate. Keep the live shot until its own simulation
+      // has checked for local collisions through the candidate distance.
+      if(terminal&&!terminalCommit&&projectile)projectile={...projectile};
       if(projectile){
         if(typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining))projectile.impactFuseRemaining=Math.max(0,payload.fuseRemaining);
         if(projectile.behavior?.impact?.excludeHitTargets===true&&Array.isArray(payload.hitTargetIds)){
@@ -73599,7 +73116,9 @@ charRow.appendChild(card);
         projectile.y=point.y;
         projectile.prevX=point.x;
         projectile.prevY=point.y;
-        if(
+        if(Number.isFinite(payload.terminalTravel)&&terminal){
+          projectile.travel=Math.max(0,payload.terminalTravel);
+        }else if(
           projectile.origin&&
           Number.isFinite(Number(projectile.origin.x))&&
           Number.isFinite(Number(projectile.origin.y))
@@ -73624,6 +73143,10 @@ charRow.appendChild(card);
           {committed:terminalCommit}
         );
 
+        if(terminal&&!terminalCommit){
+          ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
+          return true;
+        }
         const confirmedArrival=
           TargetPointProjectileService.arrival(projectile);
         if(
@@ -73664,13 +73187,7 @@ charRow.appendChild(card);
         return true;
       }
 
-      const attackId=
-        String(payload.attackId||'');
-      const baseAttack=
-        AbilityService.attackById(
-          owner.character,
-          attackId
-        );
+      const baseAttack=terminalAttack;
       if(!baseAttack)return false;
 
       const attack=
@@ -73732,6 +73249,10 @@ charRow.appendChild(card);
         reason,
         {committed:terminalCommit}
       );
+      if(terminal&&!terminalCommit){
+        ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
+        return true;
+      }
       const delivery=AttackModuleService.module(attack,'delivery.projectile');
       if(reason==='target'&&delivery?.arrival?.linger?.atTarget===true){
         const restored=ProjectileService.spawn({...carrier,projectile:{...delivery,networkSpawnCompensation:false},
@@ -73761,7 +73282,11 @@ charRow.appendChild(card);
       if(owner.character?.reactiveEquipment)ReactiveEquipmentService.blocked(owner,String(payload.defenderPid||''),Number(payload.executionSequence)>0?`${owner.id}:${payload.attackId}:execution:${payload.executionSequence}`:`${owner.id}:${payload.attackId}:projectile:${payload.projectileKey}`);
 
       if(payload.outcome==='remove'){
-        ProjectileImpactService.cancelTerminal(owner,payload.projectileKey,payload.terminalTravel);
+        if(Number.isFinite(payload.terminalTravel)){
+          if(pid!==payload.defenderPid)return false;
+          ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,payload.terminalTravel,{blocked:true});
+          return true;
+        }
         ProjectileImpactService.correctGuardPath(owner,payload.projectileKey,payload.impactPoint);
       }
 
@@ -74250,6 +73775,13 @@ charRow.appendChild(card);
     }
 
     if(payload.type==='duel-state'){
+      if(!remote||remote.pendingRoundRespawn)return false;
+      const life=Number(payload.roundRespawns)||0;
+      if(life!==(remote.roundRespawns||0)){
+        if(!this.spectatorOnly||!Number.isInteger(life)||life<(remote.roundRespawns||0)||life>this.roundRespawnLimit())return false;
+        remote.roundRespawns=life;
+        remote._networkStateReady=false;
+      }
       const sequence=Math.max(
         0,
         Math.floor(Number(payload.sequence)||0)
@@ -74272,6 +73804,7 @@ charRow.appendChild(card);
         }
       }
 
+      if(TagMatchService.roundActive&&remote.tagRoster&&!TagMatchService.receive(remote,payload))return false;
       if(Number(payload.roundToken)===Number(this.roundToken)&&payload.worldDestruction){
         WorldDestructionService.applySnapshot(payload.worldDestruction);
       }
@@ -74523,6 +74056,7 @@ charRow.appendChild(card);
           payload.dodgeInfinite===true,
           now
         );
+      remote.spawnProtectionUntil=now+Math.max(0,Math.min(3000,Number(payload.spawnProtectionRemaining)||0));
       remote.invincibleUntil=
         NetworkTimeValueService.restoreDeadline(
           payload.invincibleRemaining,
@@ -75086,46 +74620,26 @@ charRow.appendChild(card);
       }
 
       this._confirmedDeathPids.add(pid);
-      const info=
-        this._deathPresentations.get(pid)||
-        {};
-
-      const victimEntity=
-        OnlineParticipantEntityService.entity(
-          pid
-        );
-      const resolvedSourcePid=
-        info.sourcePid||
-        OnlineKillAttributionService.sourceFor(
-          pid,
-          roundToken
-        )||
-        victimEntity?.lastDamageSourcePid||
-        null;
-
-      const packet={
-        type:'duel-death-confirmed',
-        roundToken,
-        deadPid:pid,
-        sourcePid:resolvedSourcePid,
-        killerPid:resolvedSourcePid,
-        deathX:Number(info.deathX),
-        deathY:Number(info.deathY),
-        koOrigin:info.koOrigin||null,
-        koTarget:info.koTarget||null,
-        direction:
-          Number.isFinite(Number(info.direction))
-            ?Number(info.direction)
-            :null,
-        silent:info.silent===true
-      };
-
-      RoomService.sendToPeers(packet);
-      this.receiveConfirmedDeath(packet);
+      this.publishConfirmedDeath(pid,roundToken,this._deathPresentations.get(pid));
       count++;
     }
 
     return count;
+  },
+  publishConfirmedDeath(pid,roundToken,info={}){
+    const victim=OnlineParticipantEntityService.entity(pid);
+    const killerPid=info.killerPid||info.sourcePid||
+      OnlineKillAttributionService.sourceFor(pid,roundToken)||victim?.lastDamageSourcePid||null;
+    const packet={
+      type:'duel-death-confirmed',roundToken,deadPid:pid,sourcePid:killerPid,killerPid,
+      roundRespawns:victim?.roundRespawns||0,
+      deathX:Number(info.deathX),deathY:Number(info.deathY),
+      koOrigin:info.koOrigin||null,koTarget:info.koTarget||null,
+      direction:Number.isFinite(Number(info.direction))?Number(info.direction):null,
+      silent:info.silent===true
+    };
+    RoomService.sendToPeers(packet);
+    this.receiveConfirmedDeath(packet);
   },
   receiveConfirmedDeath(payload){
     if(
@@ -75191,7 +74705,8 @@ charRow.appendChild(card);
     const effectKey=
       KillRewardService.key(
         payload.roundToken,
-        deadPid
+        deadPid,
+        payload.roundRespawns
       );
 
     if(
@@ -75253,7 +74768,7 @@ charRow.appendChild(card);
     if(this._reportedLocalDeathToken===this.roundToken)return false;
 
     this._reportedLocalDeathToken=this.roundToken;
-    const deathInfo=this.deathInfoPayload();
+    const deathInfo={...this.deathInfoPayload(),roundRespawns:Training.player?.roundRespawns||0};
     const killerPid=
       deathInfo.sourcePid||
       deathInfo.killerPid||
@@ -75313,6 +74828,50 @@ charRow.appendChild(card);
 
     return true;
   },
+  roundRespawnLimit(){
+    return RoomService.settings.gameMode==='tag'?0:Math.max(0,Math.min(8,Math.floor(Number(RoomService.settings.respawnCount)||0)));
+  },
+  applyRoundRespawn({pid,roundToken,roundRespawns,teamRespawns}){
+    if(!this.active||this.roundResolving||roundToken!==this.roundToken)return false;
+    const entity=OnlineParticipantEntityService.entity(pid);
+    if(!entity||entity.pendingRoundRespawn||roundRespawns!==(entity.roundRespawns||0)+1||roundRespawns>this.roundRespawnLimit())return false;
+    const team=RoomService.members.get(pid)?.team||pid;
+    const teamUsed=this.roundTeamRespawns.get(team)||0;
+    if(!Number.isInteger(teamRespawns)||teamRespawns<=teamUsed||teamRespawns>this.roundRespawnLimit())return false;
+    this.roundTeamRespawns.set(team,teamRespawns);
+    Training.renderAugHud();
+    entity.pendingRoundRespawn=true;
+    entity.alive=false;
+    entity.hidden=true;
+    entity.health=0;
+    const delayMs=3000;
+    if(entity===Training.player)Training.playerRespawnAt=performance.now()+delayMs;
+    setTimeout(()=>{
+      if(!this.active||this.roundResolving||roundToken!==this.roundToken||
+         OnlineParticipantEntityService.entity(pid)!==entity||!RoomService.activeMatchPids.has(pid))return;
+      this.finishRoundRespawn(pid,entity,roundRespawns);
+    },delayMs);
+    return true;
+  },
+  finishRoundRespawn(pid,entity,roundRespawns){
+    entity.pendingRoundRespawn=false;
+    EntityRespawnService.revive(entity);
+    entity.spawnProtectionUntil=performance.now()+3000;
+    entity.roundRespawns=roundRespawns;
+    OnlineKillAttributionService.byVictim.delete(OnlineKillAttributionService.key(this.roundToken,pid));
+    entity.netTargetX=entity.netCollisionX=entity.netAuthoritativeX=entity.x;
+    entity.netTargetY=entity.netCollisionY=entity.netAuthoritativeY=entity.y;
+    this.remoteStateSamples.delete(pid);
+    if(pid===this.localPid){
+      this._reportedLocalDeathToken=0;
+      this.lastStateSentAt=0;
+      Training.respawning=false;
+      Training.spectating=false;
+      Training.playerRespawnAt=0;
+      Training.spectator.followPid=null;
+    }
+    return true;
+  },
   hostReportDeath(
     pid,
     roundToken=this.roundToken,
@@ -75323,15 +74882,23 @@ charRow.appendChild(card);
     const token=Math.max(1,Number(roundToken)||this.roundToken||1);
     if(token!==this.roundToken||RoomService.resolvedRoundTokens.has(token))return false;
 
-    if(this._deathRoundToken!==token){
-      this._deathRoundToken=token;
-      this._deadPids=new Set();
-      this._deathOrder.length=0;
+    const entity=OnlineParticipantEntityService.entity(pid);
+    if(entity?.pendingRoundRespawn)return false;
+    const used=entity?.roundRespawns||0;
+    if((Number(deathInfo?.roundRespawns)||0)!==used||this._deadPids.has(pid))return false;
+    const team=RoomService.members.get(pid)?.team||pid;
+    const teamUsed=this.roundTeamRespawns.get(team)||0;
+    if(teamUsed<this.roundRespawnLimit()){
+      const packet={type:'duel-round-respawn',pid,roundToken:token,
+        roundRespawns:used+1,teamRespawns:teamUsed+1};
+      if(this.applyRoundRespawn(packet)){
+        RoomService.sendToPeers(packet);
+        this.publishConfirmedDeath(pid,token,deathInfo||{});
+        return true;
+      }
     }
 
-    if(!this._deadPids.has(pid)){
-      this._deathOrder.push(pid);
-    }
+    this._deathOrder.push(pid);
     this._deadPids.add(pid);
 
     if(deathInfo&&typeof deathInfo==='object'){
@@ -75374,6 +74941,7 @@ charRow.appendChild(card);
   isRoundParticipantAlive(pid){
     if(!pid)return false;
     if(this._deadPids.has(pid))return false;
+    if(this.roundRespawnLimit()>0)return RoomService.activeMatchPids.has(pid);
 
     const entity=
       OnlineParticipantEntityService.entity(
@@ -75617,7 +75185,7 @@ charRow.appendChild(card);
     );
 
     if(
-      this.mode===MatchModeService.TEAM||
+      MatchModeService.isTeam(this.mode)||
       this.mode===MatchModeService.FFA
     ){
       const descriptor=
@@ -75653,7 +75221,7 @@ charRow.appendChild(card);
         {
           winnerTeamId:descriptor.teamId,
           teamVictory:
-            this.mode===MatchModeService.TEAM||
+            MatchModeService.isTeam(this.mode)||
             descriptor.teamVictory,
           placements:ffaPlacementData?.placements||null,
           ffaTeamCount:ffaPlacementData?.teamCount||0
@@ -75743,6 +75311,7 @@ charRow.appendChild(card);
     }
 
     this.handledRoundResults.add(token);
+    if(payload.winnerPid||payload.winnerTeamId)TagMatchService.revealAll();
     this.roundToken=token;
 
     // 라운드 결과 표시 중에도 기존 게임 세션과 조작 권한을 유지한다.
@@ -75965,11 +75534,14 @@ charRow.appendChild(card);
     const overlay=document.getElementById('round-result-overlay');
     if(overlay)overlay.style.display='none';
 
+    TagMatchService.capturePreviousRound(payload.previousRoundUsed);
     Training.stopSessionOnly();
 
     this.active=false;
+    TagMatchService.renderHud();
     this.roundResolving=false;
     this.betweenCharacterId=null;
+    TagMatchService.selection=[...(payload.tagRosters?.[RoomService.localPid]||[])];
     this.betweenAugmentId=null;
     this.betweenReady=false;
     this.betweenNoAugWarned=false;
@@ -76028,7 +75600,7 @@ charRow.appendChild(card);
       status.className='status';
     }
     if(charStatus){
-      charStatus.textContent='미선택 시 현재 캐릭터 유지';
+      charStatus.textContent='';
       charStatus.className='status';
     }
 this.betweenReadyPids=new Set();
@@ -76059,47 +75631,106 @@ this.betweenReadyPids=new Set();
       charGrid.style.display='';
       charGrid.replaceChildren();
 
-      for(const characterId of payload.charChoices||[]){
+      const tagChoices=payload.tagRosters?.[RoomService.localPid];
+      const rosterPanel=document.getElementById('between-current-roster');
+      const currentGrid=document.getElementById('between-current-grid');
+      const allyRosters=document.getElementById('between-ally-rosters');
+      document.getElementById('between-roster-rows')?.classList.toggle('tag-roster-rows',!!tagChoices);
+      allyRosters?.replaceChildren();
+      const currentId=payload.selections?.[RoomService.localPid]||RoomService.duelSelections.get(RoomService.localPid);
+      const currentIds=tagChoices||[currentId].filter(id=>GAME_DATA.characters[id]);
+      if(rosterPanel)rosterPanel.hidden=!currentIds.length;
+      currentGrid?.replaceChildren();
+      const renderTagSelections=()=>{
+        TagMatchService.renderSelection(charGrid);
+        TagMatchService.renderSelection(currentGrid);
+        if(readyButton&&!spectatorOnly&&!this.betweenReady){
+          const count=TagMatchService.selection.length;
+          readyButton.textContent=count===3?'준비 완료':`준비 완료 (${count}/3)`;
+        }
+      };
+      const selectCharacter=id=>{
+        this.betweenCharacterId=id;
+        for(const card of [...charGrid.children,...(currentGrid?.children||[])]){
+          card.classList.toggle('sel',card.dataset.id===(id||currentId));
+        }
+        RoomService.submitCharacterPreview(id||currentId);
+      };
+      const createCard=(characterId,parent,interactive=true,pid=RoomService.localPid)=>{
         const character=GAME_DATA.characters[characterId];
         if(
           !character||
-          RoomService.isCharacterBanned(characterId)
-        )continue;
+          (interactive&&RoomService.isCharacterBanned(characterId))
+        )return;
 
         const card=CharacterCardViewService.create(
           character,
-          {account:AccountState.current}
+          {account:pid===RoomService.localPid?AccountState.current:RoomService.members.get(pid)?.profile}
         );
-        if(!card)continue;
+        if(!card)return;
 
-        card.addEventListener('click',event=>{
+        if(interactive)card.addEventListener('click',event=>{
           event.preventDefault();
           if(
             spectatorOnly||
             this.betweenReady
           )return;
 
-          if(this.betweenCharacterId===characterId){
-            card.classList.remove('sel');
-            this.betweenCharacterId=null;
-            RoomService.submitCharacterPreview(
-              null
-            );
-          }else{
-            charGrid.querySelectorAll('.char-card').forEach(
-              node=>node.classList.remove('sel')
-            );
-            card.classList.add('sel');
-            this.betweenCharacterId=characterId;
-            RoomService.submitCharacterPreview(
-              characterId
-            );
+          if(tagChoices){
+            if(RoomService.duelPhase!=='between')return;
+            TagMatchService.pick(characterId);
+            renderTagSelections();
+            RoomService.submitCharacterPreview(TagMatchService.selection);
+            return;
           }
+          selectCharacter(this.betweenCharacterId===characterId?null:characterId);
         });
 
-        charGrid.appendChild(card);
+        parent.appendChild(card);
+        return card;
+      };
+
+      for(const id of payload.charChoices||[])createCard(id,charGrid);
+      if(currentGrid){
+        for(const id of currentIds)createCard(id,currentGrid);
+        if(!tagChoices)for(const card of currentGrid.children)card.classList.add('sel');
       }
 
+      if(allyRosters&&!spectatorOnly){
+        for(const pid of RoomService.alliedCharacterPreviewPids(RoomService.localPid)){
+          const ids=payload.tagRosters?.[pid]||[payload.selections?.[pid]||RoomService.duelSelections.get(pid)];
+          const row=document.createElement('div');
+          row.className='between-roster-cards between-ally-roster';
+          for(const id of ids){
+            const card=createCard(id,row,false,pid);
+            if(!card)continue;
+            card.dataset.allyPid=pid;
+          }
+          if(row.children.length)allyRosters.appendChild(row);
+        }
+      }
+
+      if(tagChoices)renderTagSelections();
+
+      const random=document.getElementById('between-random-btn');
+      if(random){
+        const pool=[...new Set([...charGrid.children,...(tagChoices&&currentGrid?currentGrid.children:[])]
+          .map(card=>card.dataset.id))];
+        random.dataset.available=String(!spectatorOnly&&pool.length>=(tagChoices?3:1));
+        random.disabled=random.dataset.available!=='true';
+        random.onclick=()=>{
+          if(random.disabled||this.betweenReady||RoomService.duelPhase!=='between')return;
+          const available=[...pool];
+          const pick=()=>available.splice(Math.floor(Math.random()*available.length),1)[0];
+          if(tagChoices){
+            TagMatchService.selection=[pick(),pick(),pick()];
+            renderTagSelections();
+            RoomService.submitCharacterPreview(TagMatchService.selection);
+          }else{
+            selectCharacter(pick());
+          }
+        };
+      }
       this.renderCharacterPreviews();
     }
     const localPid=RoomService.localPid;
@@ -76125,6 +75756,8 @@ this.betweenReadyPids=new Set();
       [];
 
     const normalBetween=(payload.gameMode||RoomService.settings.gameMode)!=='augment';
+    const selection=document.getElementById('between-left-column');
+    selection?.classList.toggle('between-with-augments',!normalBetween);
     const choiceOrder=normalBetween?[]:[
       ...loserPids
     ];
@@ -76179,14 +75812,12 @@ this.betweenReadyPids=new Set();
                   node=>node.classList.remove('sel')
                 );
 
-              card.classList.add('sel');
-              this.betweenAugmentId=
-                augmentId;
+              const selected=this.betweenAugmentId!==augmentId;
+              card.classList.toggle('sel',selected);
+              this.betweenAugmentId=selected?augmentId:null;
               this.betweenNoAugWarned=false;
 
-              RoomService.submitAugmentPreview(
-                augmentId
-              );
+              RoomService.submitAugmentPreview(this.betweenAugmentId);
             }
           );
         }
@@ -76270,29 +75901,10 @@ this.betweenReadyPids=new Set();
       }
     }
     requestAnimationFrame(()=>{
-      MatchSelectionLayoutService.apply(
-        charGrid,
-        charGrid?.children.length||0,
-        160
-      );
-      SelectionEntranceAnimationService.animate(
-        charGrid,
-        ':scope > .char-card'
-      );
-      for(
-        const row of
-        augmentGrid?.querySelectorAll(
-          '.between-aug-option-row'
-        )||[]
-      ){
-        MatchSelectionLayoutService
-          .applyHorizontalRow(
-            row,
-            180,
-            5
-          );
+      const rows=[charGrid,document.getElementById('between-current-grid')].filter(Boolean);
+      for(const row of rows){
+        SelectionEntranceAnimationService.animate(row,':scope > .char-card');
       }
-
       SelectionEntranceAnimationService.animate(
         augmentGrid,
         '.aug-pick-card'
@@ -76306,6 +75918,8 @@ this.betweenReadyPids=new Set();
         if(RoomService.duelPhase==='between-countdown')return;
         if(this.betweenReady){RoomService.cancelMatchReady('between');return;}
 
+        const roster=payload.tagRosters?[...TagMatchService.selection]:null;
+        if(roster&&!TagMatchService.validRoster(roster)){UiStatusService.set('between-status','캐릭터 3명을 선택하세요.','err');return;}
         const choices=localAugChoices;
         if(
           isLoser&&
@@ -76322,9 +75936,11 @@ this.betweenReadyPids=new Set();
         }
 
         this.betweenReady=true;
+        const random=document.getElementById('between-random-btn');
+        if(random)random.disabled=true;
         readyButton.disabled=false;readyButton.textContent='준비 취소';readyButton.classList.add('ready-cancel');
 
-        document.querySelectorAll('#between-char-grid .char-card').forEach(
+    document.querySelectorAll(':is(#between-char-grid,#between-current-grid) .char-card').forEach(
           card=>card.classList.add('selection-locked')
         );
         document.querySelectorAll('.aug-pick-card').forEach(
@@ -76349,7 +75965,8 @@ this.betweenReadyPids=new Set();
         }
 
         RoomService.submitBetween({
-          characterId:this.betweenCharacterId,
+          roster,
+          characterId:roster?.[0]||this.betweenCharacterId,
           augmentId:isLoser?this.betweenAugmentId:null
         });
       };
@@ -76471,9 +76088,8 @@ this.betweenReadyPids=new Set();
         .join('|');
 
     if(
-      row.dataset.renderSignature===
-        signature&&
-      row.children.length===pids.length
+      row.dataset.renderSignature===signature&&
+      row.querySelectorAll('.char-card').length===pids.length
     ){
       return true;
     }
@@ -76481,27 +76097,32 @@ this.betweenReadyPids=new Set();
     row.replaceChildren();
     row.dataset.renderSignature=signature;
 
-    for(const pid of pids){
-      const characterId=
-        resolvedId(pid);
-      const card=
-        this.createBetweenResultCharacterCard(
-          characterId,
-          pid===RoomService.localPid
-            ?`${PlayerDisplayNameService.resolve(pid)} · 나`
-            :PlayerDisplayNameService.resolve(pid),
-          pid===RoomService.localPid
-            ?'me'
-            :'peer',
-          pid
-        );
-      if(card){
-        card.dataset.pid=pid;
-        row.appendChild(card);
-      }
-    }
+    row.classList.toggle('tag-countdown-stack',RoomService.settings.gameMode==='tag');
+    this.renderCountdownTeams(row,pids,pid=>{
+      const local=pid===RoomService.localPid;
+      const name=PlayerDisplayNameService.resolve(pid);
+      return this.createBetweenResultCharacterCard(resolvedId(pid),local?`${name} · 나`:name,local?'me':'peer',pid);
+    });
 
     return row.children.length>0;
+  },
+
+  renderCountdownTeams(row,pids,createCard){
+    row.replaceChildren();
+    const teams=[...this.teamGroups(pids).values()];
+    row.style.setProperty('--countdown-players',String(Math.max(1,pids.length)));
+    const grouped=teams.some(members=>members.length>1);
+    for(const members of grouped?teams:[pids]){
+      const target=grouped?document.createElement('div'):row;
+      if(grouped)target.className='countdown-team';
+      for(const pid of members){
+        const card=createCard(pid);
+        if(!card)continue;
+        card.dataset.pid=pid;
+        target.appendChild(card);
+      }
+      if(grouped&&target.children.length)row.appendChild(target);
+    }
   },
 
   setBetweenReadyResultVisible(visible){
@@ -76516,6 +76137,7 @@ this.betweenReadyPids=new Set();
     );
 
     result?.classList.toggle('show',!!visible);
+    document.getElementById('between-layout-shell')?.classList.toggle('between-countdown',!!visible);
 
     if(charPanel){
       if(visible){
@@ -76605,10 +76227,12 @@ this.betweenReadyPids=new Set();
 
     this.betweenReadyPids=ready;
     this.betweenReady=ready.has(RoomService.localPid);
+    const random=document.getElementById('between-random-btn');
+    if(random)random.disabled=this.betweenReady||random.dataset.available!=='true';
     const localSpectator=this.spectatorOnly||RoomService.localMember()?.spectator;
     const localReadyButton=document.getElementById('between-ready-btn');
     if(localReadyButton){localReadyButton.disabled=!!localSpectator;localReadyButton.textContent=localSpectator?'대기 중':this.betweenReady?'준비 취소':'준비 완료';localReadyButton.classList.toggle('ready-cancel',!localSpectator&&this.betweenReady);}
-    document.querySelectorAll('#between-char-grid .char-card').forEach(card=>card.classList.toggle('selection-locked',this.betweenReady));
+    document.querySelectorAll(':is(#between-char-grid,#between-current-grid) .char-card').forEach(card=>card.classList.toggle('selection-locked',this.betweenReady));
     document.querySelectorAll('#between-aug-grid .aug-pick-card').forEach(card=>{card.style.pointerEvents=this.betweenReady?'none':'';});
     if(payload?.phase==='between'){
       this.setBetweenReadyResultVisible(false);
@@ -76617,6 +76241,14 @@ this.betweenReadyPids=new Set();
     this.betweenStateSelections={
       ...selections
     };
+    for(const pid of RoomService.alliedCharacterPreviewPids(RoomService.localPid)){
+      const selection=selections[pid];
+      if(!selection||!ready.has(pid))continue;
+      const ids=selection.roster||(selection.resolvedCharacterId?[selection.resolvedCharacterId]:[]);
+      if(ids.length)RoomService.characterPreviewSelections.set(pid,[...ids]);
+    }
+    this.renderCharacterPreviews();
+
 
     const localPid=
       RoomService.localPid;
@@ -76746,7 +76378,7 @@ this.betweenReadyPids=new Set();
 
     document
       .querySelectorAll(
-        '#between-char-grid .char-card'
+        ':is(#between-char-grid,#between-current-grid) .char-card'
       )
       .forEach(
         card=>
@@ -76803,6 +76435,8 @@ this.betweenReadyPids=new Set();
       .preserveAcrossMatchTransition();
 
     this.active=false;
+    TagMatchService.roundActive=false;
+    TagMatchService.renderHud();
     this.selecting=false;
     this.spectatorOnly=false;
     this.remotePlayer=null;
@@ -76862,6 +76496,9 @@ this.betweenReadyPids=new Set();
         )||null
         :null;
 
+    for(const record of Training.player?._terminalProjectileImpacts?.values()||[]){
+      if(record.waiting.delete(pid))ProjectileImpactService.settleTerminal(record);
+    }
     this.remoteAugmentsByPid.delete(pid);
     CombatHudRosterService.rows
       .get(pid)?.root?.remove();
@@ -76889,7 +76526,6 @@ this.betweenReadyPids=new Set();
       Training.syncHud();
     }
 
-    MatchSelectionLayoutService.refresh();
     this.updateRoundScore();
     return true;
   },
@@ -77023,6 +76659,8 @@ this.betweenReadyPids=new Set();
     OnlineAugmentInventorySyncService.reset();
     OnlineDebugControlSyncService.reset();
     this.active=false;
+    TagMatchService.roundActive=false;
+    TagMatchService.renderHud();
     this.selecting=false;
     this.spectatorOnly=false;
     this.remotePlayer=null;
@@ -77748,6 +77386,35 @@ const CharacterBanUI=Object.freeze({
 
 const RoomUI=Object.freeze({
   profileModes:new Map(),
+  roomHighlights:{room:null,entries:new Map()},
+  highlightChange(key,element,value){
+    if(!element?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const state=this.roomHighlights;
+    if(state.room!==RoomService.roomInstance){
+      state.room=RoomService.roomInstance;
+      state.entries.clear();
+    }
+    const now=performance.now(),duration=950;
+    const prior=state.entries.get(key);
+    const changed=prior&&prior.value!==value;
+    const startedAt=changed?now:prior?.startedAt??-Infinity;
+    if(!changed&&prior?.element===element)return;
+    if(changed)prior.animation?.cancel();
+    const elapsed=now-startedAt;
+    let target=element;
+    if(elapsed<duration&&key.startsWith('slot-')){
+      target=document.createElement('span');
+      target.className='room-member-highlight';
+      target.setAttribute('aria-hidden','true');
+      element.prepend(target);
+    }
+    const animation=elapsed<duration?target.animate([
+      {...(target===element?{filter:'brightness(1.65)'}:{backgroundColor:'#76ccff38'}),outline:'2px solid #76ccff',outlineOffset:'-2px'},
+      {...(target===element?{filter:'brightness(1)'}:{backgroundColor:'#76ccff00'}),outline:'2px solid transparent',outlineOffset:'-2px'}
+    ],{duration,delay:-elapsed,easing:'ease-out'}):null;
+    if(target!==element)animation.onfinish=()=>target.remove();
+    state.entries.set(key,{value,startedAt,element,animation});
+  },
   showScreen(id){
     OnlineChatService.syncDraftFromInput();
     document
@@ -77783,7 +77450,7 @@ const RoomUI=Object.freeze({
     card.style.setProperty('--profile-tier-glow',profileTier.glow);
     const top=document.createElement('div');top.className='room-member-top';
     const profileCharacter=ProfileCharacterService.get(member.profile?.mainCharacterId);
-    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar');
+    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints,{foregroundOnly:true});
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);
@@ -77857,15 +77524,13 @@ const RoomUI=Object.freeze({
         )||
         RoomService.duelPhase!=='room'||
         !(RoomService.isHost||member.pid===RoomService.localPid);
-      const chooseTeam=event=>{
-        event?.preventDefault?.();
-        event?.stopPropagation?.();
-        if(b.disabled)return;
-        RoomService.setTeam(member.pid,t.id);
-      };
-      b.addEventListener('pointerdown',chooseTeam);
       b.addEventListener('click',event=>{
-        if(event.detail===0)chooseTeam(event);
+        if(event.button!==0||b.disabled)return;
+        RoomService.setTeam(member.pid,t.id);
+      });
+      b.addEventListener('contextmenu',event=>{
+        event.preventDefault();
+        event.stopPropagation();
       });
       teams.appendChild(b);
     }
@@ -77907,32 +77572,37 @@ const RoomUI=Object.freeze({
           (Number(b.joinOrder)||0)||
         a.pid.localeCompare(b.pid)
       );
-    const count=document.getElementById('room-member-count');if(count)count.textContent=`${members.length} / 4`;
+    const count=document.getElementById('room-member-count');if(count)count.textContent=`${members.length} / ${RoomService.maxPlayers}`;
     const memberIds=new Set(members.map(member=>member.pid));
     for(const pid of this.profileModes.keys()){
       if(!memberIds.has(pid))this.profileModes.delete(pid);
     }
     const grid=document.getElementById('room-member-grid');
-    if(grid){grid.replaceChildren();for(const m of members)grid.appendChild(this.profileCard(m));for(let i=members.length;i<4;i++){const e=document.createElement('div');e.className='room-member-card empty';e.textContent='빈 슬롯';grid.appendChild(e)}}
+    if(grid){
+      grid.replaceChildren();
+      for(let index=0;index<RoomService.maxPlayers;index++){
+        const member=members[index];
+        const card=member?this.profileCard(member):document.createElement('div');
+        if(!member){
+          card.className='room-member-card empty';
+          card.textContent='빈 슬롯';
+        }
+        grid.appendChild(card);
+        const details=member?[member.pid,member.joinOrder,member.team,member.host,member.ready,
+          member.spectator,member.spectating,RoomService.duelPhase,member.profile]:null;
+        RoomUI.highlightChange(`slot-${index}`,card,JSON.stringify(details));
+      }
+    }
     const local=RoomService.localMember(),ready=document.getElementById('room-ready-button');
     const participants=members.filter(member=>!member.host);
     if(ready){
       if(RoomService.isHost){
-        const canStart=
-          RoomService.duelPhase==='room'&&
-          !RoomService.characterBanProposal&&
-          TriggerModuleService.matches(
-            RoomService.matchEntryTrigger(),
-            'room.start-request',
-            {
-              room:RoomService,
-              source:RoomService
-            }
-          );
-
+        const reason=RoomService.startBlockReason();
         ready.textContent='게임 시작';
+        ready.classList.remove('ready-cancel');
         ready.classList.remove('ready');
-        ready.disabled=!canStart;
+        ready.disabled=RoomService.duelPhase!=='room';
+        ready.title=reason;
       }else if(
         local?.spectator&&
         RoomService.duelPhase!=='room'
@@ -77990,40 +77660,55 @@ const RoomUI=Object.freeze({
         ?`${bannedNames.length}명`
         :'없음';
     }
+    RoomUI.highlightChange('bans',banSummary?.closest?.('.room-setting-row'),
+      JSON.stringify([bannedNames,RoomService.characterBanProposal?.id]));
     CharacterBanUI.sync();
 
     const mode=RoomService.settings.gameMode||'normal';
     const modeButton=document.getElementById('room-game-mode');
     if(modeButton){
-      modeButton.textContent=mode==='augment'?'증강전':'일반전';
+      modeButton.textContent=({augment:'증강전',tag:'태그전'})[mode]||'일반전';
       modeButton.disabled=!RoomService.isHost;
     }
+    RoomUI.highlightChange('mode',modeButton?.closest?.('.room-setting-row'),mode);
+    const modeDescription=document.getElementById('room-game-mode-description');
+    if(modeDescription)modeDescription.hidden=mode!=='tag';
     const augmentRow=document.getElementById('room-aug-choices-row');
     if(augmentRow)augmentRow.hidden=mode!=='augment';
+    const respawnRow=document.getElementById('room-respawn-row');
+    if(respawnRow)respawnRow.hidden=mode==='tag';
+    const tagCooldownRow=document.getElementById('room-tag-cooldown-row');
+    if(tagCooldownRow)tagCooldownRow.hidden=mode!=='tag';
     const controls=[
       ['room-format-total','winsRequired'],
       ['room-char-choices','characterCount'],
-      ['room-aug-choices','augmentCount']
+      ['room-aug-choices','augmentCount'],
+      ['room-respawn-count','respawnCount'],
+      ['room-tag-cooldown','tagCooldownSeconds']
     ];
 
     for(const [id,key] of controls){
       const select=document.getElementById(id);
       if(!select)continue;
-      select.value=String(RoomService.settings[key]);
+      if(key==='winsRequired'){
+        for(const option of select.options)option.disabled=mode==='tag'&&Number(option.value)>5;
+      }
+      select.value=String(RoomService.settings[key]??0);
       select.disabled=!RoomService.isHost;
+      RoomUI.highlightChange(id,select.closest?.('.room-setting-row'),select.value);
     }
   },
   init(){
-    document.getElementById('room-game-mode')?.addEventListener('click',()=>RoomService.setSettings({gameMode:RoomService.settings.gameMode==='augment'?'normal':'augment'}));
+    document.getElementById('room-game-mode')?.addEventListener('click',()=>RoomService.setSettings({gameMode:({normal:'augment',augment:'tag',tag:'normal'})[RoomService.settings.gameMode]||'normal'}));
     CharacterBanUI.init();
-    for(const id of ['room-char-choices','room-aug-choices']){
+    for(const id of ['room-char-choices','room-aug-choices','room-respawn-count','room-tag-cooldown']){
       const select=document.getElementById(id);
       if(!select||select.options.length)continue;
 
-      for(let value=0;value<=RoomService.maxChoiceCount;value++){
+      for(let value=0;value<=(id==='room-respawn-count'?8:id==='room-tag-cooldown'?30:RoomService.maxChoiceCount);value++){
         const option=document.createElement('option');
         option.value=String(value);
-        option.textContent=String(value);
+        option.textContent=id==='room-respawn-count'?(value?`${value}회`:'부활 불가'):id==='room-tag-cooldown'?(value?`${value}초`:'제한 없음'):String(value);
         select.appendChild(option);
       }
     }
@@ -78031,12 +77716,16 @@ const RoomUI=Object.freeze({
     const syncSettings=()=>RoomService.setSettings({
       winsRequired:document.getElementById('room-format-total')?.value,
       characterCount:document.getElementById('room-char-choices')?.value,
-      augmentCount:document.getElementById('room-aug-choices')?.value
+      augmentCount:document.getElementById('room-aug-choices')?.value,
+      tagCooldownSeconds:document.getElementById('room-tag-cooldown')?.value,
+      respawnCount:document.getElementById('room-respawn-count')?.value
     });
 
     document.getElementById('room-format-total')?.addEventListener('change',syncSettings);
     document.getElementById('room-char-choices')?.addEventListener('change',syncSettings);
     document.getElementById('room-aug-choices')?.addEventListener('change',syncSettings);
+    document.getElementById('room-tag-cooldown')?.addEventListener('change',syncSettings);
+    document.getElementById('room-respawn-count')?.addEventListener('change',syncSettings);
 
     document.getElementById('room-ready-button')?.addEventListener('click',()=>{
       const member=RoomService.localMember();
@@ -78428,7 +78117,7 @@ const CharacterCardInteractionService=Object.freeze({
     event.preventDefault();
     event.stopPropagation();
     CharacterTooltip.hide();
-    CharacterRecordService.cycle(card);
+    CharacterRecordService.cycle(card,{all:event.shiftKey});
     return true;
   },
 
@@ -78517,7 +78206,7 @@ const ProfileSettingsUI=Object.freeze({
     preview.style.setProperty('--profile-tier-glow',tier.glow);
 
     const character=ProfileCharacterService.get(p.mainCharacterId);
-    const avatar=CharacterPortraitService.create(character,'duels-profile-avatar');
+    const avatar=CharacterPortraitService.create(character,'duels-profile-avatar',p.recordPoints);
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);
@@ -79917,6 +79606,7 @@ const NetworkHitAuthorityService={
         result.defeated===true,
       defeatPrevented:
         result.defeatPrevented===true,
+      targetReplaced:result.targetReplaced===true,
       prevented:
         result.prevented===true,
       durabilityBlocked:
@@ -80267,6 +79957,7 @@ const NetworkHitAuthorityService={
           defeatPrevented:
             payload.defeatPrevented===true,
           defeated:payload.defeated===true,
+          targetReplaced:payload.targetReplaced===true,
           now:confirmedNow
         };
 
@@ -80312,6 +80003,7 @@ const NetworkHitAuthorityService={
             execution,
             impact,
             healthDamage:confirmedAmount,
+            targetReplaced:payload.targetReplaced===true,
             now:confirmedNow
           });
         }
@@ -81287,6 +80979,7 @@ const DamagePipeline=Object.freeze({
 
     if(
       target.invincibleUntil>now||
+      target.spawnProtectionUntil>now||
       BuffService.live(target,'invulnerable',now).length>0||
       (typeof ActionStateCombatPolicyService!=='undefined'&&targetPolicy?.ignoreEvasionInvulnerable!==true&&ActionStateCombatPolicyService.isEvasionUntargetable(target,now))
     ){
@@ -81296,6 +80989,7 @@ const DamagePipeline=Object.freeze({
     }
 
     if(impact?.contactOnly===true){
+      NaturalHealthRegenActivityService.mark(target,now);
       const contact={
         applied:false,
         hit:true,
@@ -81423,6 +81117,7 @@ const DamagePipeline=Object.freeze({
 
     if(rawDamage<=0){
       if(preserveZeroDamageHit){
+        NaturalHealthRegenActivityService.mark(target,now);
         return {
           applied:false,
           hit:true,
@@ -81572,6 +81267,8 @@ const DamagePipeline=Object.freeze({
           defeatPrevented:false
         };
 
+    if(shieldResult.remaining<=0)NaturalHealthRegenActivityService.mark(target,now);
+
     const totalApplied=
       Math.max(0,Number(durabilityAbsorbed)||0)+
       Math.max(0,Number(shieldResult.absorbed)||0)+
@@ -81607,6 +81304,7 @@ const DamagePipeline=Object.freeze({
         Math.max(0,Number(resourceLayerResult.healthDamage)||0),
       prevented:healthResult.prevented===true||healthResult.defeatPrevented===true,
       defeatPrevented:healthResult.defeatPrevented===true,
+      targetReplaced:healthResult.targetReplaced===true,
       defeated:healthResult.defeated,
       source,target,attack,execution,impact,now
     };
@@ -82785,7 +82483,8 @@ const AreaAttackService=Object.freeze({
           spec,
           volley,
           resolvedAngle,
-          effectiveModule
+          effectiveModule,
+          result
         );
         volley.hits++;
       }
@@ -84411,7 +84110,7 @@ const AttackModuleService=Object.freeze({
               source,target,attack:spec,execution:volley?.execution||null,impact
             });
             if(result.hit&&result.authoritative!==false&&!result.duplicateExecutionHit){
-              AttackModuleService.onHit(source,target,spec,volley,angle,module);
+              AttackModuleService.onHit(source,target,spec,volley,angle,module,result);
               volley.hits++;
             }
           }
@@ -86674,7 +86373,8 @@ const AttackModuleService=Object.freeze({
     spec,
     volley,
     attackAngle,
-    deliveryModule=null
+    deliveryModule=null,
+    hitResult=null
   ){
     const execution=volley?.execution;
     const relation=
@@ -86691,6 +86391,11 @@ const AttackModuleService=Object.freeze({
         Training.sessionMode!=='online'||
         EntitySimulationAuthorityService.isLocal(target)
       );
+
+    // Effect-only area attacks can deliver hostile effects without entering the damage pipeline.
+    if(!hitResult&&spec.effectsOnly===true&&relation==='enemy'&&EntitySimulationAuthorityService.isLocal(target)){
+      NaturalHealthRegenActivityService.mark(target);
+    }
 
     const beforeHitStatuses=new Map();
     const snapshotNow=performance.now();
@@ -86735,9 +86440,7 @@ const AttackModuleService=Object.freeze({
         )
       )return;
 
-      if(source!==target&&typeof CCService!=='undefined'&&CCService.isImmune?.(target)&&
-        (type==='movement.knockback'||type==='movement.neutralize-knockback'||type==='movement.pull'||type==='movement.projectile-tether'||
-          type==='modifier.set'&&Number(module.value)<0&&module.recipient==='target'))return;
+      if(hitResult?.targetReplaced&&type==='status.apply')return;
       const hitPhase=String(deliveryModule?.phase||'');
       if(
         module?.when==='on-projectile-outbound-hit'&&
@@ -86747,6 +86450,12 @@ const AttackModuleService=Object.freeze({
         module?.when==='on-projectile-return-hit'&&
         hitPhase!=='returning'
       )return;
+
+      const crowdControlMotion=type==='movement.knockback'||type==='movement.neutralize-knockback'||
+        type==='movement.pull'||type==='movement.projectile-tether';
+      if(source!==target&&(crowdControlMotion||type==='modifier.set'&&Number(module.value)<0&&module.recipient==='target')&&
+        (hitResult?.targetReplaced||CCService.isImmune(target)||
+          crowdControlMotion&&AugmentService.consumeCrowdControlResistance(target,performance.now())))return;
 
       if(type==='cooking.acquire'&&module.when==='on-hit'){
         if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(source))return;
@@ -90577,7 +90286,7 @@ const CounterModuleService=Object.freeze({
     source.counterWindup=null;
     source.attackPreview=null;
 
-    AttackService.execute(
+    const executed=AttackService.execute(
       source,
       chargedAttack,
       windup.angle,
@@ -90600,6 +90309,12 @@ const CounterModuleService=Object.freeze({
           EntitySimulationAuthorityService.isLocal(source)
       }
     );
+
+    if(executed&&windup.networkReplay!==true&&EntitySimulationAuthorityService.isLocal(source)){
+      AugmentEffectModuleService.runTrigger(source,'counter-used',{
+        source,target:source,attack:chargedAttack,now:performance.now()
+      });
+    }
 
     this.scheduleFollowUps(
       source,
@@ -91460,6 +91175,11 @@ const ChargedAttackService=Object.freeze({
     return false;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(60,entity=>ChargedAttackService.cancel(entity));
+}
+
 
 // EntityRingLayoutService: 현재 Entity 주변에 실제 표시 중인 호/상태 링의 중심·선 두께를 한 기준으로 계산해 링 간격을 안정적으로 유지한다.
 const CardinalDirectionService=Object.freeze({
@@ -93546,6 +93266,12 @@ const ModeStateService=Object.freeze({
     return true;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.keepInSlot(ModeStateService.KIND);
+  CharacterExitActionService.register(100,(entity,now,reason)=>
+    reason!=='tag'&&CharacterExitActionService.removeKinds(entity,ModeStateService.KIND));
+}
 /* 조건 사건→우선순위 누적→발견→자동 장착. 캐릭터 ID와 무기 이름을 모른다. */
 const ReactiveEquipmentService=Object.freeze({
  config(e){return e?.character?.reactiveEquipment||null},
@@ -103063,6 +102789,17 @@ const SummonDeployService=Object.freeze({
   }
 });
 
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(20,(entity,now)=>{
+    let changed=false;
+    for(const [stateKey,spec] of Object.entries(entity.character?.summons||{})){
+      if(spec?.carry)changed=SummonDeployService.dropCarry(entity,stateKey,0,now)||changed;
+    }
+    return changed;
+  });
+}
+
+
 GameEvents.on(
   'entity-defeated',
   event=>{
@@ -104306,6 +104043,18 @@ const MultiClickAttackService=Object.freeze({
   }
 });
 
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(80,(entity,now)=>{
+    let changed=false;
+    for(const attack of Object.values(entity.character?.attacks||{})){
+      const config=MultiClickAttackService.config(attack);
+      if(config)changed=MultiClickAttackService.clearRuntime(entity,config,now)||changed;
+    }
+    return changed;
+  });
+}
+
+
 
 function FormulaSequenceConfigService(entity,module={}){
   const characterConfig=
@@ -104649,6 +104398,12 @@ const FormulaSequenceService=Object.freeze({
     });
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(100,entity=>
+    CharacterExitActionService.removeKinds(entity,FormulaSequenceService.KIND,FormulaSequenceService.FLASH_KIND));
+}
+
 
 
 RuntimeValueReferenceService.register(
@@ -109547,6 +109302,13 @@ const CharacterDescriptionService=Object.freeze({
     const rank=value=>ordered[value.type]??(value.text.startsWith('무력화 넉백')?1:2);
     const combatRows=rows.map(row=>({...row,values:[...(row.values||[])].sort((a,b)=>rank(a)-rank(b))}));
     const has=word=>[...existing,...extra.map(item=>item.text)].some(text=>text.includes(word));
+    const movementModules=(attack.modules||[]).flatMap(module=>[module,module.sourceRelocate]);
+    const hasMovementEvasion=movementModules.some(module=>module?.buffs?.some(buff=>
+      buff.duration==='movement'&&['evasionInvulnerable','invulnerable'].includes(buff.type)
+    ));
+    if(hasMovementEvasion&&!has('이동 중 회피')){
+      extra.push({type:'neutral',text:'이동 중 회피'});
+    }
     for(const module of [...(attack.modules||[]),counter]){
       if(!module||module.conditions?.length||module.wallImpactStatus||module.when&&!['on-hit','after-delivery'].includes(module.when))continue;
       if(module.type==='status.apply'&&labels[module.status]&&Number(module.duration)>0){
@@ -110226,6 +109988,19 @@ const ProjectileRideService=Object.freeze({
     }
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(50,entity=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===ProjectileRideService.KIND){
+        changed=ProjectileRideService.finish(entity,state.stateKey,{resolveEmbedded:entity.alive!==false})||changed;
+      }
+    }
+    return changed;
+  });
+}
+
 
 const ProjectileModuleService=Object.freeze({
   type(module){
@@ -112163,6 +111938,12 @@ const WaypointProjectileService=Object.freeze({
   }
 });
 
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(100,entity=>
+    CharacterExitActionService.removeKinds(entity,WaypointProjectileService.HOLD_KIND));
+}
+
+
 const TargetPointProjectileService=Object.freeze({
   delivery(projectile){
     return AttackModuleService.module(projectile?.attack,'delivery.projectile')||
@@ -112864,7 +112645,9 @@ const TargetPointProjectileService=Object.freeze({
         target,
         projectile.attack,
         projectile.volley,
-        projectile.angle
+        projectile.angle,
+        null,
+        result
       );
     }
 
@@ -113908,7 +113691,7 @@ const AttackGuardService=Object.freeze({
 
     this.broadcastProjectileResolution(
       projectile,
-      'return',guard
+      'return',guard.source
     );
 
     return changed||
@@ -113937,18 +113720,15 @@ const AttackGuardService=Object.freeze({
       );
     }
 
-    if(projectile.behavior?.impact?.authoritativeTerminal===true){
-      ProjectileImpactService.cancelTerminal(projectile.source,projectile.networkKey,projectile.travel);
-    }
     this.broadcastProjectileResolution(
       projectile,
-      'remove',guard
+      'remove',guard.source
     );
     ProjectileService.finish(projectile,projectile.hadHit===true);
     ProjectileService.items.splice(index,1);
     return true;
   },
-  broadcastProjectileResolution(projectile,outcome,guard=null){
+  broadcastProjectileResolution(projectile,outcome,defender){
     if(
       Training.sessionMode!=='online'||
       !OnlineDuelService.active
@@ -113962,6 +113742,11 @@ const AttackGuardService=Object.freeze({
       );
     if(!ownerPid)return false;
 
+    if(outcome==='remove'&&projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)){
+      projectile.terminalReported=true;
+      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
+      record.guardDistance=Math.min(record.guardDistance,projectile.travel);
+    }
     return OnlineDuelService.sendProjectileGuardResolved(
       ownerPid,
       String(projectile?.networkKey||''),
@@ -113975,7 +113760,7 @@ const AttackGuardService=Object.freeze({
         x:Number(projectile?.x)||0,
         y:Number(projectile?.y)||0
       },
-      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(guard?.source)}
+      {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(defender)}
     );
   },
   resolveProjectile(projectile,index,guard,now){
@@ -114044,6 +113829,7 @@ const AttackGuardService=Object.freeze({
         continue;
       }
       if(!this.hostile(guard,projectile.source)||guard.handledProjectiles?.has(projectile))continue;
+      if(projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
       const contact=this.contactPoint(guard,projectile);
       if(contact&&(!nearestContact||contact.distance<nearestContact.distance)){
         nearest=guard;nearestContact=contact;
@@ -114086,46 +113872,84 @@ const AttackGuardService=Object.freeze({
 
 
 const ProjectileImpactService=Object.freeze({
-  terminalConfirmationMs:50,
+  attackById(source,attackId){
+    const current=AbilityService.attackById(source.character,attackId);
+    if(current)return current;
+    for(const slot of source.tagRoster?.members||[]){
+      const attack=AbilityService.attackById(GAME_DATA.characters[slot.id],attackId);
+      if(attack)return attack;
+    }
+    return null;
+  },
   terminalRecord(source,key){
     const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
-    if(!records.has(key)){
-      records.set(key,{state:'open',candidate:null});
+    if(records.get(key)?.round!==OnlineDuelService.roundToken){
+      records.set(key,{round:OnlineDuelService.roundToken,state:'open',candidate:null,
+        localDone:false,waiting:new Set(OnlineDuelService.remotePids),stopAt:Infinity,guardDistance:Infinity});
       if(records.size>4096)records.delete(records.keys().next().value);
     }
     return records.get(key);
   },
-  cancelTerminal(source,key,travel){
-    if(!source||!key)return;
-    const record=this.terminalRecord(source,key);
-    if(record.state==='committed')return;
-    const distance=Number.isFinite(travel)?Math.max(0,travel):0;
-    record.guardDistance=Math.min(record.guardDistance??Infinity,distance);
+  onlineTerminal(projectile){
+    return projectile?.behavior?.impact?.authoritativeTerminal===true&&projectile.networkKey&&
+      Training.sessionMode==='online'&&OnlineDuelService.active&&!OnlineDuelService.roundResolving;
+  },
+  settleTerminal(record){
+    if(record.state!=='open'||!record.localDone||record.waiting.size||!record.candidate||
+      !OnlineDuelService.active||OnlineDuelService.roundResolving||record.round!==OnlineDuelService.roundToken)return;
+    const {shot,reason,distance}=record.candidate;
+    record.candidate=null;
+    if(record.guardDistance<=distance){
+      record.state='blocked';
+      return;
+    }
+    shot.impactResolved=false;
+    if(this.resolve(shot,reason,{committed:true})){
+      OnlineDuelService.sendProjectileImpactConfirmed(shot,reason,{terminalCommit:true});
+    }
   },
   queueTerminal(projectile,reason){
-    const source=projectile.source,key=projectile.networkKey;
-    const record=this.terminalRecord(source,key);
+    const record=this.terminalRecord(projectile.source,projectile.networkKey);
     if(record.state!=='open')return false;
-    const distance=Number.isFinite(projectile.travel)?Math.max(0,projectile.travel):
-      Math.hypot(projectile.x-(projectile.origin?.x??source.x),projectile.y-(projectile.origin?.y??source.y));
-    if(!record.candidate||distance<record.candidate.distance)record.candidate={shot:{...projectile},reason,distance};
-    if(record.scheduled)return true;
-    record.scheduled=true;
-    const round=OnlineDuelService.roundToken;
-    SimulationScheduleService.scheduleContinuation({source,at:performance.now()+this.terminalConfirmationMs,continue:()=>{
-      if(record.state!=='open'||!record.candidate||!OnlineDuelService.active||
-         OnlineDuelService.roundResolving||OnlineDuelService.roundToken!==round)return;
-      const {shot,reason:why}=record.candidate;
-      record.candidate=null;
-      if((record.guardDistance??Infinity)<=
-         (Number.isFinite(shot.travel)?shot.travel:Math.hypot(shot.x-source.x,shot.y-source.y))){
-        record.state='blocked';
-        return;
-      }
-      shot.impactResolved=false;
-      if(this.resolve(shot,why,{committed:true}))OnlineDuelService.sendProjectileImpactConfirmed(shot,why,{terminalCommit:true});
-    }});
+    const distance=projectile.travel;
+    if(!Number.isFinite(distance))return false;
+    if(!record.candidate||distance<record.candidate.distance){
+      record.candidate={shot:{...projectile},reason,distance};
+    }
     return true;
+  },
+  observeTerminal(source,key,pid,distance,{blocked=false}={}){
+    if(!source||!key)return;
+    const record=this.terminalRecord(source,key);
+    record.waiting.delete(pid);
+    if(Number.isFinite(distance)){
+      record.stopAt=Math.min(record.stopAt,distance);
+      if(blocked)record.guardDistance=Math.min(record.guardDistance,distance);
+      const live=ProjectileService.findByNetworkKey(source,key);
+      if(live)this.stopAfterCheckedPath(live);
+    }
+    this.settleTerminal(record);
+  },
+  stopAfterCheckedPath(projectile){
+    const record=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
+    if(!record||projectile.travel<record.stopAt||record.round!==OnlineDuelService.roundToken||!this.onlineTerminal(projectile))return;
+    const index=ProjectileService.items.indexOf(projectile);
+    if(index<0)return;
+    ProjectileService.finish(projectile,projectile.hadHit===true);
+    ProjectileService.items.splice(index,1);
+  },
+  finishTerminal(projectile){
+    if(!this.onlineTerminal(projectile)||OnlineDuelService.spectatorOnly)return;
+    const record=this.terminalRecord(projectile.source,projectile.networkKey);
+    if(record.localDone)return;
+    record.localDone=true;
+    // Guard and body contacts carry their own verdict. Never send a second, clear verdict.
+    if(!projectile.terminalReported){
+      const ownerPid=OnlineParticipantEntityService.pid(projectile.source);
+      if(ownerPid)RoomService.sendGameplay({type:'duel-projectile-path-clear',roundToken:record.round,
+        projectileOwnerPid:ownerPid,projectileKey:projectile.networkKey,terminalTravel:projectile.travel});
+    }
+    this.settleTerminal(record);
   },
   boundaryFieldReason(projectile){
     const impact=projectile?.behavior?.impact,field=impact?.field;
@@ -114315,8 +114139,8 @@ const ProjectileImpactService=Object.freeze({
           null;
 
         if(!linkedAttack&&linkedAttackId){
-          const linkedBaseAttack=AbilityService.attackById(
-            source.character,
+          const linkedBaseAttack=this.attackById(
+            source,
             linkedAttackId
           );
           if(linkedBaseAttack){
@@ -114448,7 +114272,7 @@ const ProjectileImpactService=Object.freeze({
 
       const fieldAttackId=String(field.attackId||'');
       const fieldBaseAttack=fieldAttackId
-        ?AbilityService.attackById(source.character,fieldAttackId)
+        ?this.attackById(source,fieldAttackId)
         :null;
       const fieldAttack=fieldBaseAttack
         ?AugmentService.prepareAttack(
@@ -114536,8 +114360,8 @@ const ProjectileImpactService=Object.freeze({
       let attack=preparedAttacks.get(attackKey)||null;
 
       if(!attack){
-        const baseAttack=AbilityService.attackById(
-          source.character,
+        const baseAttack=this.attackById(
+          source,
           attackKey
         );
         if(!baseAttack)continue;
@@ -114591,6 +114415,8 @@ const ProjectileImpactService=Object.freeze({
           attack,
           angle
         );
+      const originalDamage=projectile.volley?.execution?.sourceBaseDamageSnapshot;
+      if(Number.isFinite(originalDamage))execution.sourceBaseDamageSnapshot=originalDamage;
       execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
       execution.projectileImpactReason=String(reason||'impact');
@@ -114676,6 +114502,7 @@ const ProjectileImpactService=Object.freeze({
         SimulationScheduleService.scheduleContinuation({
           at,
           source,
+          lifetime:'world',
           continue:()=>{
             executeImpactAttack();
             if(pendingToken&&performance.now()>=pendingToken.until&&source._pendingProjectileImpacts?.get(pendingKey)===pendingToken){
@@ -115284,7 +115111,8 @@ const ProjectileHomingTargetVisibilityService=Object.freeze({
         ?.includes(relation)
     )return false;
 
-    const resource=projectile.homing?.requiresResource;
+    const resource=projectile.homing?.requiresResource||
+      (relation==='ally'?projectile.friendlyRequiresResource:null);
     if(resource){
       const maximum=resource==='stamina'
         ?Number(target.maxStamina)
@@ -116458,6 +116286,7 @@ const ProjectileService={
     return true;
   },
   finish(projectile,hit=false,reason='removed'){
+    if(projectile?.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.finishTerminal(projectile);
     this.discard(projectile,reason);
 
     if(projectile&&projectile._resolvedEventEmitted!==true){
@@ -116831,6 +116660,7 @@ const ProjectileService={
         */
         if(
           !authoritativeTargetLinger&&
+          projectile.behavior?.impact?.authoritativeTerminal!==true&&
           projectile.predictiveConsumeOnContact!==false&&
           projectile.behavior?.collisionPolicy?.passEnemies!==true&&
           projectile.behavior?.pierce?.targets!==true
@@ -116904,7 +116734,8 @@ const ProjectileService={
             }
             :projectile.volley,
           projectile.angle,
-          {type:'delivery.projectile',phase:String(phase||'outbound'),projectile}
+          {type:'delivery.projectile',phase:String(phase||'outbound'),projectile},
+          result
         );
       }
 
@@ -117321,31 +117152,17 @@ const ProjectileService={
           // 일반 착탄으로 오인하지 않는다.
           if(!overlapsTarget)continue;
 
-          /*
-            충돌 전용 투사체의 target impact는 대상 권위 화면에서만 확정한다.
-            이전에는 공격자 화면의 보간된 원격 대상에 먼저 닿는 순간
-            projectile.impact를 즉시 실행해 루네프 화염구처럼 실제 방패/대상
-            도달 전에 폭발 FX가 생길 수 있었다.
-
-            비권위 화면에서는 투사체만 예측 소비하고 폭발은 만들지 않는다.
-            대상 권위 화면이 실제 충돌점을 확인한 뒤
-            duel-projectile-impact-confirmed로 동일 impact 좌표를 전파한다.
-          */
+          const authoritativeTerminal=projectile.behavior?.impact?.authoritativeTerminal===true;
           if(
             Training.sessionMode==='online'&&
-            (relation==='enemy'||(relation==='ally'&&projectile.behavior?.impact?.authoritativeTerminal===true))&&
-            !NetworkHitAuthorityService
-              .targetAuthoritative(target)
+            (relation==='enemy'||(relation==='ally'&&authoritativeTerminal))&&
+            !NetworkHitAuthorityService.targetAuthoritative(target)
           ){
+            // An interpolated target cannot terminate a shot whose impact needs confirmation.
+            if(authoritativeTerminal)continue;
             projectile.hadHit=false;
-            this.finish(
-              projectile,
-              false
-            );
-            this.items.splice(
-              index,
-              1
-            );
+            this.finish(projectile,false);
+            this.items.splice(index,1);
             return true;
           }
 
@@ -117354,6 +117171,7 @@ const ProjectileService={
           projectile.travel-=length*(1-ratio);
           projectile.x=projectile.prevX+(projectile.x-projectile.prevX)*ratio;
           projectile.y=projectile.prevY+(projectile.y-projectile.prevY)*ratio;
+          projectile.hadHit=true;
           ProjectileImpactService.resolve(
             projectile,
             'target'
@@ -117372,7 +117190,6 @@ const ProjectileService={
               );
           }
 
-          projectile.hadHit=true;
           this.finish(projectile,true);
           this.items.splice(index,1);
           return true;
@@ -120117,6 +119934,7 @@ const ProjectileService={
       }
       if(this.items[index]===projectile){
         ProjectileImpactService.updatePath(projectile);
+        if(projectile.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.stopAfterCheckedPath(projectile);
       }
     }
   }
@@ -120755,6 +120573,7 @@ const KoBeamPresentationService=Object.freeze({
 /* 월드 렌더 */
 const StaticWorldRenderer={
   canvas:null,
+  wallCanvas:null,
   ready:false,
   build(){
     if(this.ready)return;
@@ -120798,33 +120617,43 @@ const StaticWorldRenderer={
     ctx.setLineDash([]);
 
 
+    const wallCanvas=document.createElement('canvas');
+    wallCanvas.width=canvas.width;
+    wallCanvas.height=canvas.height;
+    const wallCtx=wallCanvas.getContext('2d');
     const tile=50;
     for(const wall of DebugMapService.walls()){
       for(let y=wall.y;y<wall.y+wall.h;y+=tile){
         for(let x=wall.x;x<wall.x+wall.w;x+=tile){
           const tw=Math.min(tile,wall.x+wall.w-x);
           const th=Math.min(tile,wall.y+wall.h-y);
-          ctx.fillStyle='rgba(40,55,75,.92)';
-          ctx.fillRect(x,y,tw,th);
-          ctx.fillStyle='rgba(100,160,220,.12)';
-          ctx.fillRect(x,y,tw,Math.min(6,th));
-          ctx.strokeStyle='rgba(100,160,255,.28)';
-          ctx.lineWidth=1;
-          ctx.strokeRect(x+.5,y+.5,tw-1,th-1);
+          wallCtx.fillStyle='rgba(40,55,75,.92)';
+          wallCtx.fillRect(x,y,tw,th);
+          wallCtx.fillStyle='rgba(100,160,220,.12)';
+          wallCtx.fillRect(x,y,tw,Math.min(6,th));
+          wallCtx.strokeStyle='rgba(100,160,255,.28)';
+          wallCtx.lineWidth=1;
+          wallCtx.strokeRect(x+.5,y+.5,tw-1,th-1);
         }
       }
     }
 
     this.canvas=canvas;
+    this.wallCanvas=wallCanvas;
     this.ready=true;
   },
   invalidate(){
     this.canvas=null;
+    this.wallCanvas=null;
     this.ready=false;
   },
   draw(ctx){
     this.build();
     ctx.drawImage(this.canvas,0,0);
+  },
+  drawWalls(ctx){
+    this.build();
+    ctx.drawImage(this.wallCanvas,0,0);
   }
 };
 
@@ -121727,8 +121556,8 @@ const WeightedCircleAttackDeliveryService=Object.freeze({
       };
       AttackExecutionService.setImpactOrigin(execution,{mode:'point',x:impactOrigin.x,y:impactOrigin.y});
       AttackExecutionService.setKoOrigin(execution,{mode:'point',x:impactOrigin.x,y:impactOrigin.y});
-      AttackModuleService.onHit(source,target,attack,{execution},impactAngle,deliveryModule);
-      if(result.authoritative!==false&&typeof statusStageForTarget==='function'&&statusConfig){
+      AttackModuleService.onHit(source,target,attack,{execution},impactAngle,deliveryModule,result);
+      if(!result.targetReplaced&&result.authoritative!==false&&typeof statusStageForTarget==='function'&&statusConfig){
         StageStatusEffectService.apply(source,target,statusStageForTarget(target),statusConfig,now);
       }
       hitCount++;
@@ -126290,6 +126119,13 @@ const CombatHudRosterService=Object.freeze({
   label(entity,pid=''){
     if(!entity)return '';
 
+    const roster=entity.tagRoster;
+    if(TagMatchService.roundActive&&roster&&!roster.seen.has(roster.slot)){
+      const mode=DisplaySettings.state.worldNameMode;
+      if(mode==='character')return '??';
+      const nickname=WorldNamePresentationService.nickname(entity);
+      return mode==='nickname'?nickname:`${nickname} • ??`;
+    }
     return WorldNamePresentationService.label(entity);
   },
   ensure(pid,entity=null){
@@ -129129,6 +128965,11 @@ const SustainedBuffModeService=Object.freeze({
   }
 });
 
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(30,entity=>SustainedBuffModeService.clear(entity));
+}
+
+
 /* 대상별 중첩 표식. 소유자 Entity가 상태를 소유하고 대상 ID/만료/이탈거리/폭발을 함께 관리한다. */
 
 const OrbitInventoryService=Object.freeze({
@@ -130449,10 +130290,9 @@ const OrbitInventoryService=Object.freeze({
       changed=true;
     }
 
-    if(entity.actionState?.has('atsuteo-rmb-chain')){
-      entity.actionState.delete(
-        'atsuteo-rmb-chain'
-      );
+    for(const [key,state] of entity.actionState||[]){
+      if(state?.kind!=='orbit-recast')continue;
+      entity.actionState.delete(key);
       changed=true;
     }
 
@@ -130501,18 +130341,10 @@ const OrbitInventoryService=Object.freeze({
     );
     if(!state)return false;
 
-    const recast=
-      entity.actionState?.get(
-        'atsuteo-rmb-chain'
-      );
-    if(
-      recast?.kind==='orbit-recast'&&
-      Number(recast.expiresAt||0)>0&&
-      now>=Number(recast.expiresAt||0)
-    ){
-      entity.actionState.delete(
-        'atsuteo-rmb-chain'
-      );
+    for(const [key,recast] of entity.actionState||[]){
+      if(recast?.kind==='orbit-recast'&&recast.expiresAt>0&&now>=recast.expiresAt){
+        entity.actionState.delete(key);
+      }
     }
 
     const points=this.points(
@@ -130675,6 +130507,12 @@ const OrbitInventoryService=Object.freeze({
     return height+WorldGaugeBarPresentationService.gap;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.keepInSlot(OrbitInventoryService.KIND);
+  CharacterExitActionService.register(10,entity=>OrbitInventoryService.clear(entity,{preserveInventory:true}));
+}
+
 
 GameEvents.on(
   'network-hit-confirmed',
@@ -131380,6 +131218,17 @@ const StealthModeService=Object.freeze({
     return changed;
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(40,(entity,now)=>{
+    let changed=false;
+    for(const state of [...(entity.actionState?.values()||[])]){
+      if(state?.kind===StealthModeService.KIND)changed=StealthModeService.stop(entity,state.stateKey,now)||changed;
+    }
+    return changed;
+  });
+}
+
 
 const ConditionalTargetLinkPresentationService=Object.freeze({
   pulses:new WeakMap(),
@@ -132316,7 +132165,7 @@ const TrainingWorldDrawService=Object.freeze({
       ctx.restore();
   },
 
-  drawEntity(ctx,runtime,e,label,options,now){
+  sampleEntityBody(runtime,e,now){
       const squash=EntitySquashPresentationService.sample(e,now);
       const motion=VisualFeedbackService.motion(e,now);
       const attack=VisualFeedbackService.attackState(e,now);
@@ -132336,10 +132185,11 @@ const TrainingWorldDrawService=Object.freeze({
     
       const invincible=
         (e.invincibleUntil||0)>now||
+        (e.spawnProtectionUntil||0)>now||
         BuffService.live(e,'invulnerable',now).length>0;
       const evasionUntargetable=
         ActionStateCombatPolicyService.isEvasionUntargetable(e,now);
-      const counterReady=(e.counterReadyUntil||0)>now;
+
     
       const bodyRotation=
         attack.active
@@ -132350,6 +132200,7 @@ const TrainingWorldDrawService=Object.freeze({
 
       const specialBuffOpacity=BuffService.presentationOpacity(e,now);
       const stealthVisual=StealthPresentationService.state(runtime.player,e,now);
+
       const bodyAlpha=
         (
           (invincible||evasionUntargetable)
@@ -132358,12 +132209,24 @@ const TrainingWorldDrawService=Object.freeze({
         )*
         trajectory.alpha;
 
-      // Van의 거대한 스패너는 본체 회전보다 먼저 그려 방향이 변하지 않는다.
-      // 내구도가 남아 있는 동안 자신/상대 화면 모두에서 캐릭터 뒤에 표시한다.
+      return {
+        squash,motion,attack,trajectory,bodyX,bodyY,bodyRotation,bodyAlpha,
+        invincible,evasionUntargetable,stealthVisual
+      };
+  },
+  drawEntityWeapon(ctx,e,body,now){
       ctx.save();
-      ctx.translate(bodyX,bodyY);
-      ModeGearPresentationService.drawBehind(ctx,e,bodyAlpha,now);
+      ctx.translate(body.bodyX,body.bodyY);
+      ModeGearPresentationService.drawBehind(ctx,e,body.bodyAlpha,now);
       ctx.restore();
+  },
+  drawEntity(ctx,runtime,e,label,options,now,body=this.sampleEntityBody(runtime,e,now)){
+      const {
+        squash,motion,attack,trajectory,bodyX,bodyY,bodyRotation,bodyAlpha,
+        invincible,evasionUntargetable,stealthVisual
+      }=body;
+      const counterReady=(e.counterReadyUntil||0)>now;
+      if(!stealthVisual.hideWorldUi)TagMatchService.observe(e);
 
       ctx.save();
       ctx.translate(bodyX,bodyY);
@@ -132730,7 +132593,6 @@ const TrainingWorldDrawService=Object.freeze({
         now
       );
     
-      const nameColor=e.kind==='player'&&runtime.player&&RelationService.relation(runtime.player,e)==='enemy'?'#ff6262':'#f4f7fb';
       ctx.save();
       ctx.font='700 12px Pretendard';
       ctx.textAlign='center';
@@ -132742,8 +132604,7 @@ const TrainingWorldDrawService=Object.freeze({
         e.y-e.radius-(hasWrenchBar?37:30);
       ctx.strokeText(label,e.x,nameY);
 
-      ctx.fillStyle=nameColor;
-
+      ctx.fillStyle='#f4f7fb';
       ctx.fillText(label,e.x,nameY);
       ctx.restore();
 
@@ -133919,7 +133780,10 @@ const Training={
 
       const label=document.createElement('div');
       label.className='aug-player-label';
-      label.textContent=
+      if(!isTraining)label.style.color=TeamColorPresentationService.colorForPid(pid,'#d8e6f0');
+      const nickname=document.createElement('span');
+      nickname.className='aug-player-nickname';
+      nickname.textContent=
         this.sessionMode==='online'
           ?PlayerDisplayNameService.resolve(
             pid,
@@ -133933,6 +133797,7 @@ const Training={
                 '나'
               )
           );
+      label.appendChild(nickname);
       row.appendChild(label);
 
       const isLocal=
@@ -133948,9 +133813,7 @@ const Training={
         slot=null,
         known=true,
         active=false,
-        dead=false,
-        health=0,
-        stamina=0
+        dead=false
       }={})=>{
         const slotCharacter=
           GAME_DATA.characters[characterId]||
@@ -133959,7 +133822,7 @@ const Training={
         const charIcon=
           document.createElement('div');
         charIcon.className=
-          `aug-icon training-char-icon${isLocal?'':' peer-char-icon'}${known?'':' unknown'}`;
+          `aug-icon training-char-icon${isLocal?'':' peer-char-icon'}${slot!==null?' tag-slot-icon':''}${known?'':' unknown'}${active?' active':''}${dead?' dead':''}`;
         charIcon.dataset.pid=pid;
 
         if(known&&slotCharacter){
@@ -134023,14 +133886,43 @@ const Training={
         }
 
 
+        if(slot!==null)TagMatchService.attachMeters(charIcon,slot);
         row.appendChild(charIcon);
         return charIcon;
       };
 
-      appendCharacterIcon({
-        characterId:character.id,
-        known:true
-      });
+      if(TagMatchService.roundActive&&entity?.tagRoster){
+        const roster=entity.tagRoster;
+        const isAlly=!this.onlineConfig?.spectatorOnly&&this.player&&
+          RelationService.relation(this.player,entity)==='ally';
+        roster.members.forEach((member,slot)=>appendCharacterIcon({
+          characterId:member.id,slot,known:isLocal||isAlly||roster.seen.has(slot),
+          active:roster.slot===slot,dead:member.defeated
+        }));
+        const timer=document.createElement('span');
+        timer.className='tag-cooldown-countdown';
+        timer.dataset.pid=pid;
+        row.appendChild(timer);
+      }else{
+        appendCharacterIcon({characterId:character.id});
+      }
+
+      const respawnLimit=isTraining?0:OnlineDuelService.roundRespawnLimit();
+      const team=RoomService.members.get(pid)?.team||pid;
+      if(respawnLimit>0){
+        const spent=OnlineDuelService.roundTeamRespawns.get(team)||0;
+        const lives=document.createElement('span');
+        lives.className='team-respawn-dots';
+        lives.title=`팀 부활 ${Math.max(0,respawnLimit-spent)} / ${respawnLimit}`;
+        lives.setAttribute('aria-label',lives.title);
+        lives.style.setProperty('--respawn-team-color',TeamColorPresentationService.colorForPid(pid,'#4af'));
+        for(let index=0;index<respawnLimit;index++){
+          const dot=document.createElement('span');
+          dot.className=index>=respawnLimit-spent?'spent':'';
+          lives.appendChild(dot);
+        }
+        label.appendChild(lives);
+      }
 
       const augments=(entity?.augments||participantConfig.get(pid)?.augments||[]);
 
@@ -134072,6 +133964,8 @@ const Training={
 
   showSelect(mode='training'){
     this.sessionMode=mode==='online'?'online':'training';
+    const initialAugmentPanel=document.getElementById('initial-augment-panel');
+    if(initialAugmentPanel)initialAugmentPanel.hidden=true;
 
     document.querySelectorAll('.screen').forEach(screen=>{
       screen.classList.add('hidden');
@@ -134158,6 +134052,17 @@ const Training={
     if(!available.length)return false;
 
     const grid=document.getElementById('char-grid');
+    const tag=this.sessionMode==='online'&&RoomService.settings.gameMode==='tag';
+    if(tag){
+      if(available.length<3)return false;
+      const pool=[...available];
+      TagMatchService.selection=Array.from({length:3},()=>
+        pool.splice(Math.floor(Math.random()*pool.length),1)[0]?.id
+      ).filter(Boolean);
+      TagMatchService.renderSelection(grid);
+      RoomService.submitCharacterPreview(TagMatchService.selection);
+      return true;
+    }
     const pick=available[Math.floor(Math.random()*available.length)];
     this.selectedCharacterId=pick.id;
 
@@ -134189,6 +134094,7 @@ const Training={
         grid
       );
       for(const card of existing){ const character=CharacterCardDataService.get(card.dataset.id); const banned=this.sessionMode==='online'&&RoomService.isCharacterBanned(card.dataset.id); card.classList.toggle('sel',!banned&&card.dataset.id===this.selectedCharacterId); card.classList.remove('selection-locked','character-banned'); if(character)CharacterRecordService.applyCardStyle(card,character.id,AccountState.current); CharacterCardInteractionService.bind(card,{account:AccountState.current}); CharacterBanPresentationService.apply(card,card.dataset.id); } CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+      TagMatchService.renderSelection(grid);
       if(this.sessionMode==='online'){
         requestAnimationFrame(()=>
           OnlineDuelService
@@ -134223,6 +134129,11 @@ const Training={
           )
         )return;
 
+        if(this.sessionMode==='online'&&RoomService.settings.gameMode==='tag'){
+          TagMatchService.pick(char.id,grid);
+          RoomService.submitCharacterPreview(TagMatchService.selection);
+          return;
+        }
         this.selectedCharacterId=char.id;
         for(
           const other of
@@ -134243,6 +134154,7 @@ const Training={
       fragment.appendChild(card);
     }
     grid.appendChild(fragment); CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+    TagMatchService.renderSelection(grid);
     if(this.sessionMode==='online'){
       requestAnimationFrame(()=>
         OnlineDuelService
@@ -134997,6 +134909,7 @@ const Training={
         result
       }
     );
+    if(activated)player.spawnProtectionUntil=0;
     if(
       activated&&
       (
@@ -135058,6 +134971,7 @@ const Training={
       }
     );
 
+    if(activated)player.spawnProtectionUntil=0;
     if(
       activated&&
       result.executed===true&&
@@ -135118,6 +135032,7 @@ const Training={
         result
       }
     );
+    if(activated)player.spawnProtectionUntil=0;
     if(activated&&this.sessionMode==='online'&&OnlineDuelService.active){
       OnlineDuelService.sendAbilityRelease(slot,resolvedAngle,releaseData,result);
     }
@@ -135183,6 +135098,7 @@ const Training={
       }
     );
 
+    if(activated)p.spawnProtectionUntil=0;
     if(
       activated&&
       this.sessionMode==='online'&&
@@ -135456,7 +135372,6 @@ const Training={
       if(!this.respawning){
         this.respawning=true;
         this.spectating=true;
-        this.playerRespawnAt=0;
         this.clampSpectatorPoint(p.x,p.y);
       }
 
@@ -135642,6 +135557,16 @@ const Training={
     ctx.translate(shake.x-cam.x,shake.y-cam.y);
 
     StaticWorldRenderer.draw(ctx);
+    ModeGearPresentationService.drawDeathRemnants(ctx,now);
+    const entityBodies=new Map();
+    for(const entity of EntityService.items.values()){
+      if(!entity.alive||entity.hidden||entity.kind==='trainingBot')continue;
+      if(entity!==this.player&&entity.kind!=='player'&&entity.kind!=='dummy'&&entity.kind!=='summon')continue;
+      const body=TrainingWorldDrawService.sampleEntityBody(this,entity,now);
+      entityBodies.set(entity,body);
+      TrainingWorldDrawService.drawEntityWeapon(ctx,entity,body,now);
+    }
+    StaticWorldRenderer.drawWalls(ctx);
     DynamicWallService.drawWorld(
       ctx,
       this.player
@@ -139371,7 +139296,6 @@ const Training={
     for(const entity of EntityService.items.values()){
       ArcGaugePresentationService.drawChargeAimLine(ctx,entity,now);
     }
-    ModeGearPresentationService.drawDeathRemnants(ctx,now);
     for(const e of EntityService.items.values()){
       if(!e.alive||e.hidden)continue;
       if(e.kind==='trainingBot'){
@@ -139449,7 +139373,7 @@ const Training={
         }
         WorldGaugeModuleService.drawStackMarks(ctx,e,e.x-bw/2,tagY,bw,now);
       }else if(e.kind==='dummy'){
-        TrainingWorldDrawService.drawEntity(ctx,this,e,'더미',TrainingWorldDrawService.emptyOptions,now);
+        TrainingWorldDrawService.drawEntity(ctx,this,e,'더미',TrainingWorldDrawService.emptyOptions,now,entityBodies.get(e));
       }else if(e.kind==='summon'){
         TrainingWorldDrawService.drawEntity(
           ctx,
@@ -139457,7 +139381,8 @@ const Training={
           e,
           e.displayName||'소환수',
           TrainingWorldDrawService.summonBodyOptions,
-          now
+          now,
+          entityBodies.get(e)
         );
       }else if(e===this.player){
         TrainingWorldDrawService.drawEntity(
@@ -139466,7 +139391,8 @@ const Training={
           e,
           WorldNamePresentationService.label(e),
           TrainingWorldDrawService.emptyOptions,
-          now
+          now,
+          entityBodies.get(e)
         );
       }else if(e.kind==='player'){
         TrainingWorldDrawService.drawEntity(
@@ -139475,7 +139401,8 @@ const Training={
           e,
           WorldNamePresentationService.label(e),
           TrainingWorldDrawService.emptyOptions,
-          now
+          now,
+          entityBodies.get(e)
         );
       }
     }
@@ -139928,6 +139855,7 @@ const Training={
     ctx.restore();
   },
   syncHud(){
+    TagMatchService.renderHud();
     const p=this.player;
 
     if(!this.hudRefs){
@@ -140353,6 +140281,7 @@ const Training={
 
       line.append(label,wrap);
       root.appendChild(line);
+      return line;
     };
 
     const toggle=(current,onChange)=>{
@@ -140509,6 +140438,27 @@ const Training={
       value=>this.setSetting('infiniteStam',value)
     ));
 
+    const counterModes=[['counterActive','반격기']];
+    if(this.player?.character?.id==='shello'){
+      counterModes.push(['counterParryActive','패리 반격기']);
+    }
+    const counterRows=[];
+    for(const [flag,text] of counterModes){
+      const control=toggle(DebugControlService.flag(this.player,flag),checked=>{
+        if(!this.active||this.sessionMode!=='training'||!this.player)return;
+        if(DebugControlService.flag(this.player,flag)!==checked){
+          DebugControlService.toggleFlag(this.player,flag);
+        }
+        for(const row of counterRows){
+          row.input.checked=DebugControlService.flag(this.player,row.flag);
+          row.line.setAttribute('aria-checked',String(row.input.checked));
+        }
+        this.syncHud();
+      });
+      const line=row(player,text,control);
+      counterRows.push({flag,input:control.querySelector('input'),line});
+    }
+
     const display=section('표시');
     row(display,'봇 쿨타임',toggle(
       this.settings.showCooldown,
@@ -140602,6 +140552,9 @@ const Training={
     player.attackPreview=null;
     MovementService.finalizeForcedMotion(player);
 
+    if(this.sessionMode==='training'&&character.id!=='shello'&&player.debugControl){
+      player.debugControl.counterParryActive=false;
+    }
     player.character=character;
     player.color=character.color;
     player.radius=character.radius;
@@ -142117,11 +142070,6 @@ const DebugAccessService=Object.freeze({
 
     return {
       targetUid:uid,
-      legacyAccountId:
-        String(
-          payload?.legacyAccountId||
-          ''
-        ),
       removedRankings:
         Math.max(
           0,
@@ -142907,6 +142855,9 @@ const TRAINING_TILEMAP=
   맵 에디터/전투 시스템은 복원된 동일 tiles 인터페이스만 사용한다.
 */
 const OFFICIAL_DUELS_MAP_SOURCE=Object.freeze([
+    Object.freeze({id:"official-team3-01",name:"교차 광장",mode:"team3",rows:44,cols:64,tileWorldSize:50,wallRects:Object.freeze([[7,7,21,42],[14,18,16,16],[14,18,47,47],[19,19,28,35],[36,36,21,42],[25,29,16,16],[25,29,47,47],[24,24,28,35]])}),
+    Object.freeze({id:"official-team3-02",name:"쌍문 회랑",mode:"team3",rows:44,cols:64,tileWorldSize:50,wallRects:Object.freeze([[8,8,17,26],[8,8,37,46],[14,18,24,24],[14,18,39,39],[19,21,30,30],[19,21,33,33],[35,35,17,26],[35,35,37,46],[25,29,24,24],[25,29,39,39],[22,24,30,30],[22,24,33,33]])}),
+    Object.freeze({id:"official-team3-03",name:"중앙 정원",mode:"team3",rows:44,cols:64,tileWorldSize:50,wallRects:Object.freeze([[8,11,17,19],[8,11,44,46],[14,14,24,28],[14,14,35,39],[19,19,28,31],[19,19,32,35],[32,35,17,19],[32,35,44,46],[29,29,24,28],[29,29,35,39],[24,24,28,31],[24,24,32,35]])}),
     Object.freeze({id:"official-basic-01",name:"오픈맵1",mode:"basic",rows:28,cols:40,tileWorldSize:50,wallRects:Object.freeze([[3,7,10,10],[3,7,29,29],[11,16,10,10],[11,16,29,29],[20,24,10,10],[20,24,29,29]])}),
     Object.freeze({id:"official-basic-02",name:"오픈맵2",mode:"basic",rows:28,cols:40,tileWorldSize:50,wallRects:Object.freeze([[0,6,6,6],[0,6,33,33],[10,10,16,18],[10,10,21,23],[11,12,16,16],[11,12,23,23],[12,15,4,4],[12,15,35,35],[15,16,16,16],[15,16,23,23],[17,17,16,18],[17,17,21,23],[21,27,6,6],[21,27,33,33]])}),
     Object.freeze({id:"official-basic-03",name:"오픈맵3",mode:"basic",rows:28,cols:40,tileWorldSize:50,wallRects:Object.freeze([[5,5,7,11],[5,5,28,32],[6,10,7,7],[6,10,32,32],[17,21,7,7],[17,21,32,32],[22,22,7,11],[22,22,28,32]])}),
@@ -143106,6 +143057,12 @@ const OfficialMapDataService=Object.freeze({
       tileWorldSize:
         DUELS2_TILE_WORLD_SIZE
     }),
+    team3:Object.freeze({
+      label:'3대3',
+      cols:64,
+      rows:44,
+      tileWorldSize:DUELS2_TILE_WORLD_SIZE
+    }),
     team:Object.freeze({
       label:'팀전',
       cols:50,
@@ -143219,7 +143176,7 @@ const OfficialMapDataService=Object.freeze({
         isFfa:
           record.mode==='ffa',
         isTeam:
-          record.mode==='team',
+          record.mode==='team'||record.mode==='team3',
         tileWorldSize:
           record.tileWorldSize,
         worldWidth:
@@ -145176,23 +145133,14 @@ const DebugMapEditorService={
     const record=this.record();
     if(!record)return [];
 
-    if(record.mode==='team'){
-      const ids=[
-        'editor-p1',
-        'editor-p2',
-        'editor-p3',
-        'editor-p4'
-      ];
-      const teamByPid={
-        'editor-p1':'editor-red',
-        'editor-p2':'editor-red',
-        'editor-p3':'editor-blue',
-        'editor-p4':'editor-blue'
-      };
+    if(record.mode==='team'||record.mode==='team3'){
+      const teamSize=record.mode==='team3'?3:2;
+      const ids=Array.from({length:2*teamSize},(_,index)=>`editor-p${index+1}`);
+      const teamByPid=Object.fromEntries(ids.map((id,index)=>[id,index<teamSize?'editor-red':'editor-blue']));
       const points=
         MatchSpawnService.pointMap(
           ids,
-          MatchModeService.TEAM,
+          teamSize===3?MatchModeService.TEAM3:MatchModeService.TEAM,
           teamByPid
         );
 
@@ -145201,7 +145149,7 @@ const DebugMapEditorService={
           id,
           label:`P${index+1}`,
           team:
-            index<2
+            index<teamSize
               ?'red'
               :'blue',
           ...(points[id]||{})
@@ -145443,7 +145391,7 @@ const BetweenMapPreviewService=Object.freeze({
       return false;
     }
 
-    const width=140;
+    const width=720;
     const worldWidth=Math.max(
       1,
       Number(map.worldWidth)||1
@@ -145459,32 +145407,56 @@ const BetweenMapPreviewService=Object.freeze({
       )
     );
 
-    canvas.width=width;
-    canvas.height=height;
-    canvas.style.height=`${height}px`;
-
     const ctx=canvas.getContext('2d');
     if(!ctx)return false;
 
-    ctx.clearRect(0,0,width,height);
-    ctx.fillStyle='rgba(0,0,0,.55)';
+    canvas.width=width;
+    canvas.height=height;
+    canvas.style.setProperty('--between-map-ratio',String(width/height));
+
+    const floor=ctx.createLinearGradient(0,0,0,height);
+    floor.addColorStop(0,'#192838');
+    floor.addColorStop(1,'#0d1824');
+    ctx.fillStyle=floor;
     ctx.fillRect(0,0,width,height);
 
     const sx=width/worldWidth;
     const sy=height/worldHeight;
-    ctx.fillStyle='rgba(100,160,255,.4)';
-    for(const wall of map.walls||[]){
-      ctx.fillRect(
-        wall.x*sx,
-        wall.y*sy,
-        Math.max(1,wall.w*sx),
-        Math.max(1,wall.h*sy)
-      );
-    }
-
-    ctx.strokeStyle='rgba(100,160,255,.3)';
+    const cell=Math.max(1,Number(map.tileWorldSize)||50);
+    ctx.strokeStyle='#9bc9f218';
     ctx.lineWidth=1;
-    ctx.strokeRect(.5,.5,width-1,height-1);
+    ctx.beginPath();
+    for(let x=cell;x<worldWidth;x+=cell){
+      ctx.moveTo(x*sx,0);
+      ctx.lineTo(x*sx,height);
+    }
+    for(let y=cell;y<worldHeight;y+=cell){
+      ctx.moveTo(0,0+y*sy);
+      ctx.lineTo(width,y*sy);
+    }
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,width,height);
+    ctx.clip();
+    for(const wall of map.walls||[]){
+      const x=wall.x*sx;
+      const y=wall.y*sy;
+      const w=Math.max(1,wall.w*sx);
+      const h=Math.max(1,wall.h*sy);
+      ctx.fillStyle='#060c14';
+      ctx.fillRect(x+2,y+3,w,h);
+      ctx.fillStyle='#4c647d';
+      ctx.fillRect(x,y,w,h);
+      ctx.fillStyle='#8ba8c4';
+      ctx.fillRect(x,y,w,Math.min(2,h));
+    }
+    ctx.restore();
+
+    ctx.strokeStyle='#7292af';
+    ctx.lineWidth=2;
+    ctx.strokeRect(1,1,Math.max(0,width-2),Math.max(0,height-2));
 
     if(label){
       label.textContent=`다음 맵 · ${map.name||'알 수 없음'}`;
@@ -145510,7 +145482,8 @@ const MatchMapService=Object.freeze({
         map&&
         !map.isTraining&&
         (!!map.isFfa===ffa)&&
-        (!!map.isTeam===team)
+        (!!map.isTeam===team)&&
+        (team?(map.mapMode==='team3')===(mode===MatchModeService.TEAM3):true)
     );
   },
   pick(
@@ -146542,9 +146515,40 @@ const DebugPanel={
   canOpen(){return DebugAccessService.canUse()},
   target(){return EntityService.items.get(this.targetId)||Training.player||null},
   isTypingTarget(target=document.activeElement){
-    return target instanceof HTMLInputElement||
-      target instanceof HTMLTextAreaElement||
-      target instanceof HTMLSelectElement;
+    return !!(target?.isContentEditable||target?.closest?.('input,textarea,select,[role="textbox"]'));
+  },
+  handleTargetShortcut(event){
+    if(event.defaultPrevented||event.isComposing||event.keyCode===229||
+       event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||
+       this.isTypingTarget(event.target)||this.isTypingTarget())return false;
+    if(!/^[1-6]$/.test(event.key))return false;
+    const target=Training.sessionMode==='online'
+      ?OnlineParticipantEntityService.entity(`P${event.key}`)
+      :event.key==='1'?Training.player:null;
+    if(!target||EntityService.items.get(target.id)!==target)return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(!event.repeat&&this.targetId!==target.id){
+      this.targetId=target.id;
+      this.render();
+    }
+    return true;
+  },
+  activeGameToEnd(){
+    if(Training.active&&Training.sessionMode==='training')return 'training';
+    if(RoomService.isHost&&!['room','match-result'].includes(RoomService.duelPhase))return 'online';
+    return null;
+  },
+  endActiveGame(){
+    if(!this.canOpen())return false;
+    const game=this.activeGameToEnd();
+    if(!game)return false;
+    this.close();
+    if(game==='training'){
+      Training.exit();
+      return true;
+    }
+    return RoomService.abortMatchToRoom('방장의 개발자 도구로 매치를 종료했습니다.');
   },
   capturesGameInput(){
     return (
@@ -146847,6 +146851,8 @@ const DebugPanel={
       }
 
       this.refreshControlLive();
+      const endButton=this.element.querySelector('[data-debug-end-game]');
+      if(endButton)endButton.disabled=!this.activeGameToEnd();
       this.liveTimer=setTimeout(tick,100);
     };
 
@@ -148376,6 +148382,13 @@ const DebugPanel={
 
     body.appendChild(profile);
 
+  },
+  renderRecords(body){
+    const account=AccountState.current;
+    if(!account||account.isGuest){
+      body.appendChild(this.section('레코드 / 전적','로그인 계정에서 사용할 수 있습니다.'));
+      return;
+    }
     const record=this.section('레코드 / 전적','캐릭터를 선택해 개별 또는 전체 데이터를 수정');
     const characterRow=this.row('캐릭터');
     characterRow.controls.appendChild(
@@ -148383,6 +148396,13 @@ const DebugPanel={
         this.recordCharacterId=value;
         this.render();
       })
+    );
+    characterRow.controls.appendChild(
+      this.button('전체 캐릭터 선택',()=>{
+        this.recordCharacterId='__all__';
+        this.render();
+        this.element?.querySelector('[data-debug-record-score]')?.focus();
+      },'chip')
     );
     record.appendChild(characterRow.row);
 
@@ -148430,41 +148450,34 @@ const DebugPanel={
       }
     );
 
-    scoreRow.controls.append(
-      score.wrap,
-      this.button('저장',async()=>{
-        const value=
-          Math.max(
-            0,
-            Math.floor(
-              Number(score.input.value)||0
-            )
-          );
-
-        const records={
-          ...(account.characterRecords||{})
-        };
-
-        if(allSelected){
-          for(const character of allCharacters){
-            records[character.id]=value;
-          }
-        }else{
-          records[this.recordCharacterId]=value;
-        }
-
-        const payload=
-          await DebugAccessService.setProgress({
-            characterRecords:records
-          });
-
-        account.characterRecords={
-          ...(payload.progress?.characterRecords||records)
-        };
-        AccountState.current=account;
-        this.render();
-      },'primary')
-    );
+    score.input.type='number';
+    score.input.min='0';
+    score.input.dataset.debugRecordScore='true';
+    const scoreMessage=this.el('span','debug-mini-label');
+    scoreMessage.setAttribute('role','status');
+    const saveScore=this.button(allSelected?'전체 레코드 저장':'레코드 저장',async()=>{
+      const value=score.input.valueAsNumber;
+      if(!Number.isFinite(value)||value<0){
+        scoreMessage.textContent='0 이상의 점수를 입력하세요.';
+        return;
+      }
+      const scoreValue=Math.floor(value);
+      const records={...(account.characterRecords||{})};
+      for(const id of allSelected?allCharacters.map(character=>character.id):[this.recordCharacterId]){
+        records[id]=scoreValue;
+      }
+      saveScore.disabled=true;
+      scoreMessage.textContent='저장 중…';
+      try{
+        await DebugAccessService.setProgress({characterRecords:records});
+        scoreMessage.textContent=allSelected?`${allCharacters.length}명 저장 완료`:'저장 완료';
+      }catch(error){
+        scoreMessage.textContent=error?.message||'저장 실패';
+      }finally{
+        saveScore.disabled=false;
+      }
+    },'primary');
+    scoreRow.controls.append(score.wrap,saveScore,scoreMessage);
     record.appendChild(scoreRow.row);
 
     const stats=
@@ -148642,8 +148655,15 @@ const DebugPanel={
     heading.append(this.el('strong','debug-title','DEBUG'),this.el('small','debug-subtitle','TOOLS'));
     header.append(heading,this.button('×',()=>this.close(),'debug-close'));
 
+    const footer=this.el('footer','debug-footer');
+    const endButton=this.button('게임 즉시 종료',()=>this.endActiveGame(),'danger chip');
+    endButton.dataset.debugEndGame='true';
+    endButton.title='훈련장 또는 방장으로 진행 중인 게임 종료';
+    endButton.disabled=!this.activeGameToEnd();
+    footer.appendChild(endButton);
+
     const tabs=this.el('div','debug-tabs');
-    for(const [id,label] of [['control','제어'],['manipulation','조작'],['map','맵'],['account','계정']]){
+    for(const [id,label] of [['control','제어'],['manipulation','조작'],['map','맵'],['records','레코드'],['account','계정']]){
       tabs.appendChild(this.button(label,()=>{
         this.tab=id;
         this.scrollTop=0;
@@ -148655,9 +148675,10 @@ const DebugPanel={
     if(this.tab==='control')this.renderControl(body);
     else if(this.tab==='manipulation')this.renderManipulation(body);
     else if(this.tab==='map')this.renderMap(body);
+    else if(this.tab==='records')this.renderRecords(body);
     else this.renderAccount(body);
 
-    panel.append(header,tabs,body);
+    panel.append(header,tabs,body,footer);
     this.installResize(panel);
     document.body.appendChild(panel);
     this.element=panel;
@@ -148687,7 +148708,6 @@ const WindowResizeCoordinator={
     this.frame=requestAnimationFrame(()=>{
       this.frame=0;
       CharacterTooltip.hide();
-      MatchSelectionLayoutService.refresh();
 
       if(Training.active){
         Training.resize();
@@ -148761,10 +148781,9 @@ window.addEventListener('keydown',event=>{
   if(
     event.code==='Backquote'&&
     DebugAccessService.canUse()&&
-    (
-      DebugPanel.open||
-      !DebugPanel.isTypingTarget(event.target)
-    )
+    !event.isComposing&&
+    !DebugPanel.isTypingTarget(event.target)&&
+    !DebugPanel.isTypingTarget()
   ){
     event.preventDefault();
     event.stopPropagation();
@@ -148774,6 +148793,7 @@ window.addEventListener('keydown',event=>{
   }
 
   if(DebugPanel.capturesGameInput()){
+    if(DebugPanel.handleTargetShortcut(event))return;
     if(event.code==='Escape'&&!DebugPanel.isTypingTarget(event.target)){
       event.preventDefault();
       event.stopPropagation();
@@ -148783,9 +148803,19 @@ window.addEventListener('keydown',event=>{
   }
 
 
+  const tagSlot=['Digit1','Digit2','Digit3'].indexOf(event.code);
+  if(TagMatchService.roundActive&&OnlineDuelService.active&&Training.active&&tagSlot>=0&&
+    !DebugPanel.isTypingTarget(event.target)){
+    if(OnlineChatService.handleKeydown(event))return;
+    event.preventDefault();
+    if(!event.repeat)TagMatchService.switchLocal(tagSlot);
+    return;
+  }
+
   if(CharacterCommandInputService.handleKeydown(event))return;
 
   if(OnlineChatService.handleKeydown(event))return;
+
 
   if(!Training.active)return;
   Training.keys.add(event.code);
@@ -149175,7 +149205,7 @@ function bootstrap() {
     AuthResolutionUI.resolve();
   };
 
-  FirebaseAccountMigrationUI.bind();
+  FirebaseAccountSetupUI.bind();
 
   document.getElementById('duels3-guest-button')?.addEventListener('click', () => AccountUI.enterGuest());
 
@@ -149187,7 +149217,7 @@ function bootstrap() {
       const result=await globalThis.DuelsFirebase.signInGoogle();
       AccountUI.setMessage('');
       document.getElementById('duels3-account-gate')?.classList.add('hidden');
-      await FirebaseAccountMigrationUI.afterGoogleLogin(result);
+      await FirebaseAccountSetupUI.afterGoogleLogin(result);
       resolveAuthState();
     }catch(error){
       AccountUI.setMessage(error?.message||'Google 로그인에 실패했습니다.','error');
@@ -149374,7 +149404,7 @@ function bootstrap() {
 
           try{
             gate?.classList.add('hidden');
-            await FirebaseAccountMigrationUI
+            await FirebaseAccountSetupUI
               .afterGoogleLogin(user);
             resolveAuthState();
           }catch(error){

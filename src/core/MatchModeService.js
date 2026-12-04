@@ -4,6 +4,7 @@ const MatchModeService=Object.freeze({
   DUEL:'duel',
   FFA:'ffa',
   TEAM:'team',
+  TEAM3:'team3',
   participants(members){
     return [
       ...(members?.values?.()||members||[])
@@ -45,7 +46,7 @@ const MatchModeService=Object.freeze({
     const list=this.participants(members);
     const count=list.length;
 
-    if(count<2||count>4)return null;
+    if(count<2||count>6)return null;
 
     if(count===2){
       const first=list[0];
@@ -66,10 +67,14 @@ const MatchModeService=Object.freeze({
       return this.TEAM;
     }
 
-    // 정확한 2+2가 아닌 3~4인은 FFA지만
-    // 실제 적대 팀이 하나 이상 있어야 게임을 시작할 수 있다.
+    // 팀전 전용 편성 이외에는 자유전 규칙을 사용한다.
     const counts=this.teamCounts(list);
     if(counts.size<2)return null;
+    if(count===6){
+      const sizes=[...counts.values()];
+      if(sizes.length===2&&sizes.every(size=>size===3))return this.TEAM3;
+
+    }
 
     return this.FFA;
   },
@@ -77,6 +82,6 @@ const MatchModeService=Object.freeze({
     return mode===this.FFA;
   },
   isTeam(mode){
-    return mode===this.TEAM;
+    return mode===this.TEAM||mode===this.TEAM3;
   },
 });

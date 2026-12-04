@@ -111,9 +111,14 @@ const BetweenAugmentHudService=Object.freeze({
     peer.style.display='none';
 
     const localPid=RoomService.localPid;
-    const pids=RoomService.matchPids();
+    const matchPids=RoomService.matchPids();
+    const pids=OnlineDuelService.mode===MatchModeService.FFA||OnlineDuelService.spectatorOnly
+      ?matchPids
+      :[localPid,...OnlineDuelService.remotePids,...matchPids]
+        .filter((pid,index,order)=>matchPids.includes(pid)&&order.indexOf(pid)===index);
 
     const resolvedCharacterId=pid=>
+      OnlineDuelService._betweenPacket?.selections?.[pid]||
       selections?.[pid]?.resolvedCharacterId||
       RoomService.duelSelections.get(pid)||
       null;
@@ -128,6 +133,14 @@ const BetweenAugmentHudService=Object.freeze({
       label.textContent=
         PlayerDisplayNameService.resolve(pid);
       row.appendChild(label);
+
+      if(RoomService.settings.gameMode==='tag'){
+        const ids=OnlineDuelService._betweenPacket?.tagRosters?.[pid]||
+          RoomService.tagRosters.get(pid)||[resolvedCharacterId(pid)];
+        for(const id of ids)this.characterIcon(row,id,pid!==localPid,pid);
+        local.appendChild(row);
+        continue;
+      }
 
       this.characterIcon(
           row,

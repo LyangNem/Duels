@@ -58,6 +58,13 @@ const AugmentService=Object.freeze({
     return this.owner(entity)?.augmentCache?.effects||
       EMPTY_AUGMENT_EFFECTS;
   },
+  consumeCrowdControlResistance(entity,now){
+    const owner=this.owner(entity);
+    if(owner!==entity||!owner?.alive||!EntitySimulationAuthorityService.isLocal(owner)||!this.count(owner,'resistance'))return false;
+    const augment=AugmentDataService.get('resistance');
+    if(!AugmentCooldownService.ready(owner,augment,'resist',now))return false;
+    return AugmentCooldownService.consume(owner,augment,'resist',now);
+  },
   captureResourceConditionSnapshot(entity){
     if(!entity)return null;
     return Object.freeze({
@@ -1324,6 +1331,7 @@ const AugmentService=Object.freeze({
         0,
         Number(result.executionHealthDamage??result.healthDamage)||0
       ),
+      targetReplaced:result.targetReplaced===true,
       now:Number(result.now)||performance.now()
     };
 
@@ -1369,6 +1377,7 @@ const AugmentService=Object.freeze({
     execution,
     impact,
     healthDamage,
+    targetReplaced=false,
     now=performance.now()
   }){
     if(
@@ -1406,6 +1415,7 @@ const AugmentService=Object.freeze({
         amount,
         healthDamage:amount,
         executionHealthDamage,
+        targetReplaced,
         now
       }
     );

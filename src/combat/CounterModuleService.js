@@ -856,7 +856,7 @@ const CounterModuleService=Object.freeze({
     source.counterWindup=null;
     source.attackPreview=null;
 
-    AttackService.execute(
+    const executed=AttackService.execute(
       source,
       chargedAttack,
       windup.angle,
@@ -879,6 +879,12 @@ const CounterModuleService=Object.freeze({
           EntitySimulationAuthorityService.isLocal(source)
       }
     );
+
+    if(executed&&windup.networkReplay!==true&&EntitySimulationAuthorityService.isLocal(source)){
+      AugmentEffectModuleService.runTrigger(source,'counter-used',{
+        source,target:source,attack:chargedAttack,now:performance.now()
+      });
+    }
 
     this.scheduleFollowUps(
       source,

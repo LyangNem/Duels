@@ -60,7 +60,8 @@ const ProjectileHomingTargetVisibilityService=Object.freeze({
         ?.includes(relation)
     )return false;
 
-    const resource=projectile.homing?.requiresResource;
+    const resource=projectile.homing?.requiresResource||
+      (relation==='ally'?projectile.friendlyRequiresResource:null);
     if(resource){
       const maximum=resource==='stamina'
         ?Number(target.maxStamina)

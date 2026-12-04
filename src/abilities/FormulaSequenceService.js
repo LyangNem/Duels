@@ -308,3 +308,8 @@ const FormulaSequenceService=Object.freeze({
     });
   }
 });
+
+if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.register(100,entity=>
+    CharacterExitActionService.removeKinds(entity,FormulaSequenceService.KIND,FormulaSequenceService.FLASH_KIND));
+}

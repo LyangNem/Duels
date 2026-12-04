@@ -32,7 +32,7 @@ function bootstrap() {
     AuthResolutionUI.resolve();
   };
 
-  FirebaseAccountMigrationUI.bind();
+  FirebaseAccountSetupUI.bind();
 
   document.getElementById('duels3-guest-button')?.addEventListener('click', () => AccountUI.enterGuest());
 
@@ -44,7 +44,7 @@ function bootstrap() {
       const result=await globalThis.DuelsFirebase.signInGoogle();
       AccountUI.setMessage('');
       document.getElementById('duels3-account-gate')?.classList.add('hidden');
-      await FirebaseAccountMigrationUI.afterGoogleLogin(result);
+      await FirebaseAccountSetupUI.afterGoogleLogin(result);
       resolveAuthState();
     }catch(error){
       AccountUI.setMessage(error?.message||'Google 로그인에 실패했습니다.','error');
@@ -231,7 +231,7 @@ function bootstrap() {
 
           try{
             gate?.classList.add('hidden');
-            await FirebaseAccountMigrationUI
+            await FirebaseAccountSetupUI
               .afterGoogleLogin(user);
             resolveAuthState();
           }catch(error){

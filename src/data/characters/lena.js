@@ -155,7 +155,7 @@
       "id": "attack.lena.rmb",
       "damageRatio": 0.0,
       "cost": 400,
-      "cd": 1200,
+      "cd": 500,
       "range": 360,
       "modules": [
         {
@@ -281,7 +281,7 @@
       "id": "attack.lena.rmbBoost",
       "damageRatio": 0.0,
       "cost": 400,
-      "cd": 1200,
+      "cd": 500,
       "range": 360,
       "modules": [
         {
@@ -617,7 +617,7 @@
           {
             "type": "ability.lock",
             "when": "handled",
-            "duration": 1200
+            "duration": 500
           }
         ]
       },

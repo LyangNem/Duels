@@ -1,46 +1,84 @@
 
 
 const ProjectileImpactService=Object.freeze({
-  terminalConfirmationMs:50,
+  attackById(source,attackId){
+    const current=AbilityService.attackById(source.character,attackId);
+    if(current)return current;
+    for(const slot of source.tagRoster?.members||[]){
+      const attack=AbilityService.attackById(GAME_DATA.characters[slot.id],attackId);
+      if(attack)return attack;
+    }
+    return null;
+  },
   terminalRecord(source,key){
     const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
-    if(!records.has(key)){
-      records.set(key,{state:'open',candidate:null});
+    if(records.get(key)?.round!==OnlineDuelService.roundToken){
+      records.set(key,{round:OnlineDuelService.roundToken,state:'open',candidate:null,
+        localDone:false,waiting:new Set(OnlineDuelService.remotePids),stopAt:Infinity,guardDistance:Infinity});
       if(records.size>4096)records.delete(records.keys().next().value);
     }
     return records.get(key);
   },
-  cancelTerminal(source,key,travel){
-    if(!source||!key)return;
-    const record=this.terminalRecord(source,key);
-    if(record.state==='committed')return;
-    const distance=Number.isFinite(travel)?Math.max(0,travel):0;
-    record.guardDistance=Math.min(record.guardDistance??Infinity,distance);
+  onlineTerminal(projectile){
+    return projectile?.behavior?.impact?.authoritativeTerminal===true&&projectile.networkKey&&
+      Training.sessionMode==='online'&&OnlineDuelService.active&&!OnlineDuelService.roundResolving;
+  },
+  settleTerminal(record){
+    if(record.state!=='open'||!record.localDone||record.waiting.size||!record.candidate||
+      !OnlineDuelService.active||OnlineDuelService.roundResolving||record.round!==OnlineDuelService.roundToken)return;
+    const {shot,reason,distance}=record.candidate;
+    record.candidate=null;
+    if(record.guardDistance<=distance){
+      record.state='blocked';
+      return;
+    }
+    shot.impactResolved=false;
+    if(this.resolve(shot,reason,{committed:true})){
+      OnlineDuelService.sendProjectileImpactConfirmed(shot,reason,{terminalCommit:true});
+    }
   },
   queueTerminal(projectile,reason){
-    const source=projectile.source,key=projectile.networkKey;
-    const record=this.terminalRecord(source,key);
+    const record=this.terminalRecord(projectile.source,projectile.networkKey);
     if(record.state!=='open')return false;
-    const distance=Number.isFinite(projectile.travel)?Math.max(0,projectile.travel):
-      Math.hypot(projectile.x-(projectile.origin?.x??source.x),projectile.y-(projectile.origin?.y??source.y));
-    if(!record.candidate||distance<record.candidate.distance)record.candidate={shot:{...projectile},reason,distance};
-    if(record.scheduled)return true;
-    record.scheduled=true;
-    const round=OnlineDuelService.roundToken;
-    SimulationScheduleService.scheduleContinuation({source,at:performance.now()+this.terminalConfirmationMs,continue:()=>{
-      if(record.state!=='open'||!record.candidate||!OnlineDuelService.active||
-         OnlineDuelService.roundResolving||OnlineDuelService.roundToken!==round)return;
-      const {shot,reason:why}=record.candidate;
-      record.candidate=null;
-      if((record.guardDistance??Infinity)<=
-         (Number.isFinite(shot.travel)?shot.travel:Math.hypot(shot.x-source.x,shot.y-source.y))){
-        record.state='blocked';
-        return;
-      }
-      shot.impactResolved=false;
-      if(this.resolve(shot,why,{committed:true}))OnlineDuelService.sendProjectileImpactConfirmed(shot,why,{terminalCommit:true});
-    }});
+    const distance=projectile.travel;
+    if(!Number.isFinite(distance))return false;
+    if(!record.candidate||distance<record.candidate.distance){
+      record.candidate={shot:{...projectile},reason,distance};
+    }
     return true;
+  },
+  observeTerminal(source,key,pid,distance,{blocked=false}={}){
+    if(!source||!key)return;
+    const record=this.terminalRecord(source,key);
+    record.waiting.delete(pid);
+    if(Number.isFinite(distance)){
+      record.stopAt=Math.min(record.stopAt,distance);
+      if(blocked)record.guardDistance=Math.min(record.guardDistance,distance);
+      const live=ProjectileService.findByNetworkKey(source,key);
+      if(live)this.stopAfterCheckedPath(live);
+    }
+    this.settleTerminal(record);
+  },
+  stopAfterCheckedPath(projectile){
+    const record=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
+    if(!record||projectile.travel<record.stopAt||record.round!==OnlineDuelService.roundToken||!this.onlineTerminal(projectile))return;
+    const index=ProjectileService.items.indexOf(projectile);
+    if(index<0)return;
+    ProjectileService.finish(projectile,projectile.hadHit===true);
+    ProjectileService.items.splice(index,1);
+  },
+  finishTerminal(projectile){
+    if(!this.onlineTerminal(projectile)||OnlineDuelService.spectatorOnly)return;
+    const record=this.terminalRecord(projectile.source,projectile.networkKey);
+    if(record.localDone)return;
+    record.localDone=true;
+    // Guard and body contacts carry their own verdict. Never send a second, clear verdict.
+    if(!projectile.terminalReported){
+      const ownerPid=OnlineParticipantEntityService.pid(projectile.source);
+      if(ownerPid)RoomService.sendGameplay({type:'duel-projectile-path-clear',roundToken:record.round,
+        projectileOwnerPid:ownerPid,projectileKey:projectile.networkKey,terminalTravel:projectile.travel});
+    }
+    this.settleTerminal(record);
   },
   boundaryFieldReason(projectile){
     const impact=projectile?.behavior?.impact,field=impact?.field;
@@ -230,8 +268,8 @@ const ProjectileImpactService=Object.freeze({
           null;
 
         if(!linkedAttack&&linkedAttackId){
-          const linkedBaseAttack=AbilityService.attackById(
-            source.character,
+          const linkedBaseAttack=this.attackById(
+            source,
             linkedAttackId
           );
           if(linkedBaseAttack){
@@ -363,7 +401,7 @@ const ProjectileImpactService=Object.freeze({
 
       const fieldAttackId=String(field.attackId||'');
       const fieldBaseAttack=fieldAttackId
-        ?AbilityService.attackById(source.character,fieldAttackId)
+        ?this.attackById(source,fieldAttackId)
         :null;
       const fieldAttack=fieldBaseAttack
         ?AugmentService.prepareAttack(
@@ -451,8 +489,8 @@ const ProjectileImpactService=Object.freeze({
       let attack=preparedAttacks.get(attackKey)||null;
 
       if(!attack){
-        const baseAttack=AbilityService.attackById(
-          source.character,
+        const baseAttack=this.attackById(
+          source,
           attackKey
         );
         if(!baseAttack)continue;
@@ -506,6 +544,8 @@ const ProjectileImpactService=Object.freeze({
           attack,
           angle
         );
+      const originalDamage=projectile.volley?.execution?.sourceBaseDamageSnapshot;
+      if(Number.isFinite(originalDamage))execution.sourceBaseDamageSnapshot=originalDamage;
       execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
       execution.projectileImpactReason=String(reason||'impact');
@@ -591,6 +631,7 @@ const ProjectileImpactService=Object.freeze({
         SimulationScheduleService.scheduleContinuation({
           at,
           source,
+          lifetime:'world',
           continue:()=>{
             executeImpactAttack();
             if(pendingToken&&performance.now()>=pendingToken.until&&source._pendingProjectileImpacts?.get(pendingKey)===pendingToken){

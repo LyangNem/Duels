@@ -5,13 +5,67 @@
 /* 증강 데이터 */
 const AUGMENTS=Object.freeze([
   Object.freeze({
+    id:'refit',name:'재정비',emoji:'🔧',rarity:'common',
+    desc:'반격기 사용 시 <b>최대 스테미나의 30% 회복</b>',
+    effects:Object.freeze([Object.freeze({
+      id:'counter-refit',type:'trigger',event:'counter-used',
+      modules:Object.freeze([Object.freeze({
+        type:'resource.restore',resource:'stamina',maxResourceRatio:.30,perStack:true
+      })])
+    })])
+  }),
+  Object.freeze({
+    id:'vitality_exchange',name:'생명력 전환',emoji:'💗',rarity:'rare',
+    desc:'최대 체력 <b>+40%</b>, 최대 스테미나 <r>-15%</r>',
+    effects:Object.freeze([
+      Object.freeze({type:'modifier.constant',stat:'maxHealth',value:.40}),
+      Object.freeze({type:'modifier.constant',stat:'maxStamina',value:-.15})
+    ])
+  }),
+  Object.freeze({
+    id:'sturdiness',name:'견고함',emoji:'🧱',rarity:'common',
+    desc:'최대 체력 <b>+30%</b>, 연사속도 <r>-10%</r>',
+    effects:Object.freeze([
+      Object.freeze({type:'modifier.constant',stat:'maxHealth',value:.30}),
+      Object.freeze({type:'modifier.constant',stat:'attackRate',value:-.10})
+    ])
+  }),
+  Object.freeze({
+    id:'resistance',name:'저항',emoji:'🛡️',rarity:'epic',nonStackable:true,
+    desc:'<b>5초</b>마다 다음 CC기 1회 면역',
+    effects:Object.freeze([
+      Object.freeze({type:'cooldown',id:'resist',duration:5000,startCharged:false,presentation:Object.freeze({type:'charge-bar'})})
+    ])
+  }),
+  Object.freeze({
+    id:'life_accumulation',name:'생명 축적',emoji:'🌱',rarity:'rare',
+    desc:'저스트 회피 성공 시 최대 체력 <b>+5%</b> (최대 +50%). 중첩 시 회피당 증가량 +5%',
+    effects:Object.freeze([Object.freeze({
+      id:'dodge-vitality',type:'trigger',event:'just-dodge',
+      modules:Object.freeze([Object.freeze({
+        type:'modifier.set',stat:'maxHealth',value:.05,accumulateMax:.50
+      })])
+    })])
+  }),
+  Object.freeze({
+    id:'emergency_rations',name:'비상식량',emoji:'🍫',rarity:'rare',
+    desc:'체력이 40% 미만으로 떨어지면 <b>5초간 스테미나 회복 속도 +50%</b>',
+    effects:Object.freeze([Object.freeze({
+      id:'rations-below-threshold',type:'trigger',event:'damage-received',
+      conditions:Object.freeze([Object.freeze({type:'health.crossed-below',value:.40})]),
+      modules:Object.freeze([Object.freeze({
+        type:'modifier.set',stat:'staminaRegen',value:.50,duration:5000
+      })])
+    })])
+  }),
+  Object.freeze({
     id:'big_bullet',
     name:'거대 총알',
     emoji:'🔴',
     rarity:'common',
-    desc:'탄환 크기 <b>+60%</b>, 스테미나 회복 속도 <r>-15%</r>',
+    desc:'탄환 크기 <b>+40%</b>, 스테미나 회복 속도 <r>-15%</r>',
     effects:Object.freeze([
-      Object.freeze({type:'modifier.constant',stat:'projectileRadius',value:.60}),
+      Object.freeze({type:'modifier.constant',stat:'projectileRadius',value:.40}),
       Object.freeze({type:'modifier.constant',stat:'staminaRegen',value:-.15})
     ])
   }),
@@ -24,16 +78,6 @@ const AUGMENTS=Object.freeze([
     effects:Object.freeze([
       Object.freeze({type:'modifier.constant',stat:'maxStamina',value:.35}),
       Object.freeze({type:'modifier.constant',stat:'speed',value:-.10})
-    ])
-  }),
-  Object.freeze({
-    id:'protection',
-    name:'보호',
-    emoji:'🪨',
-    rarity:'common',
-    desc:'모든 받는 피해 <b>15% 감소</b>',
-    effects:Object.freeze([
-      Object.freeze({type:'modifier.constant',stat:'defense',value:.15})
     ])
   }),
   Object.freeze({
@@ -187,8 +231,11 @@ const AUGMENTS=Object.freeze([
   }),
   Object.freeze({
     id:'fast_regen',name:'빠른 재생',emoji:'💉',rarity:'common',
-    desc:'자연 체력회복까지 걸리는 시간 <b>-20%</b>',
-    effects:Object.freeze([Object.freeze({type:'modifier.constant',stat:'regenDelay',value:-.20})])
+    desc:'자연 체력회복까지 걸리는 시간 <b>-20%</b>, 최대 체력 <r>-10%</r>',
+    effects:Object.freeze([
+      Object.freeze({type:'modifier.constant',stat:'regenDelay',value:-.20}),
+      Object.freeze({type:'modifier.constant',stat:'maxHealth',value:-.10})
+    ])
   }),
   Object.freeze({
     id:'pull_in',name:'중력장',emoji:'🧲',rarity:'common',
@@ -235,15 +282,15 @@ const AUGMENTS=Object.freeze([
   }),
   Object.freeze({
     id:'diversified_investment',name:'분산 투자',emoji:'📊',rarity:'common',
-    desc:'스테미나 소모량 <b>-40%</b>, 피해량 <r>-25%</r>',
+    desc:'스테미나 소모량 <b>-40%</b>, 피해량 <r>-30%</r>',
     effects:Object.freeze([
       Object.freeze({type:'modifier.constant',stat:'staminaCost',value:-.40}),
-      Object.freeze({type:'modifier.constant',stat:'damage',value:-.25})
+      Object.freeze({type:'modifier.constant',stat:'damage',value:-.30})
     ])
   }),
   Object.freeze({
     id:'overcharged_attack',name:'과충전 공격',emoji:'🔌',rarity:'common',
-    desc:'스테미나가 최대일 때 피해량 및 탄속 <b>+40%</b>',
+    desc:'스테미나가 최대일 때 피해량 및 탄속 <b>+75%</b>',
     effects:Object.freeze([]),
     attackAdjustments:Object.freeze([Object.freeze({
       selector:Object.freeze({}),
@@ -251,8 +298,8 @@ const AUGMENTS=Object.freeze([
         Object.freeze({type:'resource.full',resource:'stamina'}),
         Object.freeze({type:'attack.not-charge'})
       ]),
-      damageBonus:.40,
-      projectileSpeedBonus:.40,
+      damageBonus:.75,
+      projectileSpeedBonus:.75,
       presentationBuffs:Object.freeze(['damage','projectileSpeed'])
     })])
   }),
@@ -334,32 +381,6 @@ const AUGMENTS=Object.freeze([
     ])
   }),
   Object.freeze({
-    id:'counter_def',
-    name:'공격방어',
-    emoji:'🛡',
-    rarity:'rare',
-    desc:'공격 적중 후 <b>2.5초간 받는 피해 20% 감소</b>',
-    effects:Object.freeze([
-      Object.freeze({
-        id:'guard-after-hit',
-        type:'trigger',
-        event:'damage-dealt',
-        conditions:Object.freeze([
-          Object.freeze({type:'impact.direct'})
-        ]),
-        modules:Object.freeze([
-          Object.freeze({
-            type:'modifier.set',
-            stat:'defense',
-            value:.20,
-            duration:2500,
-            key:'guard-after-hit'
-          })
-        ])
-      })
-    ])
-  }),
-  Object.freeze({
     id:'big_weapon',
     name:'범위 증폭',
     emoji:'⚔️',
@@ -379,27 +400,6 @@ const AUGMENTS=Object.freeze([
         }),
         rangeBonus:.20
       })
-    ])
-  }),
-  Object.freeze({
-    id:'guard_dodge',name:'가드 회피',emoji:'🔰',rarity:'rare',
-    desc:'회피 시 3초간 받는 피해 <b>25% 감소</b>',
-    effects:Object.freeze([Object.freeze({
-      id:'dodge-guard',type:'trigger',event:'dodge-started',
-      modules:Object.freeze([
-        Object.freeze({type:'modifier.set',stat:'defense',value:.25,duration:3000,key:'dodge-guard'})
-      ])
-    })])
-  }),
-  Object.freeze({
-    id:'equiv_trade',name:'등가교환',emoji:'⚖️',rarity:'rare',
-    desc:'스킬 스테미나 소모량 <b>-30%</b><br>평타 스테미나 소모량 <r>+30%</r>',
-    attackAdjustments:Object.freeze([
-      Object.freeze({selector:Object.freeze({tags:Object.freeze(['평타'])}),costMultiplier:1.30}),
-      Object.freeze({selector:Object.freeze({any:Object.freeze([
-        Object.freeze({tags:Object.freeze(['스킬'])}),
-        Object.freeze({tags:Object.freeze(['반격'])})
-      ])}),costMultiplier:.70})
     ])
   }),
   Object.freeze({
@@ -558,7 +558,7 @@ const AUGMENTS=Object.freeze([
     name:'스턴샷',
     emoji:'🌀',
     rarity:'epic',
-    desc:'<b>4초</b>마다 다음 평타 적중 시 <b>0.3초 기절</b>',
+    desc:'<b>4초</b>마다 다음 평타 적중 시 <b>0.4초 기절</b>',
     effects:Object.freeze([
       Object.freeze({
         id:'charge',
@@ -577,7 +577,7 @@ const AUGMENTS=Object.freeze([
           Object.freeze({type:'cooldown.ready',cooldownId:'charge'})
         ]),
         modules:Object.freeze([
-          Object.freeze({type:'status.apply',status:'stun',duration:300,durationPerStack:true}),
+          Object.freeze({type:'status.apply',status:'stun',duration:400,durationPerStack:true}),
           Object.freeze({
             type:'cooldown.consume',
             cooldownId:'charge',

@@ -201,6 +201,7 @@ const NetworkHitAuthorityService={
         result.defeated===true,
       defeatPrevented:
         result.defeatPrevented===true,
+      targetReplaced:result.targetReplaced===true,
       prevented:
         result.prevented===true,
       durabilityBlocked:
@@ -551,6 +552,7 @@ const NetworkHitAuthorityService={
           defeatPrevented:
             payload.defeatPrevented===true,
           defeated:payload.defeated===true,
+          targetReplaced:payload.targetReplaced===true,
           now:confirmedNow
         };
 
@@ -596,6 +598,7 @@ const NetworkHitAuthorityService={
             execution,
             impact,
             healthDamage:confirmedAmount,
+            targetReplaced:payload.targetReplaced===true,
             now:confirmedNow
           });
         }
