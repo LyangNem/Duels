@@ -38564,6 +38564,9 @@ const AugmentDataService=Object.freeze({
 const PROFILE_CHARACTER_IMAGE_BASE='https://raw.githubusercontent.com/LyangNem/Duels/main/character/';
 
 const ProfileCharacterImageService=Object.freeze({
+  usesDefaultArt(account,characterId){
+    return (account?.profile?.aceDefaultArt??account?.aceDefaultArt)?.[characterId]!==false;
+  },
   source(characterId,{masterX=false,layer=null}={}){
     const id=String(characterId||'').trim();
     return id?`${PROFILE_CHARACTER_IMAGE_BASE}${masterX?'master-x/':''}${id}${masterX&&layer?'-'+layer:''}.png`:'';
@@ -38800,7 +38803,7 @@ const CharacterCardPortraitService=Object.freeze({
   bindMasterXHover(card){
     if(this.masterXHoverCards.has(card))return;
     this.masterXHoverCards.add(card);
-    const portrait=()=>card.querySelector(':scope > .master-x-portrait.loaded');
+    const portrait=()=>card.querySelector(':scope > .master-x-portrait.loaded:not(.portrait-outgoing)');
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     card.addEventListener('pointermove',event=>{
       if(event.pointerType==='touch'||motion.matches)return;
@@ -38820,15 +38823,65 @@ const CharacterCardPortraitService=Object.freeze({
       }
     });
   },
-  attach(card,character,onReady=null,{useReward=true}={}){
+  refreshArt(card,character){
+    const portraits=[...card.querySelectorAll(':scope > .char-card-portrait-bg')];
+    if(!portraits.length)return;
+    const previous=portraits.find(portrait=>
+      portrait.classList.contains('loaded')&&!portrait.classList.contains('portrait-outgoing')
+    );
+    for(const portrait of portraits){
+      if(portrait!==previous)portrait.remove();
+    }
+    for(const animation of previous?.getAnimations?.()||[]){
+      if(animation.id==='portrait-art-reveal')animation.cancel();
+    }
+    this.attach(card,character,null,{previous});
+  },
+  revealArt(card,previous,next){
+    previous.classList.add('portrait-outgoing');
+    if(!next.animate||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      previous.remove();
+      return;
+    }
+    const timing={duration:320,easing:'ease-in-out',fill:'both'};
+    const previousOpacity=getComputedStyle(previous).opacity;
+    const nextOpacity=getComputedStyle(next).opacity;
+    const flash=document.createElement('div');
+    flash.className='portrait-swap-flash';
+    flash.setAttribute('aria-hidden','true');
+    card.append(flash);
+    const incoming=next.animate(
+      [{opacity:0},{opacity:nextOpacity}],
+      {...timing,id:'portrait-art-reveal'}
+    );
+    const outgoing=previous.animate(
+      [{opacity:previousOpacity},{opacity:0}],timing
+    );
+    const glint=flash.animate(
+      [{opacity:0},{opacity:.22,offset:.32},{opacity:0}],timing
+    );
+    const start=document.timeline.currentTime;
+    if(start!==null){
+      incoming.startTime=start;
+      outgoing.startTime=start;
+      glint.startTime=start;
+    }
+    const clean=()=>{
+      previous.remove();
+      flash.remove();
+      incoming.cancel();
+    };
+    incoming.finished.then(clean,clean);
+  },
+  attach(card,character,onReady=null,{useReward=true,previous=null}={}){
     if(
       !card||
       !character||
       !DisplaySettings.state.characterCardIllustrations||
-      card.querySelector(':scope > .char-card-portrait-bg')
+      (!previous&&card.querySelector(':scope > .char-card-portrait-bg'))
     )return null;
 
-    const reward=useReward&&card.dataset.masterLevel==='10';
+    const reward=useReward&&card.dataset.aceRewardArt==='true';
     const source=ProfileCharacterImageService.source(character.id,{masterX:reward});
     if(!source)return;
 
@@ -38854,11 +38907,18 @@ const CharacterCardPortraitService=Object.freeze({
 
       requestAnimationFrame(()=>{
         if(!background.isConnected)return;
+        const replacing=previous?.parentNode===card;
+        if(replacing)background.style.transition='none';
         background.classList.add('loaded');
         if(reward){
           background.classList.add('master-x-portrait');
           this.bindMasterXHover(card);
           this.animateMasterXDrift(background);
+        }
+        if(replacing){
+          this.revealArt(card,previous,background);
+          void background.offsetWidth;
+          background.style.removeProperty('transition');
         }
         onReady?.(background,card);
       });
@@ -38868,10 +38928,11 @@ const CharacterCardPortraitService=Object.freeze({
     image.addEventListener('error',()=>{
       if(background.parentNode!==card)return;
       background.remove();
-      if(reward)this.attach(card,character,onReady,{useReward:false});
+      if(reward&&!previous)this.attach(card,character,onReady,{useReward:false});
     },{once:true});
 
-    card.prepend(background);
+    if(previous)previous.before(background);
+    else card.prepend(background);
     const showSingle=()=>{
       if(background.parentNode!==card)return;
       background.style.backgroundImage=`url("${source}")`;
@@ -38887,6 +38948,9 @@ const CharacterCardPortraitService=Object.freeze({
           const element=document.createElement('div');
           element.className=`master-x-layer master-x-layer-${layer}`;
           element.style.backgroundImage=`url("${sources[index]}")`;
+          if(layer==='foreground'){
+            element.style.setProperty('--master-x-character-mask',element.style.backgroundImage);
+          }
           background.appendChild(element);
         }
         show(sources[1],images[1]);
@@ -39613,7 +39677,7 @@ const CharacterPortraitService=Object.freeze({
       node.style.background=color;
     }
 
-    if(character&&CharacterRecordService.tier(recordPoints).masterLevel===10){
+    if(character&&!options.useDefaultArt&&CharacterRecordService.tier(recordPoints).masterLevel===10){
       this.applyMasterX(node,character.id,options);
     }
     return node;
@@ -40057,14 +40121,13 @@ const CharacterRecordService=Object.freeze({
       '--mastery-glow',
       tier.glow
     );
-    const previousMasterLevel=card.dataset.masterLevel;
+    const previousRewardArt=card.dataset.aceRewardArt;
     card.dataset.masterLevel=String(tier.masterLevel||0);
-    if((previousMasterLevel==='10')!==(card.dataset.masterLevel==='10')){
-      const portrait=card.querySelector(':scope > .char-card-portrait-bg');
-      if(portrait){
-        portrait.remove();
-        CharacterCardPortraitService.attach(card,{id:characterId});
-      }
+    card.dataset.aceRewardArt=String(
+      tier.masterLevel===10&&!ProfileCharacterImageService.usesDefaultArt(account,characterId)
+    );
+    if(previousRewardArt!==card.dataset.aceRewardArt){
+      CharacterCardPortraitService.refreshArt(card,{id:characterId});
     }
     this.applyMasterStageBadge(
       card,
@@ -41722,10 +41785,11 @@ const CharacterRecordLiveRefreshService=Object.freeze({
   refresh({
     pid=null,
     characterId=null,
+    characterIds=[],
     profile=null
   }={}){
-    const id=String(characterId||'');
-    if(!id)return false;
+    const ids=new Set([characterId,...characterIds].filter(Boolean).map(String));
+    if(!ids.size)return false;
 
     const resolvedPid=
       String(pid||RoomService.localPid||'');
@@ -41744,55 +41808,57 @@ const CharacterRecordLiveRefreshService=Object.freeze({
 
     if(!resolvedProfile)return false;
 
-    // 이미 존재하는 모든 캐릭터 카드: 선택창/시작 증강/라운드 준비 포함.
-    for(
-      const card of
-      document.querySelectorAll(
-        `.char-card[data-id="${CSS.escape(id)}"]`
-      )
-    ){
-      if(
-        !this.matchesOwner(
+    for(const id of ids){
+      // 이미 존재하는 모든 캐릭터 카드: 선택창/시작 증강/라운드 준비 포함.
+      for(
+        const card of
+        document.querySelectorAll(
+          `.char-card[data-id="${CSS.escape(id)}"]`
+        )
+      ){
+        if(
+          !this.matchesOwner(
+            card,
+            resolvedPid,
+            isLocal
+          )
+        )continue;
+
+        this.updateCard(
           card,
-          resolvedPid,
-          isLocal
+          id,
+          resolvedProfile
+        );
+      }
+
+      // 카드가 아닌 캐릭터 버튼/HUD 아이콘/훈련장 캐릭터 툴팁.
+      for(
+        const node of
+        document.querySelectorAll(
+          `[data-char-tooltip="true"][data-id="${CSS.escape(id)}"]`
         )
-      )continue;
+      ){
+        if(node.classList.contains('char-card'))continue;
 
-      this.updateCard(
-        card,
-        id,
-        resolvedProfile
-      );
-    }
+        if(
+          !this.matchesOwner(
+            node,
+            resolvedPid,
+            isLocal
+          )
+        )continue;
 
-    // 카드가 아닌 캐릭터 버튼/HUD 아이콘/훈련장 캐릭터 툴팁.
-    for(
-      const node of
-      document.querySelectorAll(
-        `[data-char-tooltip="true"][data-id="${CSS.escape(id)}"]`
-      )
-    ){
-      if(node.classList.contains('char-card'))continue;
-
-      if(
-        !this.matchesOwner(
+        CharacterRecordService.applyHudIconStyle(
           node,
-          resolvedPid,
-          isLocal
-        )
-      )continue;
-
-      CharacterRecordService.applyHudIconStyle(
-        node,
-        id,
-        resolvedProfile
-      );
-      this.updateTooltip(
-        node,
-        id,
-        resolvedProfile
-      );
+          id,
+          resolvedProfile
+        );
+        this.updateTooltip(
+          node,
+          id,
+          resolvedProfile
+        );
+      }
     }
 
     // 로컬 프로필은 메인 캐릭터 레코드/등급/칭호가 즉시 다시 계산되어야 한다.
@@ -42016,6 +42082,11 @@ const PlayerProfileService=Object.freeze({
       color:character?.color||'#8292a0',
       image:ProfileCharacterImageService.source(mainCharacterId),
       recordPoints,
+      aceDefaultArt:Object.fromEntries(
+        ProfileCharacterService.all()
+          .filter(({id})=>!ProfileCharacterImageService.usesDefaultArt(account,id))
+          .map(({id})=>[id,false])
+      ),
       characterRecords:Object.fromEntries(
         ProfileCharacterService.all().map(character=>[
           character.id,
@@ -45944,7 +46015,7 @@ const CCService=Object.freeze({
         CombatStats/표시 조회가 update보다 먼저 live()를 호출해도 마지막 틱이 사라지지 않는다.
       */
       const terminalDotTickPending=
-        item.data?.tickAtEnd===true&&
+        type!=='freeze'&&item.data?.tickAtEnd===true&&
         Number(item.nextTick)<=Number(item.end);
 
       const freezeReleasePending=
@@ -46013,16 +46084,6 @@ const CCService=Object.freeze({
 
     status.releaseApplied=true;
 
-    /*
-      빙결 해제 피해는 별도 추가 피해가 아니다.
-      빙결 유지 중 실제 freeze DOT 피해를 단 한 번도 받지 못한 경우에만
-      정상 빙결 DOT 1회를 보장한다. 저스트 회피 등으로 틱 피해가 적용되지
-      않았다면 applied tick으로 세지 않으므로 해제 시 다시 한 번 시도한다.
-    */
-    if(
-      Math.max(0,Number(status.data?.dotTicksApplied)||0)>0
-    )return false;
-
     const ratio=Math.max(
       0,
       CharacterDataService.number(status.data?.ratio,STATUS_EFFECT_RULES.freeze.maxHealthDamageRatio)
@@ -46046,14 +46107,6 @@ const CCService=Object.freeze({
       amount:entity.maxHealth*ratio,
       statusLabel:'freeze'
     });
-
-    if(result?.applied){
-      status.data={
-        ...(status.data||{}),
-        dotTicksApplied:
-          Math.max(0,Number(status.data?.dotTicksApplied)||0)+1
-      };
-    }
 
     return !!result?.applied;
   },
@@ -46212,19 +46265,7 @@ const CCService=Object.freeze({
       }
 
       if(amount>0){
-        const result=StatusDamageService.apply({
-          type,
-          source,
-          target:entity,
-          amount
-        });
-        if(result?.applied){
-          status.data={
-            ...(status.data||{}),
-            dotTicksApplied:
-              Math.max(0,Number(status.data?.dotTicksApplied)||0)+1
-          };
-        }
+        StatusDamageService.apply({type,source,target:entity,amount});
       }
 
       status.nextTick+=interval;
@@ -46273,12 +46314,9 @@ const CCService=Object.freeze({
       if(list.length)entity.statuses.set(type,list);else entity.statuses.delete(type);
     }
 
-    /*
-      모든 DOT는 먼저 현재 시각까지의 틱을 처리한다. tickAtEnd 상태는
-      정확한 종료 시각의 마지막 틱도 포함한다. 그 뒤 빙결만 해제 fallback을
-      검사하므로 1초 빙결은 1초 틱 + 별도 해제 피해로 중복되지 않는다.
-    */
+    // Freeze damage resolves on release, outside the periodic damage loop.
     for(const type of COMBAT_DOT_STATUS_TYPES){
+      if(type==='freeze')continue;
       const list=
         entity.statuses.get(type)||
         EMPTY_RUNTIME_ITEMS;
@@ -66724,11 +66762,15 @@ const RoomService={
           points;
       }
 
+      const characterIds=Array.isArray(payload.aceArtCharacterIds)
+        ?payload.aceArtCharacterIds.filter(id=>typeof id==='string'&&ProfileCharacterService.has(id))
+        :[];
       GameEvents.emit(
         'character-record-changed',
         {
           pid,
           characterId,
+          characterIds,
           points,
           stats:
             payload.stats||null,
@@ -77450,7 +77492,10 @@ const RoomUI=Object.freeze({
     card.style.setProperty('--profile-tier-glow',profileTier.glow);
     const top=document.createElement('div');top.className='room-member-top';
     const profileCharacter=ProfileCharacterService.get(member.profile?.mainCharacterId);
-    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints,{foregroundOnly:true});
+    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints,{
+      foregroundOnly:true,
+      useDefaultArt:ProfileCharacterImageService.usesDefaultArt(member.profile,profileCharacter?.id)
+    });
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);
@@ -78105,6 +78150,166 @@ const CharacterNamePresentationService=Object.freeze({
 });
 
 const CharacterCardInteractionService=Object.freeze({
+  holdDuration:800,
+  saving:new Set(),
+  canSwitchArt(card,account=AccountState.current){
+    const id=card?.dataset.id;
+    const pid=card?.dataset.masteryPid;
+    const uid=account?.firebaseUid;
+    const owner=card?._recordAccountData;
+    return !!(
+      id&&uid&&account.firebaseAccount===true&&!account.isGuest&&
+      uid===globalThis.DuelsFirebase?.currentUser?.()?.uid&&
+      (!pid||pid===RoomService.localPid)&&
+      (!(owner?.firebaseUid||owner?.accountId)||(owner.firebaseUid||owner.accountId)===uid)&&
+      DisplaySettings.state.characterCardIllustrations&&
+      CharacterRecordService.tier(CharacterRecordService.points(id,account)).masterLevel===10
+    );
+  },
+  async switchArt(card,{all=false}={}){
+    const account=AccountState.current;
+    if(!this.canSwitchArt(card,account))return;
+    const id=card.dataset.id;
+    const uid=account.firebaseUid;
+    if(this.saving.has(uid))return;
+
+    const useDefault=!ProfileCharacterImageService.usesDefaultArt(account,id);
+    const ids=new Set(this.artHoldCards(card,all).map(target=>target.dataset.id));
+    const characterIds=[...ids].filter(characterId=>
+      ProfileCharacterImageService.usesDefaultArt(account,characterId)!==useDefault
+    );
+    const changes=Object.fromEntries(characterIds.map(characterId=>[characterId,useDefault]));
+    this.saving.add(uid);
+    try{
+      const firebase=globalThis.DuelsFirebase;
+      await firebase.setOwnAceDefaultArt(uid,changes);
+      const current=AccountState.current;
+      const user=firebase.currentUser();
+      if(current?.firebaseUid!==uid||user?.uid!==uid)return;
+      current.profile={
+        ...current.profile,
+        aceDefaultArt:{...current.profile?.aceDefaultArt,...changes}
+      };
+      FirebaseAccountCacheService.save(current,user);
+      const profile=PlayerProfileService.snapshot(current);
+      const member=RoomService.localMember();
+      if(member)member.profile=profile;
+      const points=CharacterRecordService.points(id,current);
+      const stats=current.characterStats?.[id]||null;
+      GameEvents.emit('character-record-changed',{
+        pid:RoomService.localPid,characterId:id,characterIds,points,stats,profile,local:true
+      });
+      if(OnlineDuelService.active&&member){
+        RoomService.sendGameplay({
+          type:'duel-record-update',roundToken:OnlineDuelService.roundToken,
+          characterId:id,aceArtCharacterIds:characterIds,points,stats,profile
+        });
+      }
+    }catch(error){
+      console.warn('[Duels] ACE 일러스트 설정 저장 실패',error);
+    }finally{
+      this.saving.delete(uid);
+    }
+  },
+  artHoldCards(card,all){
+    if(!all)return [card];
+    const screen=card.closest('.screen')||card.parentElement;
+    return screen
+      ?[...screen.querySelectorAll('.char-card[data-id]')].filter(target=>this.canSwitchArt(target))
+      :[card];
+  },
+  createArtHoldGauge(card,elapsed){
+    const ns='http://www.w3.org/2000/svg';
+    const gauge=document.createElementNS(ns,'svg');
+    gauge.setAttribute('class','ace-art-hold-gauge');
+    const width=Math.max(3,card.clientWidth-8);
+    const height=Math.max(3,card.clientHeight-8);
+    gauge.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    gauge.setAttribute('preserveAspectRatio','none');
+    gauge.setAttribute('aria-hidden','true');
+    gauge.style.setProperty('--ace-hold-duration',`${this.holdDuration}ms`);
+    gauge.style.setProperty('--ace-hold-delay',`${-elapsed}ms`);
+    const path=document.createElementNS(ns,'path');
+    const middle=width/2;
+    const bottom=height-1;
+    path.setAttribute('d',`M${middle} ${bottom} H1 V1 H${width-1} V${bottom} H${middle}`);
+    path.setAttribute('pathLength','1');
+    gauge.appendChild(path);
+    card.appendChild(gauge);
+    return gauge;
+  },
+  bindArtHold(card){
+    let hold=null;
+    let suppressClick=false;
+    const syncGauges=all=>{
+      const targets=new Set(this.artHoldCards(card,all));
+      const elapsed=performance.now()-hold.start;
+      for(const [target,gauge] of hold.gauges){
+        if(targets.has(target))continue;
+        gauge.remove();
+        hold.gauges.delete(target);
+      }
+      for(const target of targets){
+        if(!hold.gauges.has(target)){
+          hold.gauges.set(target,this.createArtHoldGauge(target,elapsed));
+        }
+      }
+    };
+    const changeShift=event=>{
+      if(event.key==='Shift')syncGauges(event.shiftKey);
+    };
+    const clear=()=>{
+      if(!hold)return;
+      hold.listeners.abort();
+      for(const gauge of hold.gauges.values())gauge.remove();
+      hold=null;
+    };
+
+    card.addEventListener('pointerdown',event=>{
+      if(event.button!==0||event.isPrimary===false)return;
+      suppressClick=false;
+      clear();
+      if(
+        card.classList.contains('record-detail-open')||
+        event.target.closest?.('button,input,select,a')||
+        !this.canSwitchArt(card)
+      )return;
+      hold={
+        gauges:new Map(),listeners:new AbortController(),pointerId:event.pointerId,start:performance.now(),
+        x:event.clientX,y:event.clientY,uid:AccountState.current.firebaseUid,id:card.dataset.id
+      };
+      const {signal}=hold.listeners;
+      window.addEventListener('keydown',changeShift,{signal});
+      window.addEventListener('keyup',changeShift,{signal});
+      window.addEventListener('blur',clear,{signal});
+      syncGauges(event.shiftKey);
+      CharacterTooltip.hide();
+    });
+    card.addEventListener('pointermove',event=>{
+      if(hold?.pointerId!==event.pointerId)return;
+      if(Math.hypot(event.clientX-hold.x,event.clientY-hold.y)>10)clear();
+    });
+    for(const type of ['pointerleave','pointercancel']){
+      card.addEventListener(type,event=>{
+        if(hold?.pointerId===event.pointerId)clear();
+      });
+    }
+    card.addEventListener('pointerup',event=>{
+      if(hold?.pointerId!==event.pointerId)return;
+      const completed=performance.now()-hold.start>=this.holdDuration&&
+        AccountState.current?.firebaseUid===hold.uid&&card.dataset.id===hold.id;
+      clear();
+      if(!completed)return;
+      suppressClick=true;
+      this.switchArt(card,{all:event.shiftKey});
+    });
+    card.addEventListener('click',event=>{
+      if(!suppressClick||event.detail===0)return;
+      suppressClick=false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },true);
+  },
   target(event){
     const card=event?.target?.closest?.('.char-card[data-id]');
     if(!card||!card.isConnected)return null;
@@ -78140,6 +78345,7 @@ const CharacterCardInteractionService=Object.freeze({
 
     card.dataset.characterCardContextBound=
       'true';
+    this.bindArtHold(card);
 
     card.addEventListener(
       'contextmenu',
@@ -78206,7 +78412,9 @@ const ProfileSettingsUI=Object.freeze({
     preview.style.setProperty('--profile-tier-glow',tier.glow);
 
     const character=ProfileCharacterService.get(p.mainCharacterId);
-    const avatar=CharacterPortraitService.create(character,'duels-profile-avatar',p.recordPoints);
+    const avatar=CharacterPortraitService.create(character,'duels-profile-avatar',p.recordPoints,{
+      useDefaultArt:ProfileCharacterImageService.usesDefaultArt(p,p.mainCharacterId)
+    });
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);
@@ -78353,6 +78561,7 @@ const DisplaySettings={
     healthBarSegments:true,
     koEffects:true,
     characterCardIllustrations:true,
+    teamCharacterColors:false,
     worldNameMode:'both'
   },
   percent(value,fallback=100){
@@ -78413,6 +78622,10 @@ const DisplaySettings={
 
       if(typeof saved.koEffects==='boolean'){
         this.state.koEffects=saved.koEffects;
+      }
+
+      if(typeof saved.teamCharacterColors==='boolean'){
+        this.state.teamCharacterColors=saved.teamCharacterColors;
       }
 
       if(typeof saved.characterCardIllustrations==='boolean'){
@@ -78595,6 +78808,8 @@ const DisplaySettings={
         this.state.healthBarSegments;
     }
     if(ko)ko.checked=this.state.koEffects;
+    const teamCharacterColors=document.getElementById('duels-setting-team-character-colors');
+    if(teamCharacterColors)teamCharacterColors.checked=this.state.teamCharacterColors;
     if(cardIllustrations){
       cardIllustrations.checked=
         this.state.characterCardIllustrations;
@@ -109226,12 +109441,13 @@ const CharacterDescriptionService=Object.freeze({
     return String(text??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   },
   effectColor(type){
+    if(type==='stealth')return '245,245,255';
     const buffStyle={regen:'regeneration',immunity:'statusImmunity',attackRate:'attackRate',staminaCost:'staminaCost'}[type];
     return buffStyle?BuffStatusPresentation.styles[buffStyle]?.rgb:StatusPresentation.cc[type]?.rgb;
   },
-  highlight(character,text){
+  highlight(character,text,usedCc){
     const words=(character.tooltipKeywords||[]).filter(Boolean).sort((a,b)=>b.length-a.length);
-    const statuses={무력화:'neutralize',기절:'stun',속박:'bind',빙결:'freeze',감속:'slow',감전:'zap',방전:'discharge',화염:'burn',독:'poison',출혈:'bleed',수면:'sleep',침묵:'silence',부활:'revive',재생:'regen','CC 면역':'immunity'};
+    const statuses={'무력화 넉백':'neutralize',넉백:'knockback',무력화:'neutralize',기절:'stun',속박:'bind',빙결:'freeze',감속:'slow',감전:'zap',방전:'discharge',화염:'burn',독:'poison',출혈:'bleed',수면:'sleep',침묵:'silence',부활:'revive',은신:'stealth',재생:'regen','CC 면역':'immunity'};
     const terms=[...new Set([...words,...Object.keys(statuses)])].sort((a,b)=>b.length-a.length);
     const escaped=terms.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
     const pattern=new RegExp(`(^|[^가-힣A-Za-z0-9])(${escaped.join('|')})(?=$|[^가-힣A-Za-z0-9]|(?:을|를|이|가|과|와|에|로|은|는|의|도|만|마다|부터|까지)(?:$|[^가-힣A-Za-z0-9]))`,'gu');
@@ -109244,10 +109460,12 @@ const CharacterDescriptionService=Object.freeze({
         end=m.index+m[0].length;
         continue;
       }
-      const rgb=this.effectColor(statuses[m[2]]);
+      const type=statuses[m[2]];
+      if(type)usedCc?.add(type);
+      const rgb=this.effectColor(type);
       output+=rgb
         ?`<span style="color:rgb(${rgb})">${this.escape(m[2])}</span>`
-        :`<span class="duels-tip-unique">${this.escape(m[2])}</span>`;
+        :type==='knockback'&&!words.includes(m[2])?this.escape(m[2]):`<span class="duels-tip-unique">${this.escape(m[2])}</span>`;
       end=m.index+m[0].length;
     }
     return output+this.escape(String(text??'').slice(end));
@@ -109330,20 +109548,24 @@ const CharacterDescriptionService=Object.freeze({
     }else combatRows.push({values:extra});
     return combatRows;
   },
-  effectRows(character,skill,rows){
+  effectRows(character,skill,rows,usedCc){
     return rows.map(row=>{
       const resolve=text=>this.interpolate(character,{...skill,text});
       const tokens=(row.values||[]).map(value=>{
+        if(value.type)usedCc?.add(value.type);
+        const resolved=resolve(value.text);
+        const highlighted=this.highlight(character,resolved,usedCc);
         const rgb=this.effectColor(value.type);
         const color=rgb&&/^[0-9,]+$/.test(rgb)?` style="color:rgb(${rgb})"`:'';
         const type=['damage','heal','stamina','unique'].includes(value.type)?value.type:'neutral';
-        return `<span class="duels-tip-token duels-tip-${type}"${color}>${value.type==='unique'||rgb?this.escape(resolve(value.text)):this.highlight(character,resolve(value.text))}</span>`;
+        return `<span class="duels-tip-token duels-tip-${type}"${color}>${value.type==='unique'||rgb?this.escape(resolved):highlighted}</span>`;
       }).join('');
-      return tokens?`<div class="duels-tip-effects">${row.label?`<span>${this.highlight(character,resolve(row.label))}</span>`:''}${tokens}</div>`:'';
+      return tokens?`<div class="duels-tip-effects">${row.label?`<span>${this.highlight(character,resolve(row.label),usedCc)}</span>`:''}${tokens}</div>`:'';
     }).join('');
   },
   html(character,options={}){
     if(!character)return '';
+    const usedCc=new Set();
     const includeCosts=options.includeCosts!==false;
     const recordPoints=Number(options.recordPoints);
     const recordHtml=Number.isFinite(recordPoints)
@@ -109396,7 +109618,7 @@ const CharacterDescriptionService=Object.freeze({
           ?[{type:'neutral',text:stageText},...(row.values||[])]
           :row.values
       })):[{label,values:[{type:'neutral',text:stageText}]}];
-      return description||stage.effects?.length?this.effectRows(character,stage,rows):'';
+      return description||stage.effects?.length?this.effectRows(character,stage,rows,usedCc):'';
     }).join('');
     const renderSkill=skill=>{
       if(Array.isArray(skill.inlineStages))return skill.inlineStages.map(renderSkill).join('');
@@ -109421,9 +109643,9 @@ const CharacterDescriptionService=Object.freeze({
         :'';
       if(!skill.name&&!description&&!rows.length)return '';
       return `<section class="duels-tip-skill"><div class="duels-tip-skill-head"><strong class="duels-skill-key">[${esc(skill.key)}]</strong>${skill.name?`<b>${esc(skill.name)}</b>`:''}</div>`+
-        (skill.condition?`<div class="duels-tip-condition">${this.highlight(character,resolve(skill.condition))}</div>`:'')+
-        (description?`<div class="duels-tip-body">${this.highlight(character,description)}</div>`:'')+
-        this.effectRows(character,skill,this.completeEffectRows(character,skill,attack,rows,body))+
+        (skill.condition?`<div class="duels-tip-condition">${this.highlight(character,resolve(skill.condition),usedCc)}</div>`:'')+
+        (description?`<div class="duels-tip-body">${this.highlight(character,description,usedCc)}</div>`:'')+
+        this.effectRows(character,skill,this.completeEffectRows(character,skill,attack,rows,body),usedCc)+
         renderStages(skill.key)+
         (costs?`<div class="duels-tip-cost">${esc(costs)}</div>`:'')+
         '</section>';
@@ -109456,11 +109678,29 @@ const CharacterDescriptionService=Object.freeze({
         return `<div class="duels-tip-summon">`+
           `<strong class="duels-skill-key">[SUMMON] ${esc(summon.name||spec.name||'소환수')}</strong>`+
           (stats.length?`<div class="duels-tip-summon-details">${stats.join('')}</div>`:'')+
-          (effects.length?`<div class="duels-tip-summon-effect">${this.highlight(character,effects.join('. '))}</div>`:'')+
+          (effects.length?`<div class="duels-tip-summon-effect">${this.highlight(character,effects.join('. '),usedCc)}</div>`:'')+
           '</div>';
       })
       .join('');
 
+
+    const helpEffects=new Map(
+      [...document.querySelectorAll('#duels-help-panel [data-card-status]')]
+        .map(row=>[row.dataset.cardStatus,row])
+    );
+    const ccLines=[...usedCc].map(type=>{
+      const row=helpEffects.get(type);
+      if(!row)return '';
+      const label=row.querySelector('b')?.firstChild?.textContent?.trim();
+      const description=row.querySelector('span > small')?.textContent?.trim();
+      if(!label||!description)return '';
+      const rgb=this.effectColor(type);
+      const color=rgb&&/^[0-9,]+$/.test(rgb)?` style="color:rgb(${rgb})"`:'';
+      return `<div class="duels-tip-cc-line"><b${color}>${esc(label)}</b> ${esc(description)}</div>`;
+    }).join('');
+    const ccHtml=ccLines
+      ?`<section class="duels-tip-summon duels-tip-cc" aria-label="상태 효과">${ccLines}</section>`
+      :'';
 
     const englishName=this.englishName(character);
     const titleColor=/^#[0-9a-f]{3,8}$/i.test(character.color)?character.color:'#dbe7ef';
@@ -109479,7 +109719,7 @@ const CharacterDescriptionService=Object.freeze({
       recordHtml+
       skillsHtml+
       extraSkillsHtml+
-      summonHtml+'</div>';
+      summonHtml+ccHtml+'</div>';
   }
 });
 
@@ -132245,10 +132485,13 @@ const TrainingWorldDrawService=Object.freeze({
       }else{
         ctx.beginPath();
         ctx.arc(0,0,e.radius,0,Math.PI*2);
-        ctx.fillStyle=e.color;
+        const bodyColor=runtime.sessionMode==='online'&&e.kind==='player'&&DisplaySettings.state.teamCharacterColors
+          ?TeamColorPresentationService.colorForEntity(e,e.color)
+          :e.color;
+        ctx.fillStyle=bodyColor;
         ctx.fill();
 
-        ctx.strokeStyle=e.color;
+        ctx.strokeStyle=bodyColor;
         ctx.lineWidth=2.5;
         ctx.setLineDash(
           invincible||evasionUntargetable
@@ -149279,6 +149522,10 @@ function bootstrap() {
 
   document.getElementById('duels-setting-character-card-illustrations')?.addEventListener('change',event=>{
     DisplaySettings.set('characterCardIllustrations',event.target.checked);
+  });
+
+  document.getElementById('duels-setting-team-character-colors')?.addEventListener('change',event=>{
+    DisplaySettings.set('teamCharacterColors',event.target.checked);
   });
 
   const worldNameRow=

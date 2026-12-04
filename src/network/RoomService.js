@@ -2044,11 +2044,15 @@ const RoomService={
           points;
       }
 
+      const characterIds=Array.isArray(payload.aceArtCharacterIds)
+        ?payload.aceArtCharacterIds.filter(id=>typeof id==='string'&&ProfileCharacterService.has(id))
+        :[];
       GameEvents.emit(
         'character-record-changed',
         {
           pid,
           characterId,
+          characterIds,
           points,
           stats:
             payload.stats||null,

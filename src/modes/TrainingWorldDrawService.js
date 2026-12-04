@@ -333,10 +333,13 @@ const TrainingWorldDrawService=Object.freeze({
       }else{
         ctx.beginPath();
         ctx.arc(0,0,e.radius,0,Math.PI*2);
-        ctx.fillStyle=e.color;
+        const bodyColor=runtime.sessionMode==='online'&&e.kind==='player'&&DisplaySettings.state.teamCharacterColors
+          ?TeamColorPresentationService.colorForEntity(e,e.color)
+          :e.color;
+        ctx.fillStyle=bodyColor;
         ctx.fill();
 
-        ctx.strokeStyle=e.color;
+        ctx.strokeStyle=bodyColor;
         ctx.lineWidth=2.5;
         ctx.setLineDash(
           invincible||evasionUntargetable

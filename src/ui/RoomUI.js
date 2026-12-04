@@ -66,7 +66,10 @@ const RoomUI=Object.freeze({
     card.style.setProperty('--profile-tier-glow',profileTier.glow);
     const top=document.createElement('div');top.className='room-member-top';
     const profileCharacter=ProfileCharacterService.get(member.profile?.mainCharacterId);
-    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints,{foregroundOnly:true});
+    const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints,{
+      foregroundOnly:true,
+      useDefaultArt:ProfileCharacterImageService.usesDefaultArt(member.profile,profileCharacter?.id)
+    });
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);

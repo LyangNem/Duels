@@ -242,14 +242,13 @@ const CharacterRecordService=Object.freeze({
       '--mastery-glow',
       tier.glow
     );
-    const previousMasterLevel=card.dataset.masterLevel;
+    const previousRewardArt=card.dataset.aceRewardArt;
     card.dataset.masterLevel=String(tier.masterLevel||0);
-    if((previousMasterLevel==='10')!==(card.dataset.masterLevel==='10')){
-      const portrait=card.querySelector(':scope > .char-card-portrait-bg');
-      if(portrait){
-        portrait.remove();
-        CharacterCardPortraitService.attach(card,{id:characterId});
-      }
+    card.dataset.aceRewardArt=String(
+      tier.masterLevel===10&&!ProfileCharacterImageService.usesDefaultArt(account,characterId)
+    );
+    if(previousRewardArt!==card.dataset.aceRewardArt){
+      CharacterCardPortraitService.refreshArt(card,{id:characterId});
     }
     this.applyMasterStageBadge(
       card,

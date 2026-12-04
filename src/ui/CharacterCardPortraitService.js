@@ -230,7 +230,7 @@ const CharacterCardPortraitService=Object.freeze({
   bindMasterXHover(card){
     if(this.masterXHoverCards.has(card))return;
     this.masterXHoverCards.add(card);
-    const portrait=()=>card.querySelector(':scope > .master-x-portrait.loaded');
+    const portrait=()=>card.querySelector(':scope > .master-x-portrait.loaded:not(.portrait-outgoing)');
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     card.addEventListener('pointermove',event=>{
       if(event.pointerType==='touch'||motion.matches)return;
@@ -250,15 +250,65 @@ const CharacterCardPortraitService=Object.freeze({
       }
     });
   },
-  attach(card,character,onReady=null,{useReward=true}={}){
+  refreshArt(card,character){
+    const portraits=[...card.querySelectorAll(':scope > .char-card-portrait-bg')];
+    if(!portraits.length)return;
+    const previous=portraits.find(portrait=>
+      portrait.classList.contains('loaded')&&!portrait.classList.contains('portrait-outgoing')
+    );
+    for(const portrait of portraits){
+      if(portrait!==previous)portrait.remove();
+    }
+    for(const animation of previous?.getAnimations?.()||[]){
+      if(animation.id==='portrait-art-reveal')animation.cancel();
+    }
+    this.attach(card,character,null,{previous});
+  },
+  revealArt(card,previous,next){
+    previous.classList.add('portrait-outgoing');
+    if(!next.animate||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      previous.remove();
+      return;
+    }
+    const timing={duration:320,easing:'ease-in-out',fill:'both'};
+    const previousOpacity=getComputedStyle(previous).opacity;
+    const nextOpacity=getComputedStyle(next).opacity;
+    const flash=document.createElement('div');
+    flash.className='portrait-swap-flash';
+    flash.setAttribute('aria-hidden','true');
+    card.append(flash);
+    const incoming=next.animate(
+      [{opacity:0},{opacity:nextOpacity}],
+      {...timing,id:'portrait-art-reveal'}
+    );
+    const outgoing=previous.animate(
+      [{opacity:previousOpacity},{opacity:0}],timing
+    );
+    const glint=flash.animate(
+      [{opacity:0},{opacity:.22,offset:.32},{opacity:0}],timing
+    );
+    const start=document.timeline.currentTime;
+    if(start!==null){
+      incoming.startTime=start;
+      outgoing.startTime=start;
+      glint.startTime=start;
+    }
+    const clean=()=>{
+      previous.remove();
+      flash.remove();
+      incoming.cancel();
+    };
+    incoming.finished.then(clean,clean);
+  },
+  attach(card,character,onReady=null,{useReward=true,previous=null}={}){
     if(
       !card||
       !character||
       !DisplaySettings.state.characterCardIllustrations||
-      card.querySelector(':scope > .char-card-portrait-bg')
+      (!previous&&card.querySelector(':scope > .char-card-portrait-bg'))
     )return null;
 
-    const reward=useReward&&card.dataset.masterLevel==='10';
+    const reward=useReward&&card.dataset.aceRewardArt==='true';
     const source=ProfileCharacterImageService.source(character.id,{masterX:reward});
     if(!source)return;
 
@@ -284,11 +334,18 @@ const CharacterCardPortraitService=Object.freeze({
 
       requestAnimationFrame(()=>{
         if(!background.isConnected)return;
+        const replacing=previous?.parentNode===card;
+        if(replacing)background.style.transition='none';
         background.classList.add('loaded');
         if(reward){
           background.classList.add('master-x-portrait');
           this.bindMasterXHover(card);
           this.animateMasterXDrift(background);
+        }
+        if(replacing){
+          this.revealArt(card,previous,background);
+          void background.offsetWidth;
+          background.style.removeProperty('transition');
         }
         onReady?.(background,card);
       });
@@ -298,10 +355,11 @@ const CharacterCardPortraitService=Object.freeze({
     image.addEventListener('error',()=>{
       if(background.parentNode!==card)return;
       background.remove();
-      if(reward)this.attach(card,character,onReady,{useReward:false});
+      if(reward&&!previous)this.attach(card,character,onReady,{useReward:false});
     },{once:true});
 
-    card.prepend(background);
+    if(previous)previous.before(background);
+    else card.prepend(background);
     const showSingle=()=>{
       if(background.parentNode!==card)return;
       background.style.backgroundImage=`url("${source}")`;
@@ -317,6 +375,9 @@ const CharacterCardPortraitService=Object.freeze({
           const element=document.createElement('div');
           element.className=`master-x-layer master-x-layer-${layer}`;
           element.style.backgroundImage=`url("${sources[index]}")`;
+          if(layer==='foreground'){
+            element.style.setProperty('--master-x-character-mask',element.style.backgroundImage);
+          }
           background.appendChild(element);
         }
         show(sources[1],images[1]);

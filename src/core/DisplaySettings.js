@@ -10,6 +10,7 @@ const DisplaySettings={
     healthBarSegments:true,
     koEffects:true,
     characterCardIllustrations:true,
+    teamCharacterColors:false,
     worldNameMode:'both'
   },
   percent(value,fallback=100){
@@ -70,6 +71,10 @@ const DisplaySettings={
 
       if(typeof saved.koEffects==='boolean'){
         this.state.koEffects=saved.koEffects;
+      }
+
+      if(typeof saved.teamCharacterColors==='boolean'){
+        this.state.teamCharacterColors=saved.teamCharacterColors;
       }
 
       if(typeof saved.characterCardIllustrations==='boolean'){
@@ -252,6 +257,8 @@ const DisplaySettings={
         this.state.healthBarSegments;
     }
     if(ko)ko.checked=this.state.koEffects;
+    const teamCharacterColors=document.getElementById('duels-setting-team-character-colors');
+    if(teamCharacterColors)teamCharacterColors.checked=this.state.teamCharacterColors;
     if(cardIllustrations){
       cardIllustrations.checked=
         this.state.characterCardIllustrations;

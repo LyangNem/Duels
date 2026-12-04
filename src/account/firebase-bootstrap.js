@@ -111,6 +111,17 @@
       });
       return ref;
     },
+    async setOwnAceDefaultArt(uid,changes){
+      const user=auth.currentUser;
+      const entries=Object.entries(changes);
+      if(!user||user.uid!==uid||!entries.length||entries.some(([id,value])=>
+        !/^[a-z0-9_-]+$/.test(id)||typeof value!=='boolean'
+      )){
+        throw new Error('ACE 일러스트 설정을 저장할 수 없습니다.');
+      }
+      const fields=Object.fromEntries(entries.map(([id,value])=>[`profile.aceDefaultArt.${id}`,value]));
+      await updateDoc(doc(db,'users',uid),{...fields,updatedAt:serverTimestamp()});
+    },
     async loadOwnProfile(){
       const user=auth.currentUser;
       if(!user)throw new Error('Firebase 로그인이 필요합니다.');
