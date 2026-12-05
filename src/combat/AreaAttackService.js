@@ -270,6 +270,9 @@ const AreaAttackService=Object.freeze({
     AttackModuleService.onDelivery(source,spec,angle,volley?.execution||null);
     const resolvedModule=module;
     let predictedHits=0;
+    const needsSourceHitCount=EntitySimulationAuthorityService.isLocal(source)&&
+      (spec.modules||[]).some(module=>module.when==='after-delivery'&&
+        module.conditions?.some(condition=>condition.type==='delivery.hit-count-lte'));
     const networkGeometryOrigin=
       !EntitySimulationAuthorityService.isLocal(source)&&
       (
@@ -416,6 +419,8 @@ const AreaAttackService=Object.freeze({
       if(!targetRelations.includes(relation))continue;
 
       const enemyTarget=relation==='enemy';
+      if(Training.sessionMode==='online'&&enemyTarget&&!needsSourceHitCount&&
+        !this.canApplyHitEffects(target))continue;
       const check=target.justCheck;
 
       if(

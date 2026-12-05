@@ -254,8 +254,6 @@ const AttackModuleService=Object.freeze({
         module.allowSourceTarget===true,
       applyHitEffects:
         module.applyHitEffects===true,
-      predictiveConsumeOnContact:
-        module.predictiveConsumeOnContact!==false,
       friendlyRequiresResource:
         module.friendlyRequiresResource
           ?String(

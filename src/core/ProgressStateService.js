@@ -279,7 +279,7 @@ const ProgressStateService=Object.freeze({
     }
     return state;
   },
-  syncThresholdModifiers(entity,state){
+  syncThresholdModifiers(entity,state,enabled=true){
     if(!entity||!state)return false;
     const modules=Array.isArray(state.thresholdModifiers)
       ?state.thresholdModifiers
@@ -291,7 +291,7 @@ const ProgressStateService=Object.freeze({
       if(!COMBAT_BUFF_DEFS[stat])continue;
       const threshold=Number(module?.threshold)||0;
       const value=Number(state.value)||0;
-      const active=module?.strict===true?value>threshold:value>=threshold;
+      const active=enabled&&(module?.strict===true?value>threshold:value>=threshold);
       const sourceId=String(module?.sourceId||`progress:${state.stateKey}:${index}:${stat}`);
       if(active){
         const modifierValue=(Number(module?.value)||0)+(Number(module?.valuePerProgress)||0)*value;
@@ -793,5 +793,12 @@ const ProgressStateService=Object.freeze({
 });
 
 if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
-  CharacterExitActionService.register(90,entity=>ProgressStateService.clearAll(entity));
+  CharacterExitActionService.register(90,(entity,now,reason)=>{
+    if(reason!=='tag')return ProgressStateService.clearAll(entity);
+    for(const state of entity.actionState?.values()||[]){
+      if(state?.kind===ProgressStateService.KIND){
+        ProgressStateService.syncThresholdModifiers(entity,state,false);
+      }
+    }
+  });
 }

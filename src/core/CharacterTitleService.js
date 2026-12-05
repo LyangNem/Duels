@@ -48,9 +48,6 @@ const CharacterTitleService=Object.freeze({
 
       if(!visible){
         title?.remove();
-        CharacterCardLayoutService.schedule(
-          card
-        );
         return false;
       }
 
@@ -66,9 +63,6 @@ const CharacterTitleService=Object.freeze({
 
       title.textContent=
         this.get(characterId);
-      CharacterCardLayoutService.schedule(
-        card
-      );
       return true;
     };
 

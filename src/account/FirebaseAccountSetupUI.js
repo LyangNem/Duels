@@ -97,6 +97,7 @@ const FirebaseAccountSetupUI={
         'firebase'
       );
 
+      const artAtLoad=cachedAccount.profile.aceDefaultArt;
       const progressAtLoad=typeof CharacterRecordProgressionService!=='undefined'
         ?CharacterRecordProgressionService.authoritativeProgress
         :null;
@@ -112,6 +113,19 @@ const FirebaseAccountSetupUI={
                 user
               );
             const current=AccountState.current;
+            const localArt=current?.profile?.aceDefaultArt;
+            if(current?.firebaseUid===user.uid&&localArt!==artAtLoad){
+              const mergedArt={...authoritative.profile.aceDefaultArt};
+              for(const [id,value] of Object.entries(localArt||{})){
+                if(artAtLoad?.[id]!==value)mergedArt[id]=value;
+              }
+              authoritative.profile.aceDefaultArt=mergedArt;
+            }
+            const changedCardIds=Object.keys({
+              ...current?.profile?.aceDefaultArt,...authoritative.profile.aceDefaultArt
+            }).filter(id=>(current?.profile?.aceDefaultArt?.[id]===false)!==
+              (authoritative.profile.aceDefaultArt?.[id]===false)||
+              current?.characterRecords?.[id]!==authoritative.characterRecords[id]);
             const progressChanged=typeof CharacterRecordProgressionService!=='undefined'&&
               CharacterRecordProgressionService.authoritativeProgress!==progressAtLoad;
             if(current?.firebaseUid===user.uid&&
@@ -127,6 +141,7 @@ const FirebaseAccountSetupUI={
               :null;
             FirebaseAccountCacheService.save({
               ...profile,
+              profile:authoritative.profile,
               characterRecords:authoritative.recordSettlementPending===true
                 ?(confirmed?.characterRecords||profile.characterRecords||{})
                 :authoritative.characterRecords,
@@ -161,6 +176,11 @@ const FirebaseAccountSetupUI={
                     .snapshot(
                       authoritative
                     );
+              }
+              if(changedCardIds.length&&typeof GameEvents!=='undefined'){
+                GameEvents.emit('character-record-changed',{
+                  characterIds:changedCardIds,local:true
+                });
               }
             }
 

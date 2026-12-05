@@ -1,6 +1,22 @@
 
 'use strict';
 
+// Keep network wall time and requestAnimationFrame timestamps independent of combat time.
+const DuelSimulationClock={
+  pausedAt:null,
+  pausedDuration:0,
+  rawNow(){return globalThis.performance.now()},
+  at(raw){return (this.pausedAt??raw)-this.pausedDuration},
+  pause(){if(this.pausedAt===null)this.pausedAt=this.rawNow()},
+  resume(){
+    if(this.pausedAt===null)return;
+    this.pausedDuration+=Math.max(0,this.rawNow()-this.pausedAt);
+    this.pausedAt=null;
+  }
+};
+const performance={now:()=>DuelSimulationClock.at(DuelSimulationClock.rawNow())};
+
+
 
 // ============================================================
 // 00. BOOT / MOBILE GUARD — 모바일 감지, PC 전용 게임
@@ -205,6 +221,8 @@ const HelpTabs = Object.freeze({
       el.textContent = String(GAME_DATA.dodge.cost);
     });
     const safe = ['how','controls','status'].includes(name) ? name : 'how';
+    const scroll=document.querySelector('.duels-help-scroll');
+    if(scroll&&!scroll.querySelector(`[data-help-page="${safe}"].active`))scroll.scrollTop=0;
     document.querySelectorAll('[data-help-tab]').forEach(el => el.classList.toggle('active', el.dataset.helpTab === safe));
     document.querySelectorAll('[data-help-page]').forEach(el => el.classList.toggle('active', el.dataset.helpPage === safe));
   }
@@ -542,9 +560,6 @@ const AccountUI = Object.freeze({
     this.updateChip();
     requestAnimationFrame(()=>{
       ProfileSettingsUI.render();
-      if(!account.isGuest){
-        CharacterRecordService.loadAllRankings().catch(()=>{});
-      }
       InviteLinkService.consume();
 
       const prewarmCharacterSelection=()=>{
@@ -672,9 +687,17 @@ const FirebaseProfilePersistenceService=Object.freeze({
     )throw new Error('현재 Google 계정과 듀얼즈 계정이 일치하지 않습니다.');
 
     await fb.upsertOwnProfile(data);
+    const current=AccountState.current?.firebaseUid===user.uid
+      ?AccountState.current
+      :account;
     const next={
-      ...account,
-      ...data,
+      ...current,
+      displayName:data.displayName,
+      mainCharacterId:data.mainCharacterId,
+      mainCharacterExplicit:data.mainCharacterExplicit,
+      profile:{...data.profile,...current.profile,
+        mainCharacterId:data.mainCharacterId,
+        mainCharacterExplicit:data.mainCharacterExplicit},
       firebaseUid:user.uid,
       accountId:user.uid,
       firebaseAccount:true
@@ -943,6 +966,7 @@ const FirebaseAccountSetupUI={
         'firebase'
       );
 
+      const artAtLoad=cachedAccount.profile.aceDefaultArt;
       const progressAtLoad=typeof CharacterRecordProgressionService!=='undefined'
         ?CharacterRecordProgressionService.authoritativeProgress
         :null;
@@ -958,6 +982,19 @@ const FirebaseAccountSetupUI={
                 user
               );
             const current=AccountState.current;
+            const localArt=current?.profile?.aceDefaultArt;
+            if(current?.firebaseUid===user.uid&&localArt!==artAtLoad){
+              const mergedArt={...authoritative.profile.aceDefaultArt};
+              for(const [id,value] of Object.entries(localArt||{})){
+                if(artAtLoad?.[id]!==value)mergedArt[id]=value;
+              }
+              authoritative.profile.aceDefaultArt=mergedArt;
+            }
+            const changedCardIds=Object.keys({
+              ...current?.profile?.aceDefaultArt,...authoritative.profile.aceDefaultArt
+            }).filter(id=>(current?.profile?.aceDefaultArt?.[id]===false)!==
+              (authoritative.profile.aceDefaultArt?.[id]===false)||
+              current?.characterRecords?.[id]!==authoritative.characterRecords[id]);
             const progressChanged=typeof CharacterRecordProgressionService!=='undefined'&&
               CharacterRecordProgressionService.authoritativeProgress!==progressAtLoad;
             if(current?.firebaseUid===user.uid&&
@@ -973,6 +1010,7 @@ const FirebaseAccountSetupUI={
               :null;
             FirebaseAccountCacheService.save({
               ...profile,
+              profile:authoritative.profile,
               characterRecords:authoritative.recordSettlementPending===true
                 ?(confirmed?.characterRecords||profile.characterRecords||{})
                 :authoritative.characterRecords,
@@ -1007,6 +1045,11 @@ const FirebaseAccountSetupUI={
                     .snapshot(
                       authoritative
                     );
+              }
+              if(changedCardIds.length&&typeof GameEvents!=='undefined'){
+                GameEvents.emit('character-record-changed',{
+                  characterIds:changedCardIds,local:true
+                });
               }
             }
 
@@ -2204,7 +2247,7 @@ const CHARACTER_DATA=freezeCharacterData({
             resource: "health",
             recipient: "target",
             targetRelations: ["self", "ally"],
-            amount: 200
+            amount: 150
           },
 
         ],
@@ -2228,8 +2271,7 @@ const CHARACTER_DATA=freezeCharacterData({
             shape: "circle",
             range: characterValue("attacks.counter.range"),
             targetRelations: ["self", "ally"],
-            applyHitEffects: true,
-            predictiveConsumeOnContact: true
+            applyHitEffects: true
           },
           {
             type: "resource.restore",
@@ -2237,7 +2279,7 @@ const CHARACTER_DATA=freezeCharacterData({
             resource: "health",
             recipient: "target",
             targetRelations: ["self", "ally"],
-            amountRef: {type: "summon-field-modifier", stateKey: "toolbox", stat: "regeneration", multiplier: 5}
+            amount: 150
           },
 {"type": "effect.spawn", "when": "after-attack", "renderType": "weaponImageEcho", "position": "source", "target": "source", "duration": 650, "expansion": 0.55, "imageAlpha": 1, "oncePerExecution": true, "imageConfig": {"renderType": "weaponImage", "style": "toolbox", "scale": 1.65}}
 ],
@@ -3691,8 +3733,7 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "delivery.projectile",
           "speed": 22,
-          "radius": 12,
-          "predictiveConsumeOnContact": false
+          "radius": 12
         },
         {
           "type": "projectile.return",
@@ -4866,7 +4907,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "role": 4
   },
   "stats": {
-    "maxHealth": 1000,
+    "maxHealth": 1100,
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
@@ -5014,7 +5055,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "spirit": {
       "id": "summon.elin.spirit",
       "name": "유령",
-      "maxHealth": 1000,
+      "maxHealth": 1100,
       "respawnDelay": 7000,
       "respawnHealth": {
         "$ref": "summons.spirit.maxHealth"
@@ -5286,7 +5327,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "targetRelations": [
             "ally"
           ],
-          "amount": 200,
+          "amount": 150,
           "onRestoredEffects": [
             {
               "type": "effect.spawn",
@@ -17474,7 +17515,6 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "projectile.impact",
           "attackIds": [
-            "attack.tadta.vine-tick",
             "attack.tadta.vine-slow-field"
           ],
           "field": {
@@ -17491,6 +17531,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "interval": 1000,
             "intervalMode": "per-target",
             "triggerOnEnter": false,
+            "damageOnPlacement": true,
             "attackId": "attack.tadta.vine-tick",
             "damageOnTrigger": true
           }
@@ -19572,7 +19613,6 @@ const CHARACTER_DATA=freezeCharacterData({
           {type: "projectile.pierce", targets: true, walls: true},
           {
             type: "projectile.impact",
-            attackIds: ["attack.sor.rmb-impact"],
             field: {
               type: "field.area",
               stateKey: "sor-static-field",
@@ -19586,6 +19626,8 @@ const CHARACTER_DATA=freezeCharacterData({
               intervalMode: "per-target",
               triggerOnEnter: false,
               attackId: "attack.sor.field-tick",
+              damageOnPlacement: true,
+              placementAttackId: "attack.sor.rmb-impact",
               damageOnTrigger: true,
               onTrigger: [
                 {
@@ -19852,6 +19894,7 @@ const CHARACTER_DATA=freezeCharacterData({
           {
             type: "projectile.impact",
             reasons: ["range", "boundary", "target-point"],
+            authoritativeTerminal: true,
             attackIds: ["attack.jerry.grenade-explosion"]
           },
         {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"drum-grenade-launcher"}
@@ -19903,7 +19946,7 @@ const CHARACTER_DATA=freezeCharacterData({
               showLink: false
             }
           },
-          {type: "projectile.impact", attackIds: ["attack.jerry.c4-explosion"]},
+          {type: "projectile.impact", authoritativeTerminal: true, attackIds: ["attack.jerry.c4-explosion"]},
         {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"on-delivery","stateKey":"jerry-weapon-spin","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"jerry-c4-pack"}
         ],
         tags: ["스킬"]
@@ -22549,7 +22592,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "끈끈이",
       "attack": "counter",
       "detailAttack": "stickyTick",
-      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.2.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.2.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
+      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.1.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.1.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
     }
   ],
   "summonSpecs": [
@@ -22943,19 +22986,6 @@ const CHARACTER_DATA=freezeCharacterData({
       "effectsOnly": false,
       "modules": [
         {
-          "type": "delivery.area",
-          "shape": "circle",
-          "range": {
-            "$ref": "attacks.stickyField.range"
-          },
-          "wallPolicy": "block",
-          "targetRelations": [
-            "enemy"
-          ],
-          "applyHitEffects": true,
-          "render": false
-        },
-        {
           "type": "movement.neutralize-knockback",
           "target": "hit-target",
           "direction": "away-from-impact",
@@ -22981,6 +23011,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "intervalMode": "per-target",
           "triggerOnEnter": false,
           "attackId": "attack.lime.sticky-tick",
+          "damageOnPlacement": true,
+          "placementAttackId": "attack.lime.sticky-field",
           "damageOnTrigger": true,
           "onTrigger": [
             {
@@ -22998,7 +23030,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "presentation": {
             "type": "slowZoneAppear",
             "r": {
-              "$ref": "attacks.stickyField.modules.2.range"
+              "$ref": "attacks.stickyField.modules.1.range"
             },
             "color": "193,250,177"
           }
@@ -24820,7 +24852,7 @@ const CHARACTER_DATA=freezeCharacterData({
       rmb: {
         id: "attack.nare.rmb",
         damageRatio: 1.3333333333333333,
-        cost: 400,
+        cost: 650,
         cd: 1200,
         range: 2200,
         presentation: {color: "#b8dcff"},
@@ -24836,14 +24868,6 @@ const CHARACTER_DATA=freezeCharacterData({
             expireAtRange: false
           },
           {type: "projectile.pierce", targets: true, walls: true},
-          {
-            type: "movement.knockback",
-            target: "hit-target",
-            direction: "away-from-impact",
-            distance: 180,
-            speed: 14,
-            oncePerExecution: true
-          },
           {
             type: "projectile.presentation",
             kind: "range-projectile",
@@ -25958,6 +25982,7 @@ const CHARACTER_DATA=freezeCharacterData({
               intervalMode: "per-target",
               triggerOnEnter: false,
               attackId: "attack.nyu.sword-field-tick",
+              damageOnPlacement: true,
               damageOnTrigger: true,
               bindToProjectile: true,
               presentation: {
@@ -30275,9 +30300,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "ingredientCapacity": 10.0,
     "fryingPanIngredientGain": 1.0,
     "counterIngredientGain": 1.0,
-    "ingredientHealAmount": 200,
-    "mealHealthAmountPerIngredient": 200,
-    "mealStaminaAmountPerIngredient": 400,
+    "ingredientHealAmount": 150,
+    "mealHealthAmountPerIngredient": 150,
+    "mealStaminaAmountPerIngredient": 300,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
@@ -30286,8 +30311,8 @@ const CHARACTER_DATA=freezeCharacterData({
     "mealReadyStateKey": "cooking:meal-ready",
     "ingredientColor": "#ffd08a",
     "mealColor": "#ffe2ad",
-    "mealCapacity": 5.0,
-    "cookBatchCapacity": 5.0,
+    "mealCapacity": 5,
+    "cookBatchCapacity": 5,
     "cookDuration": 500,
     "mealPushAttackId": "attack.dira.meal-push",
     "ingredientConsumeCount": 1
@@ -30429,7 +30454,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB FOOD",
       "name": "최상급 요리",
       "attack": "meal",
-      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "완성도에 비례해 주변 적 넉백"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
     },
     {
       "key": "L-Shift",
@@ -30539,7 +30564,6 @@ const CHARACTER_DATA=freezeCharacterData({
           "amount": {
             "$ref": "cooking.ingredientHealAmount"
           },
-          "applyHealingModifier": false,
           "targetRelations": [
             "ally"
           ],
@@ -30765,7 +30789,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "when": "on-hit",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 240,
+          "distance": 32,
           "speed": 20,
           "oncePerExecution": true
         }
@@ -32939,6 +32963,8 @@ const CHARACTER_DATA=freezeCharacterData({
             "wallPolicy": "ignore",
             "duration": 3000,
             "attackId": "attack.siro.rainTick",
+            "damageOnPlacement": true,
+            "placementAttackId": "attack.siro.rainArrival",
             "damageOnTrigger": true,
             "targetRelations": [
               "enemy"
@@ -32967,9 +32993,6 @@ const CHARACTER_DATA=freezeCharacterData({
               "visibility": "all"
             }
           },
-          "attackIds": [
-            "attack.siro.rainArrival"
-          ],
           "previewAttackIds": []
         },
         {
@@ -33636,7 +33659,7 @@ const CHARACTER_DATA=freezeCharacterData({
   "title": "북극 늑대",
   "color": "#2d6de0",
   "classification": {
-    "style": 5,
+    "style": 6,
     "range": 0,
     "role": 6
   },
@@ -36125,7 +36148,7 @@ const CHARACTER_DATA=freezeCharacterData({
           ],
           "oncePerExecution": true,
           "presentation": "ability",
-          "amount": 600
+          "amount": 450
         },
         {
           "type": "modifier.set",
@@ -39684,120 +39707,6 @@ const CharacterPortraitService=Object.freeze({
   }
 });
 
-/* 캐릭터 카드 통계 / 랭킹 */
-let characterCardTopPlayerBaseline=null;
-const CharacterCardLayoutService=Object.freeze({
-  measureBaseline(root=document){
-    let best=null;
-
-    for(const card of root.querySelectorAll('.char-card')){
-      if(
-        card.classList.contains('char-card-compact-lines')
-      )continue;
-
-      const badge=
-        card.querySelector(
-          ':scope > .char-top-player-badge'
-        );
-      if(!badge||badge.hidden)continue;
-
-      const top=
-        badge.offsetTop;
-      if(!Number.isFinite(Number(top)))continue;
-
-      if(best===null||top>best){
-        best=top;
-      }
-    }
-
-    if(best!==null){
-      characterCardTopPlayerBaseline=best;
-    }
-
-    return characterCardTopPlayerBaseline;
-  },
-  sync(card){
-    if(!card?.classList)return false;
-
-    card.classList.remove(
-      'char-card-compact-lines'
-    );
-    card.style.removeProperty(
-      '--top-player-shift'
-    );
-
-    const badge=
-      card.querySelector(
-        ':scope > .char-top-player-badge'
-      );
-    if(!badge||badge.hidden)return false;
-
-    const stats=
-      card.querySelector(
-        ':scope > .char-stats'
-      );
-    if(!stats)return false;
-
-    let wrapped=false;
-    for(const row of stats.children){
-      const style=getComputedStyle(row);
-      const lineHeight=
-        Number.parseFloat(style.lineHeight)||
-        Number.parseFloat(style.fontSize)*1.32||
-        15;
-      if(
-        row.getBoundingClientRect().height>
-        lineHeight*1.55
-      ){
-        wrapped=true;
-        break;
-      }
-    }
-
-    if(wrapped){
-      card.classList.add(
-        'char-card-compact-lines'
-      );
-    }
-
-    requestAnimationFrame(()=>{
-      const baseline=
-        this.measureBaseline(
-          card.closest(
-            '#scr-select,#scr-between'
-          )||document
-        );
-
-      if(
-        wrapped&&
-        baseline!==null
-      ){
-        const current=
-          badge.offsetTop;
-        const delta=
-          Math.round(
-            Number(baseline)-
-            Number(current)
-          );
-
-        card.style.setProperty(
-          '--top-player-shift',
-          `${delta}px`
-        );
-      }
-    });
-
-    return wrapped;
-  },
-  schedule(card){
-    if(!card)return false;
-    requestAnimationFrame(()=>
-      this.sync(card)
-    );
-    return true;
-  }
-});
-
 const CharacterTitleService=Object.freeze({
   titles:Object.freeze(Object.fromEntries(
     Object.values(GAME_DATA.characters).map(character=>[character.id,character.title])
@@ -39846,9 +39755,6 @@ const CharacterTitleService=Object.freeze({
 
       if(!visible){
         title?.remove();
-        CharacterCardLayoutService.schedule(
-          card
-        );
         return false;
       }
 
@@ -39864,9 +39770,6 @@ const CharacterTitleService=Object.freeze({
 
       title.textContent=
         this.get(characterId);
-      CharacterCardLayoutService.schedule(
-        card
-      );
       return true;
     };
 
@@ -39882,14 +39785,7 @@ const CharacterTitleService=Object.freeze({
 const CharacterRecordService=Object.freeze({
   rankingCache:new Map(),
   rankingCacheMs:30000,
-  allRankingState:{characters:{},loadedAt:0,promise:null},
-  clearRankingCache(){
-    this.rankingCache.clear();
-    this.allRankingState.characters={};
-    this.allRankingState.loadedAt=0;
-    this.allRankingState.promise=null;
-    return true;
-  },
+  rankingRequests:new Map(),
   masteryTiers:Object.freeze([
     Object.freeze({id:'master',name:'마스터 I',min:12000,gradient:'linear-gradient(135deg,#ffe34f,#ff9d38,#a86cff,#6f3dd6)',glow:'rgba(205,120,255,.72)',text:'#f0c3ff'}),
     Object.freeze({id:'platinum',name:'플레티넘',min:8000,gradient:'linear-gradient(135deg,#76d8ff,#9eeeff,#aaf2c1,#66d991)',glow:'rgba(105,225,205,.72)',text:'#8fe8cf'}),
@@ -39899,100 +39795,6 @@ const CharacterRecordService=Object.freeze({
     Object.freeze({id:'bronze',name:'브론즈',min:500,gradient:'linear-gradient(135deg,#5f2f18,#a95625,#d07a3b,#713419)',glow:'rgba(184,86,37,.58)',text:'#d98248'}),
     Object.freeze({id:'none',name:'없음',min:0,gradient:'linear-gradient(135deg,#27313d,#3a4654)',glow:'rgba(80,100,120,.12)',text:'#7e8995'})
   ]),
-  normalizeAllRankings(payload){
-    const source=
-      payload?.characters&&
-      typeof payload.characters==='object'&&
-      !Array.isArray(payload.characters)
-        ?payload.characters
-        :{};
-
-    const characters={};
-
-    for(const [characterId,entries] of Object.entries(source)){
-      if(!ProfileCharacterService.has(characterId))continue;
-      characters[characterId]=this.normalizeRanking(entries,characterId);
-    }
-
-    return characters;
-  },
-  refreshTopPlayerBadges(root=document){
-    for(const card of root.querySelectorAll?.('.char-card[data-id]')||[]){
-      const ownerPid=String(card.dataset.masteryPid||'');
-      const account=ownerPid
-        ?(ownerPid===String(RoomService.localPid||'')
-          ?AccountState.current
-          :RoomService.members.get(ownerPid)?.profile)
-        :(card._recordAccountData||AccountState.current);
-      const accountId=String(account?.firebaseUid||account?.accountId||'').trim();
-      const enabled=!!accountId&&!account?.isGuest;
-      const characterId=card.dataset.id;
-      const topAccountId=String(
-        this.allRankingState.characters?.[characterId]?.[0]?.accountId||
-        ''
-      ).trim();
-      const shouldShow=enabled&&topAccountId===accountId;
-      let badge=card.querySelector(':scope > .char-top-player-badge');
-
-      if(shouldShow){
-        if(!badge){
-          badge=document.createElement('div');
-          badge.className='char-top-player-badge';
-          badge.textContent='TOP-PLAYER';
-          card.appendChild(badge);
-        }
-        badge.hidden=false;
-      }else if(badge){
-        badge.remove();
-      }
-
-      CharacterCardLayoutService.schedule(
-        card
-      );
-    }
-  },
-  async loadAllRankings(force=false){
-    const state=this.allRankingState;
-    const now=Date.now();
-
-    if(
-      !force&&
-      state.loadedAt&&
-      now-state.loadedAt<this.rankingCacheMs
-    ){
-      this.refreshTopPlayerBadges();
-      return state.characters;
-    }
-
-    if(state.promise&&!force)return state.promise;
-
-    state.promise=(async()=>{
-      const body=await AccountService.request(
-        '/ranking/characters?limit=3',
-        {method:'GET'}
-      );
-
-      const characters=this.normalizeAllRankings(body);
-      state.characters=characters;
-      state.loadedAt=Date.now();
-
-      for(const [characterId,entries] of Object.entries(characters)){
-        this.rankingCache.set(characterId,{
-          entries,
-          loadedAt:state.loadedAt
-        });
-      }
-
-      this.refreshTopPlayerBadges();
-      return characters;
-    })();
-
-    try{
-      return await state.promise;
-    }finally{
-      state.promise=null;
-    }
-  },
   stats(
     characterId,
     account=AccountState.current
@@ -40139,7 +39941,6 @@ const CharacterRecordService=Object.freeze({
       characterId,
       points
     );
-    this.refreshTopPlayerBadges({querySelectorAll:()=>[card]});
   },
   applyHudIconStyle(
     icon,
@@ -40199,25 +40000,31 @@ const CharacterRecordService=Object.freeze({
       .sort((a,b)=>b.score-a.score||a.displayName.localeCompare(b.displayName,'ko'))
       .slice(0,3);
   },
-  async ranking(characterId,force=false){
+  async ranking(characterId){
     if(!ProfileCharacterService.has(characterId))throw new Error('존재하지 않는 캐릭터입니다.');
 
     const cached=this.rankingCache.get(characterId);
-    if(!force&&cached&&Date.now()-cached.loadedAt<this.rankingCacheMs){
-      return cached.entries;
+    if(cached&&Date.now()-cached.loadedAt<this.rankingCacheMs)return cached.entries;
+
+    const pending=this.rankingRequests.get(characterId);
+    if(pending)return pending;
+
+    const request=(async()=>{
+      const body=await AccountService.request('/ranking/character',{
+        method:'POST',
+        body:JSON.stringify({charId:characterId,limit:3})
+      });
+      const entries=this.normalizeRanking(body,characterId);
+      this.rankingCache.set(characterId,{entries,loadedAt:Date.now()});
+      return entries;
+    })();
+
+    this.rankingRequests.set(characterId,request);
+    try{
+      return await request;
+    }finally{
+      this.rankingRequests.delete(characterId);
     }
-
-    const body=await AccountService.request('/ranking/character',{
-      method:'POST',
-      body:JSON.stringify({
-        charId:characterId,
-        limit:3
-      })
-    });
-
-    const entries=this.normalizeRanking(body,characterId);
-    this.rankingCache.set(characterId,{entries,loadedAt:Date.now()});
-    return entries;
   },
   resetCardView(card){
     if(!card)return false;
@@ -40639,6 +40446,24 @@ const MatchResultSubmissionService=Object.freeze({
           // A retry always uses the original settlement ID.
         }
         if(attempt+1<this.maxAttempts)await this.sleep(Math.min(30000,500*2**Math.min(6,attempt)));
+      }
+      // A response can be lost after the atomic score commit. Confirm the
+      // signed-in player's saved receipt without submitting the round again.
+      if(String(AccountState.current?.accountId||'')===accountId&&
+         String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')===uid){
+        try{
+          const receipt=await this.request('/match/receipt',{
+            submission:snapshot
+          });
+          if(String(AccountState.current?.accountId||'')===accountId&&
+             String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')===uid&&
+             receipt?.finalized===true&&receipt.progress&&receipt.result)return receipt;
+        }catch(receiptError){
+          console.warn('[Duels] record receipt lookup failed',{
+            roundToken:snapshot.roundToken,status:Number(receiptError?.status)||0,
+            code:String(receiptError?.code||'')
+          });
+        }
       }
       const error=new Error('레코드 서버에서 경기 결과를 확인하지 못했습니다.');
       error.code='settlement-unconfirmed';
@@ -41069,11 +40894,7 @@ const CharacterRecordProgressionService={
     return true;
   },
 
-  showRecordCorrection(
-    fromScore,
-    toScore,
-    label='레코드 정정'
-  ){
+  showRecordSettlementNotice(label){
     let element=
       document.getElementById(
         'record-delta-toast'
@@ -41093,20 +40914,8 @@ const CharacterRecordProgressionService={
       );
     }
 
-    const from=
-      Number(fromScore)||0;
-    const to=
-      Number(toScore)||0;
-
-    element.textContent=
-      `${label} · ${from} → ${to}`;
-
-    element.style.color=
-      to<from
-        ?'#ff8585'
-        :to>from
-          ?'#7fffa0'
-          :'#aab6c2';
+    element.textContent=label;
+    element.style.color='#aab6c2';
 
     element.classList.remove(
       'show'
@@ -41413,10 +41222,6 @@ const CharacterRecordProgressionService={
         profile:profileSnapshot
       });
     }
-    CharacterRecordService.clearRankingCache();
-    CharacterRecordService.loadAllRankings(true).catch(error=>{
-      console.warn('[Duels] ranking refresh failed after settlement',error);
-    });
     // A shifted account baseline is normal synchronization, not an invalid match.
     // Compare this round's awarded amount; cumulative snapshots may contain later rounds.
     if(previousOptimistic&&Number(previousOptimistic.delta)!==serverResult.delta){
@@ -41558,17 +41363,12 @@ const CharacterRecordProgressionService={
         });
 
         if(provisional){
-          const restored=
-            CharacterRecordService.points(
-              provisional.characterId,
-              AccountState.current
-            );
-
-          this.showRecordCorrection(
-            provisional.after,
-            restored,
-            error?.code==='settlement-unconfirmed'?'레코드 서버 확인 실패 · 임시 점수 취소':'레코드 정산 오류 · 점수 회수'
-          );
+          const label=error?.code==='result-conflict'
+            ?'레코드 정산 보류 · 참가자 결과 불일치'
+            :error?.code==='settlement-unconfirmed'
+              ?'레코드 서버 확인 지연'
+              :'레코드 정산 확인 실패';
+          this.showRecordSettlementNotice(label);
         }
       });
     return pending;
@@ -41633,10 +41433,6 @@ const CharacterRecordProgressionService={
           profile:profileSnapshot,
           local:true,
           reason:'mid-match-departure'
-        });
-        CharacterRecordService.clearRankingCache();
-        CharacterRecordService.loadAllRankings(true).catch(error=>{
-          console.warn('[Duels] ranking refresh failed after departure',error);
         });
         this.showRecordDelta({
           characterId,
@@ -44128,18 +43924,14 @@ const ShieldService=Object.freeze({
   clear(entity,source=entity,options={}){
     return this.set(entity,0,source,{...options,reason:String(options.reason||'clear')});
   }
-});// Modules register their own exit cleanup and optional character-slot state.
+});// Modules register their own exit cleanup.
 const CharacterExitActionService=(()=>{
   const exitHandlers=[];
-  const slotKinds=new Set();
 
   return Object.freeze({
     register(order,stop){
       exitHandlers.push({order,stop});
       exitHandlers.sort((a,b)=>a.order-b.order);
-    },
-    keepInSlot(kind){
-      slotKinds.add(kind);
     },
     removeKinds(entity,...kinds){
       let changed=false;
@@ -44147,19 +43939,6 @@ const CharacterExitActionService=(()=>{
         if(kinds.includes(state?.kind))changed=entity.actionState.delete(key)||changed;
       }
       return changed;
-    },
-    exchangeSlots(entity,outgoing,incoming){
-      if(!entity.actionState)return;
-      outgoing.actionState.clear();
-      for(const [key,state] of entity.actionState){
-        if(!slotKinds.has(state?.kind))continue;
-        outgoing.actionState.set(key,state);
-        entity.actionState.delete(key);
-      }
-      for(const [key,state] of incoming.actionState){
-        entity.actionState.set(key,state);
-      }
-      incoming.actionState.clear();
     },
     stop(entity,now=performance.now(),reason='death'){
       if(!entity)return false;
@@ -44187,9 +43966,8 @@ const EntityCharacterDeathResetService=Object.freeze({
     const preserveReplacementState=
       options?.preserveReplacementState===true;
 
-    ProjectileService.removeInstalledOwnedBy(
-      entity
-    );
+    ProjectileService.recallOwnedWeapons(entity,{defeated:true});
+    ProjectileService.removeInstalledOwnedBy(entity,{preserveFlyingTerminal:true});
 
     CharacterExitActionService.stop(entity,now);
 
@@ -44275,6 +44053,7 @@ const EntityCharacterDeathResetService=Object.freeze({
     entity.attackPreview=null;
     MovementService.finalizeForcedMotion(entity);
     entity.justCheck=null;
+    entity._justDodgeFrames=null;
     entity.justDodgeStartedAt=0;
     entity.justDodgeWindowUntil=0;
     entity.justDodgeConsumed=false;
@@ -44314,6 +44093,7 @@ const EntityRespawnService=Object.freeze({
     entity.attackPreview=null;
     entity.counterWindup=null;
     entity.justCheck=null;
+    entity._justDodgeFrames=null;
     entity.justDodgeStartedAt=0;
     entity.justDodgeWindowUntil=0;
     entity.justDodgeConsumed=false;
@@ -44730,34 +44510,27 @@ const CombatModifierService=Object.freeze({
       canUseDodge:true
     };
   },
+  immobilizingStatus(type){
+    return type==='stun'||type==='revive'||type==='neutralize'||
+      type==='freeze'||type==='sleep'||type==='bind';
+  },
   applyStatus(stats,type,data={}){
-    // CCService.add에서 이미 기본값과 입력값을 병합해 저장한다.
-    // 스탯 조회 때 같은 데이터를 다시 spread 하지 않는다.
+    // CCService.add에서 기본값과 입력값을 병합한다.
     const params=data||{};
 
-    if(
-      type==='stun'||
-      type==='revive'||
-      type==='neutralize'||
-      type==='freeze'||
-      type==='sleep'
-    ){
+    if(this.immobilizingStatus(type)){
       stats.canMove=false;
-      stats.canAct=false;
-      stats.canUseDodge=false;
       stats.speedMult=0;
+      if(type!=='bind'){
+        stats.canAct=false;
+        stats.canUseDodge=false;
+      }
       return;
     }
 
     if(type==='silence'){
       stats.canAct=false;
       stats.canUseDodge=false;
-      return;
-    }
-
-    if(type==='bind'){
-      stats.canMove=false;
-      stats.speedMult=0;
       return;
     }
 
@@ -45819,6 +45592,11 @@ const CCService=Object.freeze({
 
     if(finiteDuration>0&&typeof AttackWindupService!=='undefined'&&AttackWindupService.statusInterrupts?.(type)){
       AttackWindupService.interrupt(entity,type,{networkReplay:data.networkReplicated===true||!EntitySimulationAuthorityService.isLocal(entity)});
+    }
+
+    if(finiteDuration>0&&CombatModifierService.immobilizingStatus?.(type)&&
+      typeof ProjectileRideService!=='undefined'){
+      ProjectileRideService.interrupt(entity);
     }
 
     let storedParams=params;
@@ -47704,6 +47482,7 @@ const TriggeredAttackService=Object.freeze({
       skipWindup:
         execution.skipWindup===true,
       hitGroupSequence:execution.hitGroupSequence??null,
+      attackGroupSequence:execution.attackGroupSequence??null,
       targetEntityId:
         String(
           execution.targetEntityId||''
@@ -47735,6 +47514,7 @@ const TriggeredAttackService=Object.freeze({
       skipWindup=false,
       targetEntityId=null,
       hitGroupSequence=null,
+      attackGroupSequence=null,
       allowDefeatedSource=false,
       originAttack=null
     }={}
@@ -47782,6 +47562,7 @@ const TriggeredAttackService=Object.freeze({
         );
     }
 
+    if(Number(attackGroupSequence)>0)execution.attackGroupSequence=Number(attackGroupSequence);
     execution.networkReplay=networkReplay===true;
     execution.allowDefeatedSource=allowDefeatedSource===true;
     if(originAttack)execution.originAttackTags=TagService.attackTags(originAttack);
@@ -47925,6 +47706,7 @@ const TriggeredAttackService=Object.freeze({
           payload.executionSequence,
         broadcast:false,
         hitGroupSequence:payload.hitGroupSequence??null,
+        attackGroupSequence:payload.attackGroupSequence??null,
         skipWindup:
           payload.skipWindup===true,
         targetEntityId:
@@ -48372,7 +48154,7 @@ const ProgressStateService=Object.freeze({
     }
     return state;
   },
-  syncThresholdModifiers(entity,state){
+  syncThresholdModifiers(entity,state,enabled=true){
     if(!entity||!state)return false;
     const modules=Array.isArray(state.thresholdModifiers)
       ?state.thresholdModifiers
@@ -48384,7 +48166,7 @@ const ProgressStateService=Object.freeze({
       if(!COMBAT_BUFF_DEFS[stat])continue;
       const threshold=Number(module?.threshold)||0;
       const value=Number(state.value)||0;
-      const active=module?.strict===true?value>threshold:value>=threshold;
+      const active=enabled&&(module?.strict===true?value>threshold:value>=threshold);
       const sourceId=String(module?.sourceId||`progress:${state.stateKey}:${index}:${stat}`);
       if(active){
         const modifierValue=(Number(module?.value)||0)+(Number(module?.valuePerProgress)||0)*value;
@@ -48886,7 +48668,14 @@ const ProgressStateService=Object.freeze({
 });
 
 if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
-  CharacterExitActionService.register(90,entity=>ProgressStateService.clearAll(entity));
+  CharacterExitActionService.register(90,(entity,now,reason)=>{
+    if(reason!=='tag')return ProgressStateService.clearAll(entity);
+    for(const state of entity.actionState?.values()||[]){
+      if(state?.kind===ProgressStateService.KIND){
+        ProgressStateService.syncThresholdModifiers(entity,state,false);
+      }
+    }
+  });
 }
 
 
@@ -52702,7 +52491,7 @@ const SimulationScheduleService={
 
     for(const item of this.items){
       if(
-        item?.source===source&&
+        item?.source===source&&!item.tagPaused&&
         item?.type==='continuation'&&
         (item?.interruptibleWindup===true||item?.attackWindup===true)
       ){
@@ -52737,7 +52526,7 @@ const SimulationScheduleService={
     for(let read=0;read<this.items.length;read++){
       const item=this.items[read];
 
-      if(now<item.at){
+      if(item.tagPaused||now<item.at){
         this.items[write++]=item;
         continue;
       }
@@ -52747,7 +52536,7 @@ const SimulationScheduleService={
           item.source.abilityPending.delete(item.abilityId);
         }
 
-        if(item.source?.alive){
+        if(item.source?.alive||item.allowDefeatedSource===true){
           item.continue?.();
         }
         continue;
@@ -55775,6 +55564,7 @@ const MovementService=Object.freeze({
       return false;
     }
 
+    if(typeof ProjectileRideService!=='undefined')ProjectileRideService.interrupt(entity);
     ForcedMovementWindupInterruptService.interrupt(
       entity,
       'pull'
@@ -55808,6 +55598,7 @@ const MovementService=Object.freeze({
       );
 
     if(forcedDistance>.001){
+      if(typeof ProjectileRideService!=='undefined')ProjectileRideService.interrupt(entity);
       ForcedMovementWindupInterruptService.interrupt(
         entity,
         'knockback'
@@ -56220,6 +56011,7 @@ const EffectSpawnService=Object.freeze({
       sourceEntityId,
       attackId:r.attackId||context.attack?.id||null,
       executionSequence:r.executionSequence??context.execution?.sequence??null,
+      attackGroupSequence:r.attackGroupSequence??context.execution?.attackGroupSequence??null,
       abilityUseId:r.abilityUseId||context.abilityUseId||null,
       followSourceX:
         r.followSource===true
@@ -58340,16 +58132,20 @@ const InstalledAreaFieldService=Object.freeze({
   },
 
 
-  fieldTrigger(source,state,target,area,now){
-    if(!this.triggerReady(state,target,now)){
+  fieldTrigger(source,state,target,area,now,{onPlacement=false}={}){
+    if(!onPlacement&&!this.triggerReady(state,target,now)){
       return {triggered:false,hit:false};
     }
+
+    const placementAttackId=onPlacement?state.module?.placementAttackId:null;
+    const placementAttack=placementAttackId&&ProjectileImpactService.attackById(source,placementAttackId);
+    const attack=placementAttack?AugmentService.prepareAttack(source,placementAttack,now):state.attack;
 
     let targetReplaced=false;
     let triggered=false;
     let hit=false;
 
-    if(state.attack&&RelationService.relation(source,target)==='enemy'){
+    if(attack&&RelationService.relation(source,target)==='enemy'){
       const targetKey=this.targetKey(target);
       const alreadyDamagedInExecution=
         state.module?.skipIfExecutionAlreadyDamagedTarget===true&&
@@ -58376,7 +58172,7 @@ const InstalledAreaFieldService=Object.freeze({
       }
 
       // Field hit effects use the current field centre, even after its owner moves.
-      if(!state.execution)state.execution=AttackExecutionService.create(source,state.attack,Number(area?.angle)||0);
+      if(!state.execution)state.execution=AttackExecutionService.create(source,attack,Number(area?.angle)||0);
       if(state.execution&&area?.center){
         state.execution.impactOrigin={mode:'point',x:Number(area.center.x)||0,y:Number(area.center.y)||0,angle:Number(area.angle)||0};
       }
@@ -58385,7 +58181,7 @@ const InstalledAreaFieldService=Object.freeze({
         AttackHitTriggerService.damage({
           source,
           target,
-          attack:state.attack,
+          attack:attack,
           execution:state.execution,
           impact:{
             type:'field-area',
@@ -58411,7 +58207,7 @@ const InstalledAreaFieldService=Object.freeze({
         AttackModuleService.onHit(
           source,
           target,
-          state.attack,
+          attack,
           {
             execution:state.execution,
             hits:0,
@@ -59366,6 +59162,9 @@ const InstalledAreaFieldService=Object.freeze({
       !Number.isFinite(Number(point.y))
     )return false;
 
+    if(execution?.projectileImpactReason&&attack&&module.damageOnTrigger!==false&&module.triggerOnEnter!==true){
+      module={...module,delayProjectileFieldEntry:true};
+    }
     if(module.guardPathId){
       const pathEffect=Training.fx.find(effect=>
         effect.sourceEntityId===source.id&&effect.guardPathId===module.guardPathId
@@ -59472,6 +59271,7 @@ const InstalledAreaFieldService=Object.freeze({
       instanceId:resolvedInstanceId,
       baseStateKey,
       phase:'point',
+      placementDamagePending:module.damageOnPlacement===true,
       attack,
       execution,
       module,
@@ -59628,7 +59428,7 @@ const InstalledAreaFieldService=Object.freeze({
             :Number.isFinite(Number(presentation.initialVisibleDuration))
               ?Math.max(GAME_DATA.frameMs,Number(presentation.initialVisibleDuration)||0)
               :duration
-        },{source});
+        },{source,execution});
 
     }
 
@@ -59648,11 +59448,14 @@ const InstalledAreaFieldService=Object.freeze({
           instanceId:resolvedInstanceId,
           attackId:String(attack?.id||''),
           executionSequence:Math.max(0,Math.floor(Number(execution?.sequence)||0)),
+          attackGroupSequence:execution?.attackGroupSequence??null,
           executionDirectionAngle:Number(execution?.directionAngle)||0
         }
       );
     }
 
+    if(previous?.kind===this.KIND)state.placementDamagePending=false;
+    if(state.placementDamagePending)this.updateState(source,state,now);
     return state;
   },
 
@@ -60208,8 +60011,11 @@ const InstalledAreaFieldService=Object.freeze({
       }
     }
 
+    const onPlacement=state.placementDamagePending===true;
+    state.placementDamagePending=false;
     const mode=this.intervalMode(state.module);
     const globalDue=
+      onPlacement||
       mode!=='global'||
       this.triggerReady(
         state,
@@ -60294,6 +60100,8 @@ const InstalledAreaFieldService=Object.freeze({
             now
           );
 
+          if(state.module.delayProjectileFieldEntry===true)state.firstSeenAt.set(targetKey,now);
+
           if(
             state.module?.triggerOnEnter===false
           ){
@@ -60311,9 +60119,11 @@ const InstalledAreaFieldService=Object.freeze({
       }
 
       if(!globalDue)continue;
+      if(!onPlacement&&state.module.delayProjectileFieldEntry===true&&
+        now-(state.enteredAt.get(targetKey)??now)<Math.max(GAME_DATA.frameMs,this.interval(state.module)))continue;
 
       if(
-        mode==='per-target'&&
+        !onPlacement&&mode==='per-target'&&
         !this.triggerReady(
           state,
           target,
@@ -60342,13 +60152,8 @@ const InstalledAreaFieldService=Object.freeze({
         break;
       }
 
-      const result=this.fieldTrigger(
-        source,
-        state,
-        target,
-        area,
-        now
-      );
+      const result=this.fieldTrigger(source,state,target,area,now,{onPlacement});
+      if(onPlacement)this.markTriggered(state,target,now);
 
       if(
         state.attack&&
@@ -64207,33 +64012,14 @@ const RoomMatchLifecycleService=Object.freeze({
       !this.matchActive(room)
     )return false;
 
-    const survivors=
-      this.activeSurvivorPids(room);
-
-    if(survivors.length>1){
-      if(
-        room.duelPhase==='playing'&&
-        OnlineDuelService.active
-      ){
-        OnlineDuelService.evaluateRoundSurvivors(
-          room.roundToken
-        );
-      }
-      return false;
-    }
-
-    if(survivors.length===1){
+    if(room.duelPhase==='playing'&&DuelSimulationClock.pausedAt!==null)return false;
+    const participants=this.connectedGamePlayerPids(room);
+    if(participants.length===1){
       room.abortMatchToRoom(reason);
       return true;
     }
-
-    if(
-      room.duelPhase==='playing'&&
-      OnlineDuelService.active
-    ){
-      OnlineDuelService.evaluateRoundSurvivors(
-        room.roundToken
-      );
+    if(room.duelPhase==='playing'&&OnlineDuelService.active){
+      OnlineDuelService.evaluateRoundSurvivors(room.roundToken);
     }
     return false;
   },
@@ -64294,6 +64080,7 @@ const RoomMatchLifecycleService=Object.freeze({
         member.team;
 
       this.markDeparted(room,pid);
+      if(room.duelPhase==='playing'&&!room._combatPause)room.beginCombatPause();
       this.removePeerEntity(pid);
 
       if(
@@ -64338,6 +64125,7 @@ const RoomMatchLifecycleService=Object.freeze({
         OnlineDuelService.eliminateDepartedPlayer(
           pid
         );
+        room.checkCombatPauseReady();
 
         if(
           this.reevaluateRemainingPlayers(
@@ -64525,7 +64313,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-field-clear',
   'duel-field-resolved',
   'duel-projectile-impact-confirmed',
-  'duel-projectile-path-clear',
+  'duel-direct-projectile-commit',
   'duel-projectile-relay',
   'duel-projectile-redirect',
   'duel-projectile-guard-resolved',
@@ -64543,7 +64331,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-feature-state',
 ]);// One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:12, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
+  protocol:33, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -64575,7 +64363,7 @@ const RoomConnectionService={
       peer?.removeEventListener?.('connectionstatechange',checkPeer);
       peer?.removeEventListener?.('iceconnectionstatechange',checkPeer);
     };
-    const lost=()=>{if(ended)return;stop();if(current())onLost();};
+    const lost=notice=>{if(ended)return;stop();if(current())onLost(notice);};
     const checkPeer=()=>{
       if(peer?.connectionState==='failed'||peer?.connectionState==='closed'||
         peer?.iceConnectionState==='failed'||peer?.iceConnectionState==='closed')lost();
@@ -64599,7 +64387,7 @@ const RoomConnectionService={
       lastPoll=now;
       if(connection.open){
         if(now-lastAt>=timeout){lost();return;}
-        NetworkPayloadCodec.send(connection,{type:'room-ping'});
+        NetworkPayloadCodec.send(connection,{type:'room-ping',sentAt:now});
       }
       timer=this.later(poll,2000);
     };
@@ -64607,8 +64395,18 @@ const RoomConnectionService={
       if(ended||!current())return;
       const payload=NetworkPayloadCodec.decode(raw);if(!payload||typeof payload!=='object')return;
       lastAt=Date.now();
-      if(payload.type==='room-ping')NetworkPayloadCodec.send(connection,{type:'room-pong'});
-      if(payload.type==='room-leave')lost();
+      if(payload.type==='room-ping'){
+        NetworkPayloadCodec.send(connection,{type:'room-pong',sentAt:payload.sentAt,remoteAt:lastAt});
+      }
+      if(payload.type==='room-pong'){
+        const elapsed=lastAt-payload.sentAt;
+        const previous=connection._duelsClockSample;
+        if(Number.isFinite(payload.remoteAt)&&elapsed>=0&&elapsed<=1000&&
+          (!previous||elapsed<=previous.elapsed||lastAt-previous.at>10000)){
+          connection._duelsClockSample={elapsed,at:lastAt,offset:payload.remoteAt-(payload.sentAt+elapsed/2)};
+        }
+      }
+      if(payload.type==='room-leave')lost(payload);
     });
     connection.on('close',lost);connection.on('error',lost);
     connection.on('open',observeNative);
@@ -64673,13 +64471,14 @@ const RoomConnectionService={
     let c;try{c=room.peer.connect(this.peerId(room.code),{reliable:true})}catch(_){onFailure();return}
     room.attachClientConnection(c,{...options,onFailure});
   },
-  migrate(room,rank,epoch){
+  migrate(room,rank,epoch,expiresAt=null){
     const token=this.generation,started=Date.now();this.state='migrating';
     for(const id of this.timers)clearTimeout(id);this.timers.clear();
     // Invalidate the old channel before closing it; all callbacks check ownership.
     const old=room.hostConnection;room.hostConnection=null;try{old?.close()}catch(_){}
     const current=()=>this.valid(room,token)&&room._migrationEpoch===epoch&&this.state==='migrating';
-    const deadline=this.later(()=>{if(current())this.fail(room,token,'호스트 승계에 실패했습니다. 새 방에 입장해주세요.','migration')},this.migrationMs);
+    const duration=Number.isFinite(expiresAt)?Math.max(0,Math.min(this.migrationMs,expiresAt-started)):this.migrationMs;
+    const deadline=this.later(()=>{if(current())this.fail(room,token,'호스트 승계에 실패했습니다. 새 방에 입장해주세요.','migration')},duration);
     const retry=()=>{if(current())this.later(step,700)};
     const accepted=()=>{this.cancel(deadline);this.state='connected'};
     const claim=()=>{
@@ -64694,7 +64493,8 @@ const RoomConnectionService={
         for(const m of room.members.values())m.host=m.pid===room.localPid;
         const local=room.localMember();if(local){local.connected=true;local.departed=false;local.spectating=false}
         RoomUI.setStatus('현재 방의 호스트입니다.');RoomUI.render();
-        if(RoomMatchLifecycleService.reevaluateRemainingPlayers(room))return;
+        room.reconcileMigratedConnections();
+        if(room.duelPhase!=='playing'&&RoomMatchLifecycleService.reevaluateRemainingPlayers(room))return;
         OnlineDuelService.applyRosterUpdate({mode:room.matchMode,activeMatchPids:room.matchPids(),members:[...room.members.values()],scores:room.scoreObject(),selections:room.selectionObject(),augments:room.augmentObject()});
         room.broadcast();room.resumeDelegatedHostPhase();
       });
@@ -64709,11 +64509,11 @@ const RoomConnectionService={
     };
     const step=()=>{
       if(!current())return;
-      if(Date.now()-started>=4000*rank+150){claim();return}
+      if(Date.now()-started>=4000*rank+250){claim();return}
       const connect=()=>this.connect(room,token,{migration:true,desiredPid:room.localPid,onAccepted:accepted},retry);
       if(room.peer?.open&&!room.peer.destroyed)connect();else this.clientPeer(room,token,connect,'migration',retry);
     };
-    this.later(step,150);
+    this.later(step,250);
   }
 };
 
@@ -64732,6 +64532,7 @@ const RoomService={
   _hostTriedCodes:new Set(),
   _joinSequence:0,
   _migrationEpoch:0,
+  _combatPause:null,_combatPauseSeq:0,_combatPauseTimer:0,_combatResumeTimer:0,
   _migrationTimer:0,
   _migrationReconnectTimer:0,
   _pendingMigrationMatchAbort:false,
@@ -64762,6 +64563,7 @@ const RoomService={
     try{localStorage.setItem('duels-room-settings-v1',JSON.stringify(data))}catch(_){}
   },
   reset(){
+    this.clearCombatPause();
     RoomConnectionService.dispose(this);this.roomInstance='';
     this.members.clear();this.localPid=null;this.code='';this.isHost=false;this.serverMatchId='';
     this.settings=this.savedRoomSettings();
@@ -65142,6 +64944,7 @@ const RoomService={
     return true;
   },
   sendGameplay(payload){
+    if(DuelSimulationClock.pausedAt!==null&&payload.type!=='duel-combat-pause-ready'&&ROOM_GAMEPLAY_PACKET_TYPES.has(payload.type))return false;
     const packet={
       ...payload,
       sourcePid:this.localPid
@@ -65421,6 +65224,7 @@ const RoomService={
   resetMatchRuntimeForSelection({
     participants=null
   }={}){
+    this.clearCombatPause();
     this.duelSelections.clear();this.tagRosters.clear();
     this.characterReady.clear();
     this.startAugmentChoices.clear();
@@ -65978,6 +65782,7 @@ const RoomService={
         :[];
 
     this.resolvedRoundTokens.add(token);
+    this.clearCombatPause();
     this.duelPhase='round-result';
 
     const resolvedWinnerTeam=
@@ -66513,6 +66318,7 @@ const RoomService={
   abortLocalMatchToRoom(
     reason='플레이어 이탈로 매치가 종료되었습니다.'
   ){
+    this.clearCombatPause();
     clearTimeout(this._startCountdownTimer);
     clearTimeout(this._betweenCountdownTimer);
     clearTimeout(this._roundResolveTimer);
@@ -66653,6 +66459,7 @@ const RoomService={
   },
   receiveGameplay(pid,payload){
     if(!payload||typeof payload!=='object')return false;
+    if(payload.type==='duel-combat-pause-ready')return this.receiveCombatPauseReady(pid,payload);
 
     if(
       payload.type===
@@ -66817,7 +66624,16 @@ const RoomService={
       return true;
     }
 
+    if(payload.type==='duel-direct-projectile-commit'&&pid!==String(payload.projectileOwnerPid||''))return false;
+    if(this.isHost&&payload.type==='duel-direct-projectile-commit'){
+      const sample=this.connections.get(pid)?._duelsClockSample;
+      if(sample&&Date.now()-sample.at<=12000&&Number.isFinite(payload.sentAt)){
+        payload={...payload,hostContactSentAt:payload.sentAt-sample.offset};
+      }
+    }
+
     if(ROOM_GAMEPLAY_PACKET_TYPES.has(payload.type)){
+      if(DuelSimulationClock.pausedAt!==null)return false;
       OnlineDuelService.receive(pid,payload);
       if(this.isHost){
         this.sendToPeers(
@@ -66929,10 +66745,16 @@ const RoomService={
                   type:'room-assign',
                   pid,
                   migration:true,
+                  hostAt:Date.now(),
                   state:this.snapshot()
                 }
               );
 
+              if(this._combatPause){
+                NetworkPayloadCodec.send(connection,this._combatPause.packet);
+                if(this._combatPause.outcome)NetworkPayloadCodec.send(connection,this._combatPause.outcome);
+              }
+              this.reconcileMigratedConnections();
               this.broadcast();
               return;
             }
@@ -67233,6 +67055,18 @@ const RoomService={
       return true;
     }
 
+    if(payload.type==='duel-combat-pause'){
+      if(this.duelPhase!=='playing'||payload.roundToken!==this.roundToken)return false;
+      if(this._combatPause?.packet.id===payload.id)return true;
+      clearTimeout(this._combatResumeTimer);
+      this._combatResumeTimer=0;
+      this._combatPause={packet:payload};
+      this.freezeCombat();
+      this.sendGameplay({type:'duel-combat-pause-ready',id:payload.id,roundToken:payload.roundToken});
+      return true;
+    }
+    if(payload.type==='duel-combat-resume'||payload.type==='duel-combat-abort')return this.scheduleCombatOutcome(payload);
+
     if(payload.type==='duel-member-left'){
       const pid=String(payload.pid||'');
       const member=this.members.get(pid);
@@ -67320,11 +67154,13 @@ const RoomService={
     }
 
     if(payload.type==='duel-match-abort'){
+      const alreadyReturned=this.duelPhase==='room';
+      this.clearCombatPause();
       if(payload.state){
         this.acceptState(payload.state);
       }
       this.duelPhase='room';
-      OnlineDuelService.returnToRoomAfterMatch();
+      if(!alreadyReturned)OnlineDuelService.returnToRoomAfterMatch();
       RoomUI.setStatus(
         payload.reason||
         '플레이어 이탈로 매치가 종료되었습니다.'
@@ -67478,6 +67314,7 @@ const RoomService={
       payload.type===
         'duel-spectator-start'
     ){
+      this.clearCombatPause();
       this.duelPhase='playing';
       this.currentRound=Math.max(
         1,
@@ -67522,6 +67359,7 @@ const RoomService={
       payload.type===
         'duel-round-result'
     ){
+      this.clearCombatPause();
       this.duelPhase=
         payload.matchOver
           ?'match-result'
@@ -67629,6 +67467,17 @@ const RoomService={
       return true;
     }
 
+    if(payload.type==='room-closed'){
+      OnlineDuelService.stop({
+        returnToRoom:false
+      });
+      this.reset();
+      RoomUI.showLobby(
+        '방이 종료되었습니다.'
+      );
+      return true;
+    }
+
     if(
       ROOM_GAMEPLAY_PACKET_TYPES.has(payload.type)||
       ROOM_CHAT_PACKET_TYPES.has(payload.type)
@@ -67645,16 +67494,6 @@ const RoomService={
       return true;
     }
 
-    if(payload.type==='room-closed'){
-      OnlineDuelService.stop({
-        returnToRoom:false
-      });
-      this.reset();
-      RoomUI.showLobby(
-        '방이 종료되었습니다.'
-      );
-      return true;
-    }
 
     return false;
   },
@@ -67669,8 +67508,13 @@ const RoomService={
       try{connection.close()}catch(_){}
       if(onFailure)onFailure();else RoomConnectionService.fail(this,token,message||'방 연결이 종료되었습니다.','join');
     };
-    const deadline=RoomConnectionService.later(()=>fail('방 연결 시간이 초과되었습니다.'),RoomConnectionService.handshakeMs);
-    connection.on('open',()=>{if(current())NetworkPayloadCodec.send(connection,this.helloPacket({migration,desiredPid}))});
+    const deadline=RoomConnectionService.later(()=>fail('방 연결 시간이 초과되었습니다.'),migration?RoomConnectionService.migrationHandshakeMs:RoomConnectionService.handshakeMs);
+    let helloAt=null;
+    connection.on('open',()=>{
+      if(!current())return;
+      helloAt=Date.now();
+      NetworkPayloadCodec.send(connection,this.helloPacket({migration,desiredPid}));
+    });
     connection.on('data',raw=>{
       if(!current())return;
       const payload=NetworkPayloadCodec.decode(raw);if(!payload||typeof payload!=='object')return;
@@ -67683,6 +67527,10 @@ const RoomService={
         const state=payload.state;
         if(assigned||!state||state.protocol!==RoomConnectionService.protocol||state.code!==this.code||!state.roomInstance||!Array.isArray(state.members)||!state.members.some(m=>m.pid===payload.pid&&m.sessionKey===this.localSessionKey))return;
         if(migration&&(payload.migration!==true||payload.pid!==desiredPid||state.roomInstance!==this.roomInstance||state.migrationEpoch!==this._migrationEpoch))return;
+        if(migration&&helloAt!==null&&Number.isFinite(payload.hostAt)){
+          const elapsed=Date.now()-helloAt;
+          connection._duelsClockSample={elapsed,at:Date.now(),offset:payload.hostAt-helloAt-elapsed/2};
+        }
         assigned=true;RoomConnectionService.cancel(deadline);this.roomInstance=state.roomInstance;
         RoomConnectionService.state='connected';if(onAccepted)onAccepted();this.handleClientPacket(payload);return;
       }
@@ -67690,14 +67538,21 @@ const RoomService={
       if(payload.type==='room-state'&&(payload.roomInstance!==this.roomInstance||payload.protocol!==RoomConnectionService.protocol))return;
       this.handleClientPacket(payload);
     });
-    const disconnected=()=>{
+    const disconnected=notice=>{
       if(!current())return;
       if(!assigned){fail();return}
       finished=true;RoomConnectionService.cancel(deadline);this.hostConnection=null;
       try{connection.close()}catch(_){}
-      this.beginHostMigration();
+      if(this.duelPhase==='room'){
+        this.handleClientPacket({type:'room-closed'});
+        return;
+      }
+      const offset=connection._duelsClockSample?.offset;
+      const expiresAt=notice?.type==='room-leave'&&Number.isFinite(notice.migrationEndsAt)&&Number.isFinite(offset)
+        ?notice.migrationEndsAt-offset:null;
+      this.beginHostMigration(expiresAt);
     };
-    RoomConnectionService.watchChannel(connection,current,disconnected,()=>this.duelPhase==='playing');
+    RoomConnectionService.watchChannel(connection,current,disconnected,()=>assigned);
     return true;
   },
   join(code){
@@ -67722,7 +67577,87 @@ const RoomService={
         a.pid.localeCompare(b.pid)
       );
   },
-  beginHostMigration(){
+  freezeCombat(){
+    DuelSimulationClock.pause();
+    Training.keys.clear();
+    PointerHoldInputService.releaseAll();
+  },
+  clearCombatPause(){
+    clearTimeout(this._combatPauseTimer);
+    clearTimeout(this._combatResumeTimer);
+    this._combatPauseTimer=0;
+    this._combatResumeTimer=0;
+    this._combatPause=null;
+    DuelSimulationClock.resume();
+  },
+  beginCombatPause(){
+    if(!this.isHost||this.duelPhase!=='playing')return false;
+    clearTimeout(this._combatPauseTimer);
+    clearTimeout(this._combatResumeTimer);
+    this._combatResumeTimer=0;
+    const packet={type:'duel-combat-pause',id:`${this._migrationEpoch}:${++this._combatPauseSeq}`,roundToken:this.roundToken};
+    this._combatPause={packet,ready:new Set([this.localPid]),outcome:null};
+    this.freezeCombat();
+    this.sendToPeers(packet);
+    this._combatPauseTimer=setTimeout(()=>{
+      if(this._combatPause?.packet.id===packet.id&&this.isHost){
+        this.sendCombatOutcome('duel-combat-abort');
+      }
+    },16000);
+    return true;
+  },
+  receiveCombatPauseReady(pid,payload){
+    const pause=this._combatPause;
+    if(!this.isHost||!pause||pause.packet.id!==payload.id||
+      pause.packet.roundToken!==payload.roundToken||!this.matchPids().includes(pid))return false;
+    pause.ready.add(pid);
+    this.checkCombatPauseReady();
+    return true;
+  },
+  checkCombatPauseReady(){
+    const pause=this._combatPause;
+    if(!this.isHost||!pause||pause.outcome)return;
+    const participants=[...this.activeMatchPids].filter(pid=>{
+      const member=this.members.get(pid);
+      return member&&member.connected!==false&&!member.departed&&!member.spectator;
+    });
+    if(participants.every(pid=>pause.ready.has(pid)))this.sendCombatOutcome('duel-combat-resume');
+  },
+  sendCombatOutcome(type){
+    const pause=this._combatPause;
+    if(!pause||pause.outcome)return;
+    clearTimeout(this._combatPauseTimer);
+    this._combatPauseTimer=0;
+    const packet={...pause.packet,type,sentAt:Date.now()};
+    packet.at=packet.sentAt+750;
+    pause.outcome=packet;
+    this.sendToPeers(packet);
+    this.scheduleCombatOutcome(packet);
+  },
+  scheduleCombatOutcome(packet){
+    if(this._combatPause?.packet.id!==packet.id||
+      this._combatPause.packet.roundToken!==packet.roundToken)return false;
+    const sample=this.hostConnection?._duelsClockSample;
+    const offset=this.isHost?0:sample?.offset;
+    if(!Number.isFinite(packet.at))return false;
+    const delay=Number.isFinite(offset)?Math.max(0,Math.min(1000,packet.at-offset-Date.now())):750;
+    clearTimeout(this._combatResumeTimer);
+    this._combatResumeTimer=setTimeout(()=>{
+      if(this._combatPause?.packet.id!==packet.id)return;
+      this.clearCombatPause();
+      if(packet.type==='duel-combat-abort'){
+        const reason='참가자 동기화가 지연되어 진행 중인 경기를 중단했습니다.';
+        if(this.isHost)this.abortMatchToRoom(reason);
+        else this.handleClientPacket({type:'duel-match-abort',reason});
+        return;
+      }
+      Training.keys.clear();
+      if(Training.player)Training.player.combatSnapshotDirty=true;
+      if(this.isHost)RoomMatchLifecycleService.reevaluateRemainingPlayers(this);
+    },delay);
+    return true;
+  },
+  beginHostMigration(expiresAt=null){
     if(this.isHost||!this.localPid)return false;
 
     const oldHost=[
@@ -67757,6 +67692,12 @@ const RoomService={
         oldHost.pid
       );
 
+    if(this.duelPhase==='playing'){
+      clearTimeout(this._combatResumeTimer);
+      this._combatResumeTimer=0;
+      this._combatPause=null;
+      this.freezeCombat();
+    }
     if(oldHostWasPlaying){
       oldHost.departed=true;
       this.departedMatchPids.add(
@@ -67810,21 +67751,40 @@ const RoomService={
       return false;
     }
 
-    RoomConnectionService.migrate(this,rank,epoch);
+    RoomConnectionService.migrate(this,rank,epoch,expiresAt);
     return true;
+  },
+  reconcileMigratedConnections(){
+    if(!this.isHost)return;
+    const missing=()=>[...this.members.values()].filter(member=>
+      member.pid!==this.localPid&&!member.departed&&member.connected!==false&&
+      !this.connections.get(member.pid)?.open);
+    if(!missing().length){
+      clearTimeout(this._migrationReconnectTimer);
+      this._migrationReconnectTimer=0;
+      return;
+    }
+    if(this._migrationReconnectTimer)return;
+    const epoch=this._migrationEpoch;
+    this._migrationReconnectTimer=setTimeout(()=>{
+      this._migrationReconnectTimer=0;
+      if(!this.isHost||this._migrationEpoch!==epoch)return;
+      for(const member of missing()){
+        RoomMatchLifecycleService.onHostMemberDisconnected(this,member.pid);
+      }
+      this.checkCombatPauseReady();
+      this.broadcast();
+    },12000);
   },
   resumeDelegatedHostPhase(){
     if(!this.isHost)return false;
 
-    const pids=this.matchPids();
-    if(
-      RoomMatchLifecycleService
-        .reevaluateRemainingPlayers(
-          this
-        )
-    ){
+    if(this.duelPhase==='playing'){
+      this.beginCombatPause();
+      this.checkCombatPauseReady();
       return true;
     }
+    if(RoomMatchLifecycleService.reevaluateRemainingPlayers(this))return true;
 
     if(this.duelPhase==='select'){
       const packet={
@@ -67869,15 +67829,6 @@ const RoomService={
       ){
         this.beginStartCountdown();
       }
-      return true;
-    }
-
-    if(this.duelPhase==='playing'){
-      OnlineDuelService.active=true;
-      OnlineDuelService.roundResolving=false;
-      OnlineDuelService.evaluateRoundSurvivors(
-        this.roundToken
-      );
       return true;
     }
 
@@ -68031,7 +67982,22 @@ const RoomService={
   },
   leave({silent=false}={}){
     if(!this.isHost&&this.hostConnection?.open)NetworkPayloadCodec.send(this.hostConnection,{type:'room-leave'});
-    if(this.isHost)for(const connection of this.connections.values())NetworkPayloadCodec.send(connection,{type:'room-leave'});
+    const lobbyClosed=this.isHost&&this.duelPhase==='room';
+    if(this.isHost){
+      const peer=this.peer;
+      const connections=[...this.connections.values()];
+      const notice=lobbyClosed
+        ?{type:'room-closed'}
+        :{type:'room-leave',migrationEndsAt:Date.now()+RoomConnectionService.migrationMs};
+      for(const connection of connections)NetworkPayloadCodec.send(connection,notice);
+      this.peer=null;
+      this.connections.clear();
+      // Let queued packets leave the old data channels without delaying local exit.
+      setTimeout(()=>{
+        for(const connection of connections){try{connection.close()}catch(_){}}
+        try{peer?.destroy()}catch(_){}
+      },200);
+    }
     if(!silent){
       CharacterRecordProgressionService
         .applyDeparturePenalty();
@@ -68041,33 +68007,6 @@ const RoomService={
       returnToRoom:false
     });
 
-    const canDelegate=
-      this.isHost&&
-      [...this.members.values()].some(
-        member=>
-          member.pid!==this.localPid&&
-          member.connected!==false&&
-          !member.departed
-      );
-
-    if(
-      this.isHost&&
-      !silent&&
-      !canDelegate
-    ){
-      for(
-        const connection of
-        this.connections.values()
-      ){
-        NetworkPayloadCodec.send(
-          connection,
-          {type:'room-closed'}
-        );
-      }
-    }
-
-    // 다른 플레이어가 남아 있으면 room-closed를 보내지 않는다.
-    // 연결 close 자체가 모든 클라이언트의 동일 host migration 경로를 시작시킨다.
     this.reset();
     return true;
   }
@@ -70273,6 +70212,26 @@ const KillRewardService=Object.freeze({
       )==='enemy'
     );
   },
+  rewardBenched(killer){
+    const roster=killer.tagRoster;
+    if(!TagMatchService.roundActive||!roster)return;
+    for(const [index,slot] of roster.members.entries()){
+      if(index===roster.slot||slot.defeated)continue;
+      const character=GAME_DATA.characters[slot.id];
+      const state=slot.bench?.state;
+      const maxHealth=state?.maxHealth??character.maxHealth;
+      const maxStamina=state?.maxStamina??GAME_DATA.stamina.max;
+      slot.health=Math.min(maxHealth,ResourceValueService.round(slot.health+maxHealth*this.healthRatio,maxHealth));
+      slot.stamina=character.killRewardStaminaMode==='decrease'?0:maxStamina;
+      if(state){
+        state.health=slot.health;
+        state.stamina=slot.stamina;
+        state.healthTrailHealth=Math.max(state.healthTrailHealth||0,slot.health);
+        state.lastStaminaUse=0;
+        state.forcedNaturalRegenAt=slot.bench.now+500;
+      }else slot.killRewardRegenPending=true;
+    }
+  },
   rewardLocalKiller(payload){
     if(!this.isValidKill(payload)){
       return false;
@@ -70304,12 +70263,6 @@ const KillRewardService=Object.freeze({
         0,
         Number(killer.maxStamina)||0
       );
-    const healthBefore=
-      Math.max(
-        0,
-        Number(killer.health)||0
-      );
-
     const healthGain=
       maxHealth*this.healthRatio;
 
@@ -70361,6 +70314,7 @@ const KillRewardService=Object.freeze({
         killer.health;
     }
     killer.lastStaminaUse=0;
+    this.rewardBenched(killer);
 
 
     Training.syncHud();
@@ -70552,6 +70506,139 @@ const OnlineWorldDestructionSyncService=Object.freeze({
   }
 });
 GameEvents.on('world-walls-destroyed',event=>OnlineWorldDestructionSyncService.send(event));
+// The player entity keeps its room identity and position while its character state
+// is parked in the roster. A parked slot is not visited by simulation updates.
+const TagBenchStateService=Object.freeze({
+  fields:Object.freeze([
+    'health','stamina','maxHealth','maxStamina','healthTrailHealth','healthTrailDelayUntil',
+    'shield','shieldDecay','statuses','buffs','cooldowns','abilityPending','actionState',
+    'counterWindup','counterReadyUntil','counterReadyCharges','counterReadyChargeKinds',
+    '_counterSingleKind','_counterStockWindow','_counterStockAcquireToken','attackPreview',
+    'forcedMotion','velocity','lastMovementInputAngle','wallDeferredAttacks',
+    'dodgeUntil','invincibleUntil','spawnProtectionUntil','justCheck','justDodgeConsumed',
+    'justDodgeStartedAt','justDodgeWindowUntil','_justDodgeFrames','lastStaminaUse',
+    'lastDamageTime','lastDamageSourcePid','lastAttackTime','lastAbilityActionTime',
+    'lastNaturalRegenBlockTime','nextHealthRegenAt','lastNaturalHealthRegenTickAt',
+    'forcedNaturalRegenAt','buffRegenTickAt','_combatIdleRepairTickAt',
+    'augmentDodgeRepeatsLeft','augmentDodgeRepeatAt','augmentDodgeEndAt',
+    'augmentDodgeDirectionX','augmentDodgeDirectionY',
+    '_remoteMovementAbilityActive','_remoteMovementEffectState','_remotePathCarrierRide',
+    '_remoteProjectileRideStateKey','_remoteProjectileStateKeys',
+    'stackMarks','_clusterSummonSpecs','_fieldDamageStackCooldowns','_positionMemories',
+    '_positionMemorySequence','_temporalSnapshotState','_passiveBuffCharacterId',
+    '_stationaryProjectilePickupSuppressedUntil','_networkNaturalRegenReady',
+    '_networkNaturalRegenReadyAt','summonAIState','respawnAt'
+  ]),
+  clockKey:/^(?:at|start|end|nextTick|lastStaminaUse)$|(?:At|Until|Time)$/,
+  fresh(now){
+    return {
+      statuses:new Map(),buffs:new Map(),cooldowns:new Map(),abilityPending:new Map(),
+      actionState:new Map(),wallDeferredAttacks:[],velocity:{x:0,y:0},
+      counterReadyUntil:0,counterReadyCharges:0,lastStaminaUse:0,dodgeUntil:0,
+      invincibleUntil:0,spawnProtectionUntil:0,healthTrailDelayUntil:0,lastDamageTime:0,lastAttackTime:0,
+      lastNaturalRegenBlockTime:0,nextHealthRegenAt:0,buffRegenTickAt:now
+    };
+  },
+  shiftClocks(value,elapsed,seen){
+    if(!value||typeof value!=='object'||Object.isFrozen(value)||seen.has(value))return;
+    // Other entities, attacks, modules and summon definitions are shared references.
+    if(value.actionState instanceof Map||(value.id&&Array.isArray(value.modules)))return;
+    seen.add(value);
+    if(value instanceof Map||value instanceof Set){
+      for(const item of value.values())this.shiftClocks(item,elapsed,seen);
+      return;
+    }
+    for(const [key,item] of Object.entries(value)){
+      if(['source','target','summonSpec','module','spec','character','execution','volley','attack'].includes(key))continue;
+      if(this.clockKey.test(key)&&item instanceof Map&&!seen.has(item)){
+        for(const [id,stamp] of item)if(Number.isFinite(stamp))item.set(id,stamp+elapsed);
+      }
+      if(this.clockKey.test(key)&&Number.isFinite(item)){
+        if(item!==0||key==='at'||key==='start')value[key]=item+elapsed;
+      }else this.shiftClocks(item,elapsed,seen);
+    }
+  },
+  shiftFields(state,elapsed,seen){
+    for(const key of this.fields){
+      const value=state[key];
+      if(this.clockKey.test(key)&&Number.isFinite(value)&&value!==0)state[key]=value+elapsed;
+      else this.shiftClocks(value,elapsed,seen);
+    }
+    for(const map of [state.cooldowns,state.abilityPending,state._combatIdleRepairTickAt]){
+      if(!(map instanceof Map))continue;
+      for(const [key,value] of map)if(Number.isFinite(value))map.set(key,value+elapsed);
+    }
+  },
+  park(entity,slot,now){
+    const state=Object.fromEntries(this.fields.map(key=>[key,entity[key]]));
+    slot.health=entity.health;
+    slot.stamina=entity.stamina;
+    const summons=[...EntityService.items.values()].filter(item=>item!==entity&&item.ownerId===entity.id);
+    const sources=new Set([entity,...summons]);
+    // Actions in progress resume on return. An attack already deployed into the
+    // world retains its independent lifetime.
+    const scheduled=SimulationScheduleService.items.filter(item=>
+      !item.tagPaused&&sources.has(item.source)&&(item.source!==entity||item.lifetime!=='world'));
+    for(const item of scheduled)item.tagPaused=true;
+
+    const linkedShots=new Set(entity.actionState.values());
+    const projectiles=ProjectileService.items.filter(shot=>!shot.tagPaused&&sources.has(shot.source)&&
+      (shot.source!==entity||linkedShots.has(shot)||shot.followSource===true));
+    for(const shot of projectiles)shot.tagPaused=true;
+
+    const guards=[...AttackGuardService.active].filter(([,guard])=>sources.has(guard.source));
+    for(const [key] of guards)AttackGuardService.active.delete(key);
+    const ids=new Set([...sources].map(source=>source.id));
+    const guardEffects=new Set(guards.map(([,guard])=>guard.visualEffectKey).filter(Boolean));
+    const effects=Training.fx.filter(effect=>ids.has(effect.sourceEntityId)&&
+      (effect.followSource===true||guardEffects.has(effect.effectKey)));
+    const parkedEffects=new Set(effects);
+    for(let i=Training.fx.length-1;i>=0;i--){
+      const effect=Training.fx[i];
+      if(!parkedEffects.has(effect))continue;
+      Training.fx.splice(i,1);
+      if(effect.effectKey)EffectSpawnService.keyed.delete(effect.effectKey);
+    }
+    for(const summon of summons)EntityService.items.delete(summon.id);
+    slot.bench={state,now,scheduled,guards,summons,effects,projectiles};
+  },
+  restore(entity,slot,now){
+    const bench=slot.bench;
+    if(!bench){
+      const fresh=this.fresh(now);
+      for(const key of this.fields)entity[key]=fresh[key];
+      return false;
+    }
+
+    const elapsed=Math.max(0,now-bench.now);
+    const seen=new WeakSet();
+    this.shiftFields(bench.state,elapsed,seen);
+    Object.assign(entity,bench.state);
+    for(const summon of bench.summons){
+      this.shiftFields(summon,elapsed,seen);
+      EntityService.items.set(summon.id,summon);
+    }
+    for(const shot of bench.projectiles){
+      this.shiftClocks(shot,elapsed,seen);
+      shot.tagPaused=false;
+    }
+    for(const item of bench.scheduled){
+      this.shiftClocks(item,elapsed,seen);
+      item.tagPaused=false;
+    }
+    for(const [key,guard] of bench.guards){
+      this.shiftClocks(guard,elapsed,seen);
+      AttackGuardService.active.set(key,guard);
+    }
+    for(const effect of bench.effects){
+      this.shiftClocks(effect,elapsed,seen);
+      if(effect.effectKey)EffectSpawnService.keyed.set(effect.effectKey,effect);
+      Training.fx.push(effect);
+    }
+    slot.bench=null;
+    return true;
+  }
+});
 const TagMatchService={
   cooldownMs(){
     return RoomService.normalizeTagCooldown(RoomService.settings.tagCooldownSeconds)*1000;
@@ -70573,59 +70660,55 @@ const TagMatchService={
       slot:0,revision:0,lockedUntil:0,seen:new Set([0]),used:new Set([0]),
       members:roster.map(id=>({
         id,health:GAME_DATA.characters[id].maxHealth,
-        stamina:GAME_DATA.stamina.max,cooldowns:new Map(),actionState:new Map(),shield:0,defeated:false
+        stamina:GAME_DATA.stamina.max,bench:null,defeated:false
       }))
     };
-    entity.tagRoster.members[0].cooldowns=entity.cooldowns;
   },
   applyCharacter(entity,id){
     const character=GAME_DATA.characters[id];
     Object.assign(entity,{
       character,color:character.color,radius:character.radius,speed:character.speed,
-      baseDamage:character.baseDamage,baseMaxHealth:character.maxHealth,maxHealth:character.maxHealth,
-      baseMaxStamina:GAME_DATA.stamina.max,maxStamina:GAME_DATA.stamina.max
+      baseDamage:character.baseDamage,baseMaxHealth:character.maxHealth,
+      baseMaxStamina:GAME_DATA.stamina.max
     });
-    AugmentService.rebuild(entity);
+  },
+  exchange(entity,current,next,now,recallPoint=entity){
+    ProjectileService.recallOwnedWeapons(entity,{defeated:current.defeated,x:recallPoint.x,y:recallPoint.y});
+    TagBenchStateService.park(entity,current,now);
+    this.applyCharacter(entity,next.id);
+    if(!TagBenchStateService.restore(entity,next,now)){
+      entity.maxHealth=entity.baseMaxHealth;
+      entity.maxStamina=entity.baseMaxStamina;
+      entity.health=entity.healthTrailHealth=next.health;
+      entity.stamina=next.stamina;
+      entity.shield=0;
+      if(next.killRewardRegenPending)entity.forcedNaturalRegenAt=now+500;
+      next.killRewardRegenPending=false;
+      AugmentService.rebuild(entity);
+    }
+    CCService.touchPresentation(entity);
+  },
+  isSwitchLocked(entity,now=performance.now()){
+    return this.roundActive&&OnlineDuelService.active&&!OnlineDuelService.roundResolving&&
+      !!entity?.alive&&!!entity.tagRoster&&
+      (now<entity.tagRoster.lockedUntil||CCService.has(entity,'silence',now));
   },
   switchLocal(slot,forced=false,now=performance.now()){
     const entity=Training.player;
     const roster=entity?.tagRoster;
     const next=roster?.members[slot];
-    if(!this.roundActive||!OnlineDuelService.active||OnlineDuelService.roundResolving||
+    if(DuelSimulationClock.pausedAt!==null||!this.roundActive||!OnlineDuelService.active||OnlineDuelService.roundResolving||
       !entity?.alive||!next||next.defeated||slot===roster.slot)return false;
-    if(!forced&&(now<roster.lockedUntil||CCService.has(entity,'silence',now)))return false;
+    if(!forced&&this.isSwitchLocked(entity,now))return false;
 
     const old=roster.members[roster.slot];
-    CharacterExitActionService.stop(entity,now,'tag');
     PointerHoldInputService.releaseAll();
-    DragPathInputService.clearAll(entity);
-    MovementAbilityService.clear(entity);
-    AttackGuardService.clearSource(entity);
-    MovementService.finalizeForcedMotion(entity);
-    Object.assign(old,{
-      health:entity.health,stamina:entity.stamina,shield:ShieldService.current(entity),shieldDecay:entity.shieldDecay,
-      cooldowns:entity.cooldowns
-    });
     roster.slot=slot;
     roster.used.add(slot);
     roster.revision++;
     roster.lockedUntil=now+this.cooldownMs();
-    CharacterExitActionService.exchangeSlots(entity,old,next);
-    entity.cooldowns=next.cooldowns;
-    this.applyCharacter(entity,next.id);
-    entity.health=Math.min(entity.maxHealth,next.health);
-    entity.stamina=Math.min(entity.maxStamina,next.stamina);
-    entity.shield=next.shield;
-    entity.shieldDecay=next.shieldDecay||null;
-    entity.healthTrailHealth=entity.health;
-    entity.healthTrailDelayUntil=0;
-    entity.counterWindup=null;
-    entity.counterReadyUntil=0;
-    entity.counterReadyCharges=0;
-    entity.lastStaminaUse=now;
-    entity.wallDeferredAttacks=[];
-    entity.forcedNaturalRegenAt=0;
-    NaturalHealthRegenActivityService.mark(entity,now);
+    const recallPoint={x:entity.x,y:entity.y};
+    this.exchange(entity,old,next,now,recallPoint);
     if(forced){
       BuffService.set(entity,'invulnerable',1,'tag-forced',this.protectionMs);
       CombatStatusApplicationService.apply({
@@ -70636,7 +70719,7 @@ const TagMatchService={
     entity.combatSnapshotDirty=true;
     RoomService.sendGameplay({
       type:'duel-tag-switch',roundToken:OnlineDuelService.roundToken,
-      tag:this.snapshot(entity,now),health:entity.health,stamina:entity.stamina
+      tag:this.snapshot(entity,now),recallPoint,health:entity.health,stamina:entity.stamina
     });
     return true;
   },
@@ -70674,10 +70757,11 @@ const TagMatchService={
     if(info.slot!==roster.slot){
       const current=roster.members[roster.slot];
       const next=roster.members[info.slot];
-      current.cooldowns=entity.cooldowns;
-      CharacterExitActionService.exchangeSlots(entity,current,next);
-      entity.cooldowns=next.cooldowns;
-      this.applyCharacter(entity,next.id);
+      current.defeated=info.members[roster.slot]?.defeated===true;
+      const {x,y}=packet.recallPoint||{};
+      const recallPoint=Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&
+        x<=WorldBoundsService.width()&&y<=WorldBoundsService.height()?{x,y}:entity;
+      this.exchange(entity,current,next,performance.now(),recallPoint);
       roster.slot=info.slot;
       entity.health=Math.min(entity.maxHealth,Math.max(0,Number(packet.health)||0));
       entity.stamina=Math.min(entity.maxStamina,Math.max(0,Number(packet.stamina)||0));
@@ -71280,7 +71364,6 @@ const OnlineDuelService={
       }
     }
 
-    document.getElementById('start-aug-char-row')?.classList.remove('tag-countdown-stack');
 
     const startTitle=document.getElementById('start-aug-title');
     const startSubtitle=document.getElementById('start-aug-subtitle');
@@ -71566,9 +71649,6 @@ const OnlineDuelService={
     }
   },
   showStartAugmentCountdown(payload){
-    document.getElementById('start-aug-char-row')?.classList.toggle(
-      'tag-countdown-stack',RoomService.settings.gameMode==='tag'
-    );
     const seconds=
       Math.max(
         0,
@@ -72381,7 +72461,6 @@ const OnlineDuelService={
       );
     if(!ownerPid)return false;
 
-    if(projectile.behavior?.impact?.authoritativeTerminal&&!terminalCommit)projectile.terminalReported=true;
     RoomService.sendGameplay({
       type:'duel-projectile-impact-confirmed',
       terminalCommit,
@@ -72758,7 +72837,7 @@ const OnlineDuelService={
       {now:performance.now(),cause},String(payload.startedAt??payload.confirmedAt));
     return true;
   },
-  sendCounterResolve(angle,attack=null){
+  sendCounterResolve(angle,attack=null,attackResult=null){
     if(!this.active||this.roundResolving)return false;
 
     const projectile=AttackModuleService.projectile(attack);
@@ -72772,6 +72851,8 @@ const OnlineDuelService={
       type:'duel-counter-resolve',
       roundToken:this.roundToken,
       counterSequence:++this.actionSequence,
+      executionSequence:attackResult?.executionSequence,
+      networkAttackAdjustments:attackResult?.networkAttackAdjustments,
       sentAt:Date.now(),
       sourceX:Number(Training.player?.x),
       sourceY:Number(Training.player?.y),
@@ -72793,6 +72874,14 @@ const OnlineDuelService={
     const baseline=Number.isFinite(old)?Math.min(old,delta):delta;
     this.remoteClockBaselines.set(pid,baseline);
     return Math.max(0,Math.min(120,delta-baseline));
+  },
+  hostContactAgeMs(pid,sentAt){
+    const sample=(RoomService.isHost?RoomService.connections.get(pid):RoomService.hostConnection)?._duelsClockSample;
+    const now=Date.now();
+    if(sample&&now-sample.at<=12000&&Number.isFinite(sentAt)&&sentAt>0){
+      return Math.max(0,Math.min(400,now-sentAt+sample.offset));
+    }
+    return this.networkDelayMs(pid,sentAt);
   },
   reconcileRemoteAction(pid,remote,payload){
     if(!remote)return 0;
@@ -72817,6 +72906,16 @@ const OnlineDuelService={
     }
     if(Number(payload?.roundToken)&&Number(payload.roundToken)!==this.roundToken){
       return false;
+    }
+
+    if(payload.type==='duel-direct-projectile-commit'){
+      if(pid!==String(payload.projectileOwnerPid||''))return false;
+      const hostTime=RoomService.isHost||RoomService.members.get(pid)?.host?payload.sentAt:
+        RoomService.hostConnection?._duelsClockSample?payload.hostContactSentAt:undefined;
+      const age=Number.isFinite(hostTime)
+        ?this.hostContactAgeMs(pid,hostTime)
+        :this.networkDelayMs(pid,payload.sentAt);
+      return ProjectileImpactService.applyDirectCommit({...payload,localContactAt:performance.now()-age});
     }
 
     if(payload.type==='duel-world-destruction'){
@@ -72901,18 +73000,6 @@ const OnlineDuelService={
       return true;
     }
 
-    if(payload.type==='duel-projectile-path-clear'){
-      const owner=OnlineParticipantEntityService.entity(payload.projectileOwnerPid);
-      if(!owner||!payload.projectileKey||!Number.isFinite(payload.terminalTravel))return false;
-      if(pid===payload.projectileOwnerPid||payload.projectileOwnerPid===this.localPid){
-        // Only the shooter's own endpoint limits other simulations. A peer's clear
-        // says it has finished checking its own guards and targets.
-        ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,
-          pid===payload.projectileOwnerPid?payload.terminalTravel:null);
-      }
-      return true;
-    }
-
     if(payload.type==='duel-projectile-impact-confirmed'){
       const ownerPid=String(
         payload.projectileOwnerPid||''
@@ -72944,13 +73031,7 @@ const OnlineDuelService={
       const terminalAttack=ProjectileImpactService.attackById(impactOwner,attackId);
       const terminal=terminalAttack&&ProjectileModuleService.config(terminalAttack)?.impact?.authoritativeTerminal===true;
       const terminalCommit=payload.terminalCommit===true;
-      if(terminal&&(!projectileKey||
-         (terminalCommit?pid!==ownerPid:pid===ownerPid||reason!=='target'||!Number.isFinite(payload.terminalTravel))))return false;
-
-      if(terminal&&!terminalCommit&&ownerPid!==this.localPid){
-        ProjectileImpactService.observeTerminal(impactOwner,projectileKey,pid,payload.terminalTravel);
-        return true;
-      }
+      if(terminal&&(!projectileKey||!terminalCommit||pid!==ownerPid))return false;
 
       const dedupeKey=
         `${this.roundToken}:${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
@@ -73000,9 +73081,6 @@ const OnlineDuelService={
           )
           :null;
 
-      // A remote contact is a candidate. Keep the live shot until its own simulation
-      // has checked for local collisions through the candidate distance.
-      if(terminal&&!terminalCommit&&projectile)projectile={...projectile};
       if(projectile){
         if(typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining))projectile.impactFuseRemaining=Math.max(0,payload.fuseRemaining);
         if(projectile.behavior?.impact?.excludeHitTargets===true&&Array.isArray(payload.hitTargetIds)){
@@ -73045,10 +73123,6 @@ const OnlineDuelService={
           {committed:terminalCommit}
         );
 
-        if(terminal&&!terminalCommit){
-          ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
-          return true;
-        }
         const confirmedArrival=
           TargetPointProjectileService.arrival(projectile);
         if(
@@ -73151,10 +73225,6 @@ const OnlineDuelService={
         reason,
         {committed:terminalCommit}
       );
-      if(terminal&&!terminalCommit){
-        ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
-        return true;
-      }
       const delivery=AttackModuleService.module(attack,'delivery.projectile');
       if(reason==='target'&&delivery?.arrival?.linger?.atTarget===true){
         const restored=ProjectileService.spawn({...carrier,projectile:{...delivery,networkSpawnCompensation:false},
@@ -73186,7 +73256,6 @@ const OnlineDuelService={
       if(payload.outcome==='remove'){
         if(Number.isFinite(payload.terminalTravel)){
           if(pid!==payload.defenderPid)return false;
-          ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,payload.terminalTravel,{blocked:true});
           return true;
         }
         ProjectileImpactService.correctGuardPath(owner,payload.projectileKey,payload.impactPoint);
@@ -73672,7 +73741,11 @@ const OnlineDuelService={
         remote,
         Number.isFinite(angle)
           ?angle
-          :remote.counterWindup.angle
+          :remote.counterWindup.angle,
+        {
+          executionSequence:Number(payload.executionSequence)>0?Number(payload.executionSequence):undefined,
+          networkAttackAdjustments:payload.networkAttackAdjustments
+        }
       );
     }
 
@@ -74588,6 +74661,8 @@ const OnlineDuelService={
         ?Number(payload.deathY)
         :Number(entity?.y)||0;
 
+    if(entity)ProjectileService.recallOwnedWeapons(entity,{defeated:true,x:deathX,y:deathY});
+
     this.lastConfirmedDeath={
       deadPid,
       sourcePid:payload.sourcePid||null,
@@ -74713,8 +74788,6 @@ const OnlineDuelService={
     // 탈주는 즉시 탈락 처리하지만 남은 생존자까지 라운드 종료시키지 않는다.
     // 실제 참가자가 한 명만 남은 경우에만 방 수명주기에서 매치를 종료한다.
     this.pendingDeathAt=0;
-    clearTimeout(this._deathResolveTimer);
-    this._deathResolveTimer=0;
 
     if(
       RoomService.isHost&&
@@ -74748,11 +74821,14 @@ const OnlineDuelService={
     entity.health=0;
     const delayMs=3000;
     if(entity===Training.player)Training.playerRespawnAt=performance.now()+delayMs;
-    setTimeout(()=>{
-      if(!this.active||this.roundResolving||roundToken!==this.roundToken||
-         OnlineParticipantEntityService.entity(pid)!==entity||!RoomService.activeMatchPids.has(pid))return;
-      this.finishRoundRespawn(pid,entity,roundRespawns);
-    },delayMs);
+    SimulationScheduleService.scheduleContinuation({
+      source:entity,lifetime:'world',allowDefeatedSource:true,at:performance.now()+delayMs,
+      continue:()=>{
+        if(!this.active||this.roundResolving||roundToken!==this.roundToken||
+           OnlineParticipantEntityService.entity(pid)!==entity||!RoomService.activeMatchPids.has(pid))return;
+        this.finishRoundRespawn(pid,entity,roundRespawns);
+      }
+    });
     return true;
   },
   finishRoundRespawn(pid,entity,roundRespawns){
@@ -74833,12 +74909,14 @@ const OnlineDuelService={
 
     if(!this.pendingDeathAt){
       this.pendingDeathAt=performance.now()+80;
-      clearTimeout(this._deathResolveTimer);
-      this._deathResolveTimer=setTimeout(()=>{
-        this.resolveHostDeaths(token);
-      },82);
+
     }
     return true;
+  },
+  updatePendingDeaths(now){
+    if(RoomService.isHost&&this.pendingDeathAt>0&&now>=this.pendingDeathAt){
+      this.resolveHostDeaths(this.roundToken);
+    }
   },
   isRoundParticipantAlive(pid){
     if(!pid)return false;
@@ -74870,7 +74948,7 @@ const OnlineDuelService={
     roundToken=this.roundToken
   ){
     if(
-      !RoomService.isHost||
+      DuelSimulationClock.pausedAt!==null||!RoomService.isHost||
       !this.active||
       RoomService.duelPhase!=='playing'
     )return false;
@@ -75956,7 +76034,6 @@ this.betweenReadyPids=new Set();
     row.replaceChildren();
     row.dataset.renderSignature=signature;
 
-    row.classList.toggle('tag-countdown-stack',RoomService.settings.gameMode==='tag');
     this.renderCountdownTeams(row,pids,pid=>{
       const local=pid===RoomService.localPid;
       const name=PlayerDisplayNameService.resolve(pid);
@@ -75969,8 +76046,8 @@ this.betweenReadyPids=new Set();
   renderCountdownTeams(row,pids,createCard){
     row.replaceChildren();
     const teams=[...this.teamGroups(pids).values()];
-    row.style.setProperty('--countdown-players',String(Math.max(1,pids.length)));
     const grouped=teams.some(members=>members.length>1);
+    let cardCount=0;
     for(const members of grouped?teams:[pids]){
       const target=grouped?document.createElement('div'):row;
       if(grouped)target.className='countdown-team';
@@ -75979,9 +76056,12 @@ this.betweenReadyPids=new Set();
         if(!card)continue;
         card.dataset.pid=pid;
         target.appendChild(card);
+        cardCount++;
       }
       if(grouped&&target.children.length)row.appendChild(target);
     }
+    row.style.setProperty('--countdown-card-count',String(cardCount));
+    row.style.setProperty('--countdown-team-breaks',String(grouped?Math.max(0,row.children.length-1):0));
   },
 
   setBetweenReadyResultVisible(visible){
@@ -76306,7 +76386,6 @@ this.betweenReadyPids=new Set();
     this._deadPids.clear();
     this._deathOrder.length=0;
     this._confirmedProjectileImpacts?.clear?.();
-    clearTimeout(this._deathResolveTimer);
 
     if(Training.active&&Training.sessionMode==='online'){
       Training.stopSessionOnly();
@@ -76355,9 +76434,6 @@ this.betweenReadyPids=new Set();
         )||null
         :null;
 
-    for(const record of Training.player?._terminalProjectileImpacts?.values()||[]){
-      if(record.waiting.delete(pid))ProjectileImpactService.settleTerminal(record);
-    }
     this.remoteAugmentsByPid.delete(pid);
     CombatHudRosterService.rows
       .get(pid)?.root?.remove();
@@ -76531,7 +76607,6 @@ this.betweenReadyPids=new Set();
     this.pendingDeathAt=0;
     this._deadPids.clear();
     this._deathOrder.length=0;
-    clearTimeout(this._deathResolveTimer);
 
     const roundScore=document.getElementById('round-score');
     if(roundScore)roundScore.style.display='none';
@@ -76936,7 +77011,6 @@ const CharacterBanUI=Object.freeze({
     }
 
     grid.appendChild(fragment);
-    CharacterRecordService.refreshTopPlayerBadges(grid);
     SelectionEntranceAnimationService.animate(
       grid,
       ':scope > .char-card'
@@ -77115,8 +77189,6 @@ const CharacterBanUI=Object.freeze({
         );
         root.appendChild(section);
 
-        CharacterRecordService
-          .refreshTopPlayerBadges(cardGrid);
         SelectionEntranceAnimationService.animate(
           cardGrid,
           ':scope > .char-card'
@@ -78082,6 +78154,20 @@ const CharacterCardInteractionService=Object.freeze({
       hold=null;
     };
 
+    const complete=event=>{
+      if(hold?.pointerId!==event.pointerId)return;
+      const completed=performance.now()-hold.start>=this.holdDuration&&
+        AccountState.current?.firebaseUid===hold.uid&&card.dataset.id===hold.id;
+      clear();
+      if(!completed)return;
+      suppressClick=true;
+      this.switchArt(card,{all:event.shiftKey});
+    };
+    const cancel=event=>{
+      if(hold?.pointerId===event.pointerId)clear();
+    };
+    const preventDrag=event=>event.preventDefault();
+
     card.addEventListener('pointerdown',event=>{
       if(event.button!==0||event.isPrimary===false)return;
       suppressClick=false;
@@ -78093,32 +78179,17 @@ const CharacterCardInteractionService=Object.freeze({
       )return;
       hold={
         gauges:new Map(),listeners:new AbortController(),pointerId:event.pointerId,start:performance.now(),
-        x:event.clientX,y:event.clientY,uid:AccountState.current.firebaseUid,id:card.dataset.id
+        uid:AccountState.current.firebaseUid,id:card.dataset.id
       };
       const {signal}=hold.listeners;
       window.addEventListener('keydown',changeShift,{signal});
       window.addEventListener('keyup',changeShift,{signal});
       window.addEventListener('blur',clear,{signal});
+      window.addEventListener('pointerup',complete,{signal,capture:true});
+      window.addEventListener('pointercancel',cancel,{signal,capture:true});
+      card.addEventListener('dragstart',preventDrag,{signal});
       syncGauges(event.shiftKey);
       CharacterTooltip.hide();
-    });
-    card.addEventListener('pointermove',event=>{
-      if(hold?.pointerId!==event.pointerId)return;
-      if(Math.hypot(event.clientX-hold.x,event.clientY-hold.y)>10)clear();
-    });
-    for(const type of ['pointerleave','pointercancel']){
-      card.addEventListener(type,event=>{
-        if(hold?.pointerId===event.pointerId)clear();
-      });
-    }
-    card.addEventListener('pointerup',event=>{
-      if(hold?.pointerId!==event.pointerId)return;
-      const completed=performance.now()-hold.start>=this.holdDuration&&
-        AccountState.current?.firebaseUid===hold.uid&&card.dataset.id===hold.id;
-      clear();
-      if(!completed)return;
-      suppressClick=true;
-      this.switchArt(card,{all:event.shiftKey});
     });
     card.addEventListener('click',event=>{
       if(!suppressClick||event.detail===0)return;
@@ -78920,6 +78991,7 @@ const JustDodgeService=Object.freeze({
       expiresAt
     };
     entity.justDodgeConsumed=false;
+    this.rememberFrame(entity,now);
   },
   beginFrame(entity){
     const check=entity?.justCheck;
@@ -78932,6 +79004,26 @@ const JustDodgeService=Object.freeze({
     if(!check||entity.justDodgeConsumed)return;
     check.currX=entity.x;
     check.currY=entity.y;
+    this.rememberFrame(entity,performance.now());
+  },
+  rememberFrame(entity,now){
+    if(Training.sessionMode!=='online'||!OnlineDuelService.active)return;
+    const check=entity.justCheck;
+    const frames=entity._justDodgeFrames||(entity._justDodgeFrames=[]);
+    frames.push({at:now,round:OnlineDuelService.roundToken,respawns:entity.roundRespawns||0,
+      check,prevX:check.prevX,prevY:check.prevY,currX:check.currX,currY:check.currY});
+    while(frames.length>48||frames[0].at<now-400)frames.shift();
+  },
+  confirmProjectileAt(target,projectile,contactAt,now=performance.now()){
+    if(!this.canConfirm(target))return false;
+    const frames=target._justDodgeFrames||[];
+    const frame=frames.findLast(entry=>entry.at<=contactAt&&
+      entry.round===OnlineDuelService.roundToken&&entry.respawns===(target.roundRespawns||0));
+    if(!frame||frame.check.consumed||contactAt>frame.check.expiresAt)return false;
+    if(this.segmentsDistance(projectile.prevX,projectile.prevY,projectile.x,projectile.y,
+      frame.prevX,frame.prevY,frame.currX,frame.currY)>frame.check.radius+(projectile.radius||0))return false;
+    return this.confirm(target,now,{contactCheck:frame.check,contactAt,
+      cause:{source:projectile.source,attack:projectile.attack,execution:projectile.volley?.execution,impact:{type:'projectile'}}});
   },
   expire(entity,now=performance.now()){
     if(entity?.justCheck&&now>entity.justCheck.expiresAt)entity.justCheck=null;
@@ -78987,7 +79079,7 @@ const JustDodgeService=Object.freeze({
   confirmProjectile(target,projectile,now=performance.now()){
     if(!this.canConfirm(target))return false;
     if(!this.overlapsProjectile(target,projectile,now))return false;
-    return this.confirm(target,now,{cause:{source:projectile.source,attack:projectile.attack,impact:{type:'projectile'}}});
+    return this.confirm(target,now,{cause:{source:projectile.source,attack:projectile.attack,execution:projectile.volley?.execution,impact:{type:'projectile'}}});
   },
   confirmArea(target,source,module,angle,containsPoint,now=performance.now(),cause={}){
     if(!this.canConfirm(target))return false;
@@ -79050,10 +79142,12 @@ const JustDodgeService=Object.freeze({
     {
       allowWindowFallback=false,
       windowExtension=0,
+      contactCheck=null,
+      contactAt=now,
       cause=null
     }={}
   ){
-    const check=target?.justCheck;
+    const check=contactCheck||target?.justCheck;
     const windowUntil=
       Math.max(
         Number(check?.expiresAt)||0,
@@ -79068,8 +79162,8 @@ const JustDodgeService=Object.freeze({
 
     if(
       !target||
-      target.justDodgeConsumed||
-      now>windowUntil||
+      (contactCheck?contactCheck.consumed:target.justDodgeConsumed)||
+      contactAt>windowUntil||
       (
         !check&&
         !allowWindowFallback
@@ -79081,9 +79175,12 @@ const JustDodgeService=Object.freeze({
       Number(target.justDodgeStartedAt)||
       now;
 
-    target.justDodgeConsumed=true;
-    target.justCheck=null;
-    target.justDodgeWindowUntil=0;
+    if(check)check.consumed=true;
+    if(!contactCheck||contactCheck.startedAt===target.justDodgeStartedAt){
+      target.justDodgeConsumed=true;
+      target.justCheck=null;
+      target.justDodgeWindowUntil=0;
+    }
 
     const dodgeProtectionDuration=
       GAME_DATA.dodge.justWindow;
@@ -79871,6 +79968,15 @@ const NetworkHitAuthorityService={
       String(
         payload.impactMeta?.projectileKey||''
       );
+    if(sourceEntity&&confirmedProjectileKey&&confirmedAmount>0&&
+      payload.impactType==='projectile'&&!EntitySimulationAuthorityService.isLocal(sourceEntity)){
+      const replica=ProjectileService.findByNetworkKey(sourceEntity,confirmedProjectileKey);
+      if(replica&&replica.behavior?.collisionPolicy?.passEnemies!==true&&
+        replica.behavior?.pierce?.targets!==true&&!replica.behavior?.returning&&
+        !replica.behavior?.impact&&!TargetPointProjectileService.arrival(replica)?.linger?.atTarget){
+        ProjectileStateService.remove(replica);
+      }
+    }
     let ownerConfirmedProjectile=null;
 
     if(
@@ -80392,7 +80498,8 @@ const NetworkHitAuthorityService={
               적 관통 투사체는 확정 적중 후에도 현재 경로를 계속 유지한다.
             */
             if(
-              collisionPolicy.passEnemies!==true
+              collisionPolicy.passEnemies!==true&&
+              projectile.behavior?.impact?.authoritativeTerminal!==true
             ){
               const targetArrival=
                 TargetPointProjectileService.arrival(
@@ -80432,7 +80539,6 @@ const NetworkHitAuthorityService={
               );
 
               if(lingerOnTarget){
-                projectile.predictedContactConsumeOnly=false;
 
                 if(!projectile.stationaryArrival){
                   TargetPointProjectileService.beginLinger(
@@ -80478,6 +80584,7 @@ const NetworkHitAuthorityService={
 
             if(
               impactConfig&&
+              impactConfig.authoritativeTerminal!==true&&
               impactPoint&&
               !AttackExecutionService.hasEffect(
                 execution,
@@ -80961,6 +81068,7 @@ const DamagePipeline=Object.freeze({
     const now=performance.now();
 
     if(
+      impact?.confirmedDirectContact!==true&&
       typeof AttackGuardService!=='undefined'&&
       AttackGuardService.blockDamage(
         {
@@ -80988,6 +81096,7 @@ const DamagePipeline=Object.freeze({
     }
 
     if(
+      impact?.confirmedDirectContact!==true&&
       JustDodgeService.confirmDamageAttempt(
         target,
         now,
@@ -81010,10 +81119,12 @@ const DamagePipeline=Object.freeze({
     }
 
     if(
-      target.invincibleUntil>now||
-      target.spawnProtectionUntil>now||
-      BuffService.live(target,'invulnerable',now).length>0||
-      (typeof ActionStateCombatPolicyService!=='undefined'&&targetPolicy?.ignoreEvasionInvulnerable!==true&&ActionStateCombatPolicyService.isEvasionUntargetable(target,now))
+      impact?.confirmedDirectContact!==true&&(
+              target.invincibleUntil>now||
+        target.spawnProtectionUntil>now||
+        BuffService.live(target,'invulnerable',now).length>0||
+        (typeof ActionStateCombatPolicyService!=='undefined'&&targetPolicy?.ignoreEvasionInvulnerable!==true&&ActionStateCombatPolicyService.isEvasionUntargetable(target,now))
+      )
     ){
       const result={applied:false,hit:false,amount:0,dodged:true,source,target,attack,execution,impact,now};
       GameEvents.emit('damage-avoided',result);
@@ -82222,6 +82333,9 @@ const AreaAttackService=Object.freeze({
     AttackModuleService.onDelivery(source,spec,angle,volley?.execution||null);
     const resolvedModule=module;
     let predictedHits=0;
+    const needsSourceHitCount=EntitySimulationAuthorityService.isLocal(source)&&
+      (spec.modules||[]).some(module=>module.when==='after-delivery'&&
+        module.conditions?.some(condition=>condition.type==='delivery.hit-count-lte'));
     const networkGeometryOrigin=
       !EntitySimulationAuthorityService.isLocal(source)&&
       (
@@ -82368,6 +82482,8 @@ const AreaAttackService=Object.freeze({
       if(!targetRelations.includes(relation))continue;
 
       const enemyTarget=relation==='enemy';
+      if(Training.sessionMode==='online'&&enemyTarget&&!needsSourceHitCount&&
+        !this.canApplyHitEffects(target))continue;
       const check=target.justCheck;
 
       if(
@@ -83356,8 +83472,6 @@ const AttackModuleService=Object.freeze({
         module.allowSourceTarget===true,
       applyHitEffects:
         module.applyHitEffects===true,
-      predictiveConsumeOnContact:
-        module.predictiveConsumeOnContact!==false,
       friendlyRequiresResource:
         module.friendlyRequiresResource
           ?String(
@@ -90232,7 +90346,7 @@ const CounterModuleService=Object.freeze({
           :[]
     };
   },
-  finish(source,angle=null){
+  finish(source,angle=null,{executionSequence,networkAttackAdjustments}={}){
     const windup=source?.counterWindup;
     if(!windup||!source.alive)return false;
 
@@ -90318,6 +90432,7 @@ const CounterModuleService=Object.freeze({
     source.counterWindup=null;
     source.attackPreview=null;
 
+    const attackResult={};
     const executed=AttackService.execute(
       source,
       chargedAttack,
@@ -90326,6 +90441,9 @@ const CounterModuleService=Object.freeze({
         completedWindup:true,
         targetEntityId:windup.targetEntityId,
         networkReplay:windup.networkReplay===true,
+        executionSequence,
+        networkAttackAdjustments,
+        attackResult,
         extraModules:resolvedCounterCc?[resolvedCounterCc]:[],
         targetPoint:
           windup.targetPoint&&
@@ -90396,7 +90514,8 @@ const CounterModuleService=Object.freeze({
     GameEvents.emit('ability-finished',{
       source,
       attack:chargedAttack,
-      angle:windup.angle
+      angle:windup.angle,
+      attackResult
     });
     return true;
   },
@@ -93300,7 +93419,6 @@ const ModeStateService=Object.freeze({
 });
 
 if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
-  CharacterExitActionService.keepInSlot(ModeStateService.KIND);
   CharacterExitActionService.register(100,(entity,now,reason)=>
     reason!=='tag'&&CharacterExitActionService.removeKinds(entity,ModeStateService.KIND));
 }
@@ -93310,7 +93428,7 @@ const ReactiveEquipmentService=Object.freeze({
  state(e){
   if(!this.config(e)||!e.actionState)return null;
   let s=e.actionState.get('reactive-equipment-observer');
-  if(!s){s={kind:'equipment-observer',pending:new Map(),blocked:new Map(),approaches:new Map(),currentCondition:'',currentAt:0};e.actionState.set('reactive-equipment-observer',s)}
+  if(!s){s={kind:'equipment-observer',pending:new Map(),blocked:new Map(),seenAttacks:new Set(),approaches:new Map(),currentCondition:'',currentAt:0};e.actionState.set('reactive-equipment-observer',s)}
   return s;
  },
  signal(e,facts={},key='',now=performance.now()){
@@ -93393,11 +93511,24 @@ const ReactiveEquipmentService=Object.freeze({
  },
  damage(event){
   const e=event?.target,a=event?.source,config=this.config(e);
+  if(!config||!a||RelationService.relation(e,a)!=='enemy')return false;
+  const sequence=event.execution?.attackGroupSequence??event.execution?.sequence;
+  const group=sequence>0?`${a.id}:${sequence}`:null;
+  const seen=this.state(e)?.seenAttacks;
+  if(group&&seen?.has(group))return false;
+  const record=facts=>{
+   const accepted=this.signal(e,facts,group||a.id,event.now);
+   if(accepted&&group&&seen){
+    seen.add(group);
+    if(seen.size>256)seen.delete(seen.values().next().value);
+   }
+   return accepted;
+  };
   const creationField=this.creationField(event);
-  if(creationField&&config?.fieldTrigger==='damage'&&(event.amount>0||event.justDodged===true)&&a&&RelationService.relation(e,a)==='enemy')return this.signal(e,{field:true,sourceId:a.id},a.id,event.now);
+  if(creationField&&config?.fieldTrigger==='damage'&&(event.amount>0||event.justDodged===true)&&a&&RelationService.relation(e,a)==='enemy')return record({field:true,sourceId:a.id});
   if(event?.impact?.type==='field-area'){
    if(config?.fieldTrigger!=='damage'||(!(event.amount>0)&&event.justDodged!==true)||!(Number(event.impact.fieldDuration)>0||event.impact.fieldPersistent===true)||!a||RelationService.relation(e,a)!=='enemy')return false;
-   return this.signal(e,{field:true,sourceId:a.id},a.id,event.now);
+   return record({field:true,sourceId:a.id});
   }
   if(!config||!a||RelationService.relation(e,a)!=='enemy'||(!(event.amount>0)&&event.dodged!==true))return false;
   const distance=Math.hypot(a.x-e.x,a.y-e.y);
@@ -93407,7 +93538,7 @@ const ReactiveEquipmentService=Object.freeze({
   const directDistance=(config.distanceImpactTypes||[]).includes(event.impact?.type)&&event.impact?.dot!==true&&
    !(config.distanceExcludedAttackTags||[]).some(tag=>tags?.has(tag));
   const restricted=event.dodged===true&&!!tags&&(config.restrictedAttackTags||[]).some(tag=>tags.has(tag));
-  return this.signal(e,{restricted,sourceId:a.id,behindWall:directDistance&&this.behindWall(e,a),summon:a.kind==='summon',far:directDistance&&(config.farExclusive===true?distance>range:distance>=range),close:directDistance&&distance<=config.closeDistance},a.id,event.now);
+  return record({restricted,sourceId:a.id,behindWall:directDistance&&this.behindWall(e,a),summon:a.kind==='summon',far:directDistance&&(config.farExclusive===true?distance>range:distance>=range),close:directDistance&&distance<=config.closeDistance});
  },
  field(e,source,state,now){
   if(this.config(e)?.fieldTrigger==='damage'||state?.rewardOnly===true||state?.module?.reactiveEquipmentEntry===false)return false;
@@ -93526,6 +93657,10 @@ const IdeaModuleService=Object.freeze({
   return this.gain(e,config.hitGain,event.now);
  },
  segmentDistance(e,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d>0?Math.max(0,Math.min(1,((e.x-a.x)*dx+(e.y-a.y)*dy)/d)):0;return Math.hypot(e.x-a.x-dx*t,e.y-a.y-dy*t);},
+ attackKey(source,execution){
+  const sequence=Number(execution?.attackGroupSequence)||Number(execution?.sequence)||0;
+  return sequence>0?`attack:${source.id}:${sequence}`:null;
+ },
  observe(e,object,key,now){
   const state=this.state(e,now);if(key){if(state.seen.has(key))return false;state.seen.add(key);}else{if(state.objects.has(object))return false;state.objects.add(object);}
   return this.gain(e,this.config(e).attackGain,now);
@@ -93542,7 +93677,7 @@ const IdeaModuleService=Object.freeze({
      const angle=event.angle||0,dx=e.x-source.x,dy=e.y-source.y,x=dx*Math.cos(angle)+dy*Math.sin(angle),y=-dx*Math.sin(angle)+dy*Math.cos(angle),range=Number(module.range)||event.attack.range||0;
      near=Math.hypot(x-Math.max(0,Math.min(range,x)),Math.max(0,Math.abs(y)-(Number(module.halfWidth)||0)))<=config.range;
     }else near=AreaGeometryService.overlaps(source,module,event.angle||0,e.x,e.y,config.range);
-    if(near){this.observe(e,event.execution||event,`attack:${event.source.id}:${event.execution?.sequence??event.now}`,event.now);break;}
+    if(near){this.observe(e,event.execution||event,this.attackKey(event.source,event.execution),event.now);break;}
    }
   }
  },
@@ -93552,15 +93687,15 @@ const IdeaModuleService=Object.freeze({
   const count=this.enemies(e).length;
   if(count)this.gain(e,config.presencePerSecond*dt/1000*(config.presencePerEnemy===true?count:1),now);
   for(const p of ProjectileService.items||[]){
-   if(!p.source||!this.allows(config,p.source)||RelationService.relation(e,p.source)!=='enemy')continue;
+   if(p.tagPaused||!p.source||!this.allows(config,p.source)||RelationService.relation(e,p.source)!=='enemy')continue;
    const a={x:Number(p.prevX??p.x),y:Number(p.prevY??p.y)},b={x:Number(p.x),y:Number(p.y)};
-   if(this.segmentDistance(e,a,b)<=config.range+(Number(p.radius)||0))this.observe(e,p,p.networkKey?`projectile:${p.networkKey}`:null,now);
+   if(this.segmentDistance(e,a,b)<=config.range+(Number(p.radius)||0))this.observe(e,p,this.attackKey(p.source,p.volley?.execution)||(p.networkKey?`projectile:${p.networkKey}`:null),now);
   }
   const excluded=new Set(['pathCarrier','weaponImage','weaponImageEcho','weaponImagePulse','dodge','justdodge','parry','hitImpactRing','text','damage']);
   for(const f of Training.fx||[]){
    const source=EntityService.items.get(String(f.sourceEntityId||''));if(!source||!this.allows(config,source)||excluded.has(f.type)||RelationService.relation(e,source)!=='enemy'||now<Number(f.start)||now>Number(f.start)+Number(f.dur))continue;
    const a={x:Number(f.x)||0,y:Number(f.y)||0},b={x:Number(f.tx??f.x)||0,y:Number(f.ty??f.y)||0},radius=Math.max(0,Number(f.r)||Number(f.range)||0);
-   if(this.segmentDistance(e,a,b)<=config.range+radius)this.observe(e,f,f.executionSequence?`attack:${source.id}:${f.executionSequence}`:f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null,now);
+   if(this.segmentDistance(e,a,b)<=config.range+radius)this.observe(e,f,this.attackKey(source,{attackGroupSequence:f.attackGroupSequence,sequence:f.executionSequence})||(f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null),now);
   }
   this.invent(e,now);
  }
@@ -104630,6 +104765,7 @@ const PathCarrierService=Object.freeze({
         if(CollisionPolicyService.entityTravelDistance(entity,Math.atan2(near.y-point.y,near.x-point.x),Math.hypot(near.x-point.x,near.y-point.y),{passWalls:false,passEnemies:true})+.001<Math.hypot(near.x-point.x,near.y-point.y))continue;
         if(entity.forcedMotion)MovementService.finalizeForcedMotion(entity);
         MovementAbilityService.clear(entity);
+        if(typeof ProjectileRideService!=='undefined')ProjectileRideService.interrupt(entity);
         entity.actionState.set(this.riderKey,{kind:this.KIND,effect});state.riders.add(entity.id);
       }
       if(effect.riderCollision?.passWalls===true)BuffService.refresh(entity,'wallPass',1,this.wallPassKey,200);
@@ -109808,12 +109944,13 @@ const ProjectileRideService=Object.freeze({
   finish(
     entity,
     rideStateKey='projectile-ride',
-    {resolveEmbedded=true}={}
+    {resolveEmbedded=true,syncProjectilePosition=true}={}
   ){
     const state=this.state(entity,rideStateKey);
     if(!state)return false;
     const projectile=this.projectile(entity,state);
-    if(projectile){
+    this.restoreTravelVelocity(projectile,state);
+    if(syncProjectilePosition&&projectile){
       entity.x=Number(projectile.x)||entity.x;
       entity.y=Number(projectile.y)||entity.y;
     }
@@ -109830,20 +109967,21 @@ const ProjectileRideService=Object.freeze({
     }
     return true;
   },
+  interrupt(entity){
+    if(!EntitySimulationAuthorityService.isLocal(entity))return false;
+    let detached=false;
+    for(const state of entity?.actionState?.values()||[]){
+      if(state?.kind===this.KIND){
+        detached=this.finish(entity,state.stateKey,{syncProjectilePosition:false})||detached;
+      }
+    }
+    if(detached)entity.combatSnapshotDirty=true;
+    return detached;
+  },
   updateControl(entity,state,frameScale=1){
     if(!entity?.alive||!state)return false;
     const projectile=this.projectile(entity,state);
     if(!projectile)return false;
-
-    const baseSpeed=Math.max(
-      0,
-      Number(projectile.projectile?.speed)||
-      Number(projectile.baseSpeed)||
-      Math.hypot(
-        Number(projectile.vx)||0,
-        Number(projectile.vy)||0
-      )
-    );
 
     let angle=
       Number.isFinite(Number(projectile.angle))
@@ -109887,10 +110025,29 @@ const ProjectileRideService=Object.freeze({
       }
     }
 
-    projectile.angle=angle;
-    projectile.vx=Math.cos(angle)*baseSpeed;
-    projectile.vy=Math.sin(angle)*baseSpeed;
+    this.setTravelVelocity(projectile,state,angle,this.slowFactor(entity));
     return true;
+  },
+  slowFactor(entity){
+    const slow=CCService.active(entity,'slow');
+    return slow?Math.max(0,Number(slow.data?.factor)||0):1;
+  },
+  setTravelVelocity(projectile,state,angle,factor){
+    const baseSpeed=Math.max(0,
+      Number(projectile.projectile?.speed)||
+      Number(projectile.baseSpeed)||
+      (state.travelBaseSpeed??Math.hypot(Number(projectile.vx)||0,Number(projectile.vy)||0))
+    );
+    state.travelBaseSpeed=baseSpeed;
+    state.appliedSpeedFactor=factor;
+    projectile.angle=angle;
+    projectile.vx=Math.cos(angle)*baseSpeed*factor;
+    projectile.vy=Math.sin(angle)*baseSpeed*factor;
+  },
+  restoreTravelVelocity(projectile,state){
+    if(!projectile||(state.appliedSpeedFactor??1)===1)return;
+    const angle=Number(projectile.angle);
+    this.setTravelVelocity(projectile,state,Number.isFinite(angle)?angle:0,1);
   },
   serialize(entity){
     if(!entity?.actionState)return null;
@@ -109907,6 +110064,7 @@ const ProjectileRideService=Object.freeze({
             ?Number(projectile.angle)
             :Number(state.lastInputAngle)||0,
         control:String(state.control||'fixed'),
+        speedFactor:this.slowFactor(entity),
         turnPerFrame:Math.max(0,Number(state.turnPerFrame)||0),
         wallPass:state.wallPass===true
       };
@@ -109929,6 +110087,7 @@ const ProjectileRideService=Object.freeze({
     ){
       const previous=this.state(entity,previousKey);
       if(previous){
+        this.restoreTravelVelocity(this.projectile(entity,previous),previous);
         entity.actionState.delete(previous.stateKey);
       }
       entity._remoteProjectileRideStateKey=null;
@@ -109938,9 +110097,14 @@ const ProjectileRideService=Object.freeze({
     const rideStateKey=
       String(snapshot.rideStateKey||'projectile-ride');
 
+    const previous=this.state(entity,previousKey);
+    const sameProjectile=previous?.projectileStateKey===snapshot.projectileStateKey;
     const state={
       kind:this.KIND,
       stateKey:rideStateKey,
+      travelBaseSpeed:sameProjectile?previous.travelBaseSpeed:undefined,
+      appliedSpeedFactor:sameProjectile?previous.appliedSpeedFactor:undefined,
+      remoteSpeedFactor:Number.isFinite(snapshot.speedFactor)?Math.max(0,snapshot.speedFactor):null,
       projectileStateKey:
         String(snapshot.projectileStateKey||''),
       remoteAngle:
@@ -109954,11 +110118,9 @@ const ProjectileRideService=Object.freeze({
       remote:true
     };
 
-    if(previousKey!==rideStateKey){
-      const previous=this.state(entity,previousKey);
-      if(previous){
-        entity.actionState.delete(previous.stateKey);
-      }
+    if(previous&&(!sameProjectile||previousKey!==rideStateKey)){
+      this.restoreTravelVelocity(this.projectile(entity,previous),previous);
+      entity.actionState.delete(previous.stateKey);
     }
 
     entity.actionState.set(
@@ -110028,18 +110190,11 @@ const ProjectileRideService=Object.freeze({
         projectile.x=x;
         projectile.y=y;
 
-        if(Number.isFinite(Number(state.remoteAngle))){
-          projectile.angle=Number(state.remoteAngle);
-          const speed=Math.max(
-            0,
-            Number(projectile.baseSpeed)||
-            Math.hypot(
-              Number(projectile.vx)||0,
-              Number(projectile.vy)||0
-            )
+        if(Number.isFinite(state.remoteAngle)){
+          this.setTravelVelocity(
+            projectile,state,state.remoteAngle,
+            state.remoteSpeedFactor??this.slowFactor(entity)
           );
-          projectile.vx=Math.cos(projectile.angle)*speed;
-          projectile.vy=Math.sin(projectile.angle)*speed;
         }
       }
     }
@@ -111108,7 +111263,7 @@ const ProjectileHomingTargetSyncService=Object.freeze({
 
     for(const projectile of ProjectileService.items){
       if(
-        projectile?.source!==source||
+        projectile?.source!==source||projectile.tagPaused||
         !projectile.homing
       )continue;
 
@@ -112500,7 +112655,7 @@ const TargetPointProjectileService=Object.freeze({
 
     for(const projectile of ProjectileService.items){
       const state=projectile?.stationaryArrival;
-      if(!state||state.pickupRestoreClaimed===true)continue;
+      if(!state||projectile.tagPaused||state.pickupRestoreClaimed===true)continue;
       const source=projectile?.source;
       if(!this.sourcePickupReady(projectile))continue;
 
@@ -112534,7 +112689,7 @@ const TargetPointProjectileService=Object.freeze({
 
     const candidates=ProjectileService.items.filter(
       projectile=>
-        projectile?.source===source&&
+        projectile?.source===source&&!projectile.tagPaused&&
         !!projectile.stationaryArrival&&
         this.sourcePickupReady(projectile)
     );
@@ -113799,11 +113954,6 @@ const AttackGuardService=Object.freeze({
       );
     if(!ownerPid)return false;
 
-    if(outcome==='remove'&&projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)){
-      projectile.terminalReported=true;
-      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
-      record.guardDistance=Math.min(record.guardDistance,projectile.travel);
-    }
     return OnlineDuelService.sendProjectileGuardResolved(
       ownerPid,
       String(projectile?.networkKey||''),
@@ -113820,7 +113970,7 @@ const AttackGuardService=Object.freeze({
       {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(defender)}
     );
   },
-  resolveProjectile(projectile,index,guard,now){
+  resolveProjectile(projectile,index,guard,now,contactOverride=null){
     if(projectile?.projectile?.collisionMode==='landing-only'&&!projectile.stationaryArrival)return false;
     if(
       Training.sessionMode==='online'&&
@@ -113839,7 +113989,7 @@ const AttackGuardService=Object.freeze({
       return false;
     }
 
-    const contact=this.contactPoint(guard,projectile);
+    const contact=contactOverride||this.contactPoint(guard,projectile);
     if(!contact)return false;
     const overshoot=Math.hypot(projectile.x-contact.x,projectile.y-contact.y);
     projectile.x=contact.x;
@@ -113868,13 +114018,18 @@ const AttackGuardService=Object.freeze({
   sweep(guard,now=performance.now()){
     for(let index=ProjectileService.items.length-1;index>=0;index--){
       const projectile=ProjectileService.items[index];
-      if(!this.hostile(guard,projectile.source)||!this.overlaps(guard,projectile))continue;
-      this.resolveProjectile(
-        projectile,
-        index,
-        guard,
-        now
-      );
+      if(projectile.tagPaused||!this.hostile(guard,projectile.source))continue;
+      if(ProjectileImpactService.sharedDirectContact(projectile)||ProjectileImpactService.onlineTerminal(projectile)){
+        if(EntitySimulationAuthorityService.isLocal(projectile.source)&&guard.oneShot&&this.containsPoint(guard,projectile.x,projectile.y,projectile.radius)){
+          ProjectileImpactService.resolveDirectPath({...projectile,prevX:projectile.x,prevY:projectile.y},now);
+        }
+        continue;
+      }
+      const sample=projectile.behavior?.impact?.authoritativeTerminal
+        ?{...projectile,prevX:projectile.x,prevY:projectile.y}
+        :projectile;
+      const contact=this.contactPoint(guard,sample);
+      if(contact)this.resolveProjectile(projectile,index,guard,now,contact);
     }
   },
   intercept(projectile,index,now=performance.now()){
@@ -113886,38 +114041,13 @@ const AttackGuardService=Object.freeze({
         continue;
       }
       if(!this.hostile(guard,projectile.source)||guard.handledProjectiles?.has(projectile))continue;
-      if(projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
+      if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
       const contact=this.contactPoint(guard,projectile);
       if(contact&&(!nearestContact||contact.distance<nearestContact.distance)){
         nearest=guard;nearestContact=contact;
       }
     }
     if(!nearest)return false;
-    if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(nearest.source)){
-      // 원격 방패 접촉은 이 화면에서도 접촉 위치까지만 먼저 보정한다.
-      // 실제 방어 성공/자원 처리는 방패 소유자 권위가 확정해 전송한다.
-      const overshoot=Math.hypot(projectile.x-nearestContact.x,projectile.y-nearestContact.y);
-      projectile.x=nearestContact.x;projectile.y=nearestContact.y;
-      projectile.travel=Math.max(0,(Number(projectile.travel)||0)-overshoot);
-      nearest.handledProjectiles?.add(projectile);
-
-      // 귀환형 투사체는 방패/패리에 막혀도 제거하지 않는다.
-      // 접촉 위치에서 즉시 귀환으로 전환하고, 이후 권위측 return 확정 패킷으로 재동기화한다.
-      if(this.isReturnAttack(projectile)){
-        ProjectileStateService.beginReturn(
-          projectile,
-          {manual:false}
-        );
-        return true;
-      }
-
-      if(projectile.behavior?.impact?.resolveOnGuard===true){
-        ProjectileImpactService.resolve(projectile,'guard');
-      }
-      ProjectileService.finish(projectile,projectile.hadHit===true);
-      ProjectileService.items.splice(index,1);
-      return true;
-    }
     return this.resolveProjectile(projectile,index,nearest,now);
   },
   clearSource(source){
@@ -113941,72 +114071,125 @@ const ProjectileImpactService=Object.freeze({
   terminalRecord(source,key){
     const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
     if(records.get(key)?.round!==OnlineDuelService.roundToken){
-      records.set(key,{round:OnlineDuelService.roundToken,state:'open',candidate:null,
-        localDone:false,waiting:new Set(OnlineDuelService.remotePids),stopAt:Infinity,guardDistance:Infinity});
+      records.set(key,{round:OnlineDuelService.roundToken,state:'open'});
       if(records.size>4096)records.delete(records.keys().next().value);
     }
     return records.get(key);
+  },
+  sharedDirectContact(shot){
+    return Training.sessionMode==='online'&&OnlineDuelService.active&&
+      !OnlineDuelService.roundResolving&&shot.networkKey&&
+      shot.damageOnTravel!==false&&!shot.applyHitEffects&&!shot.targetEntityOnly&&
+      !shot.behavior?.impact&&!shot.behavior?.returning&&!shot.behavior?.waypoint&&
+      !shot.behavior?.collisionPolicy?.passEnemies&&!shot.behavior?.pierce?.targets&&
+      !shot.targetPoint&&!shot.stateKey&&!shot.projectile?.contactStatus&&!(Number(shot.rehitInterval)>0)&&
+      !(shot.attack?.modules||[]).some(module=>module.type==='projectile.redirect');
+  },
+  resolveDirectPath(shot,now){
+    if(!EntitySimulationAuthorityService.isLocal(shot.source))return false;
+    const ownerPid=OnlineParticipantEntityService.pid(shot.source);
+    if(!ownerPid)return false;
+    const terminal=this.onlineTerminal(shot);
+    const length=Math.hypot(shot.x-shot.prevX,shot.y-shot.prevY);
+    let along=Infinity,winner=null;
+    for(const target of terminal&&shot.projectile?.collisionTargets!==true?[]:ProjectileService.contactOrder(shot)){
+      if(!ProjectileTargetFilterService.allows(shot,target)||
+        (RelationService.relation(shot.source,target)!=='enemy'&&
+          !(terminal&&shot.targetRelations?.includes('ally')&&RelationService.relation(shot.source,target)==='ally'))||
+        (!shot.targetRelations&&!RelationService.canTarget(shot.source,target,{},shot.attack))||
+        !ProjectileCollisionShapeService.hitsTarget(shot,target))continue;
+      along=length*ProjectileCollisionShapeService.contactRatio(shot,target);
+      winner={targetId:target.id,outcome:'body',
+        targetRespawns:Number(target.roundRespawns)||0,
+        protectedAtContact:target.invincibleUntil>now||target.spawnProtectionUntil>now||
+          BuffService.live(target,'invulnerable',now).length>0||
+          ActionStateCombatPolicyService.isEvasionUntargetable(target,now)};
+      break;
+    }
+    for(const guard of AttackGuardService.active.values()){
+      if(!guard.source?.alive||guard.expiresAt<=now||!AttackGuardService.hostile(guard,shot.source))continue;
+      const position=NetworkCollisionPositionService.point(guard.source);
+      const collisionGuard={...guard,source:{...guard.source,x:position.x,y:position.y}};
+      const point=AttackGuardService.contactPoint(collisionGuard,shot);
+      if(point&&point.distance<=along){
+        along=point.distance;
+        winner={targetId:guard.source.id,outcome:'guard'};
+      }
+    }
+    if(!winner)return false;
+    const ratio=length>0?along/length:0;
+    const commit={...winner,type:'duel-direct-projectile-commit',roundToken:OnlineDuelService.roundToken,
+      projectileOwnerPid:ownerPid,projectileKey:shot.networkKey,attackId:shot.attack?.id,sentAt:Date.now(),
+      executionSequence:shot.volley?.execution?.sequence,
+      fromX:shot.prevX,fromY:shot.prevY,
+      x:shot.prevX+(shot.x-shot.prevX)*ratio,y:shot.prevY+(shot.y-shot.prevY)*ratio};
+    if(terminal&&winner.outcome==='body'){
+      const impact={...shot,x:commit.x,y:commit.y,hadHit:true,
+        travel:Math.max(0,shot.travel-length+along)};
+      this.resolve(impact,'target');
+      const live=ProjectileService.findByNetworkKey(shot.source,shot.networkKey);
+      if(live)ProjectileStateService.remove(live);
+      return true;
+    }
+    // Send the decision before any locally applied damage emits its hit packet.
+    RoomService.sendGameplay(commit);
+    return this.applyDirectCommit(commit);
+  },
+  applyDirectCommit(packet){
+    const source=OnlineParticipantEntityService.entity(packet.projectileOwnerPid);
+    if(!source||!packet.projectileKey)return false;
+    const record=this.terminalRecord(source,packet.projectileKey);
+    if(record.state!=='open')return true;
+    const live=ProjectileService.findByNetworkKey(source,packet.projectileKey);
+    const shot=live||record.directReplica;
+    const target=EntityService.items.get(packet.targetId);
+    if(packet.outcome==='body'&&!shot&&target?.alive&&NetworkHitAuthorityService.targetAuthoritative(target)){
+      record.pendingDirectCommit=packet;
+      return true;
+    }
+    record.state='committed';
+    record.pendingDirectCommit=null;
+    record.directReplica=null;
+    const now=performance.now();
+    if(packet.outcome==='guard'){
+      if(target&&EntitySimulationAuthorityService.isLocal(target)){
+        const guard=[...AttackGuardService.active.values()].find(item=>item.source===target&&item.expiresAt>now);
+        AttackGuardService.parryFx(target,packet.x,packet.y,now);
+        if(guard&&shot)AttackGuardService.registerBlockOccurrence(guard,AttackGuardService.projectileBlockGroupKey(shot,guard),now);
+      }
+      if(source.character?.reactiveEquipment&&EntitySimulationAuthorityService.isLocal(source)){
+        const group=Number(packet.executionSequence)>0
+          ?`${source.id}:${packet.attackId}:execution:${packet.executionSequence}`
+          :`${source.id}:${packet.attackId}:projectile:${packet.projectileKey}`;
+        ReactiveEquipmentService.blocked(source,packet.targetId,group);
+      }
+    }
+    if(packet.outcome==='body'&&shot&&target?.alive&&
+      NetworkHitAuthorityService.targetAuthoritative(target)&&
+      !packet.protectedAtContact&&(Number(target.roundRespawns)||0)===packet.targetRespawns){
+      const contact={...shot,x:packet.x,y:packet.y,prevX:packet.fromX,prevY:packet.fromY};
+      if(!JustDodgeService.confirmProjectileAt(target,contact,packet.localContactAt??now,now)){
+        ProjectileService.hitTarget(contact,target,'outbound','confirmed');
+      }
+    }
+    if(live)ProjectileStateService.remove(live);
+    return true;
   },
   onlineTerminal(projectile){
     return projectile?.behavior?.impact?.authoritativeTerminal===true&&projectile.networkKey&&
       Training.sessionMode==='online'&&OnlineDuelService.active&&!OnlineDuelService.roundResolving;
   },
-  settleTerminal(record){
-    if(record.state!=='open'||!record.localDone||record.waiting.size||!record.candidate||
-      !OnlineDuelService.active||OnlineDuelService.roundResolving||record.round!==OnlineDuelService.roundToken)return;
-    const {shot,reason,distance}=record.candidate;
-    record.candidate=null;
-    if(record.guardDistance<=distance){
-      record.state='blocked';
-      return;
+  replicaClosed(projectile){
+    const recalled=projectile.source?._terminalProjectileImpacts?.get(projectile.networkKey);
+    if(recalled?.ownerRecalled&&recalled.round===OnlineDuelService.roundToken)return true;
+    if(this.sharedDirectContact(projectile)){
+      const record=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
+      if(record?.round===OnlineDuelService.roundToken&&record.state==='committed')return true;
     }
-    shot.impactResolved=false;
-    if(this.resolve(shot,reason,{committed:true})){
-      OnlineDuelService.sendProjectileImpactConfirmed(shot,reason,{terminalCommit:true});
-    }
-  },
-  queueTerminal(projectile,reason){
-    const record=this.terminalRecord(projectile.source,projectile.networkKey);
-    if(record.state!=='open')return false;
-    const distance=projectile.travel;
-    if(!Number.isFinite(distance))return false;
-    if(!record.candidate||distance<record.candidate.distance){
-      record.candidate={shot:{...projectile},reason,distance};
-    }
-    return true;
-  },
-  observeTerminal(source,key,pid,distance,{blocked=false}={}){
-    if(!source||!key)return;
-    const record=this.terminalRecord(source,key);
-    record.waiting.delete(pid);
-    if(Number.isFinite(distance)){
-      record.stopAt=Math.min(record.stopAt,distance);
-      if(blocked)record.guardDistance=Math.min(record.guardDistance,distance);
-      const live=ProjectileService.findByNetworkKey(source,key);
-      if(live)this.stopAfterCheckedPath(live);
-    }
-    this.settleTerminal(record);
-  },
-  stopAfterCheckedPath(projectile){
+    if(!this.onlineTerminal(projectile))return false;
     const record=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
-    if(!record||projectile.travel<record.stopAt||record.round!==OnlineDuelService.roundToken||!this.onlineTerminal(projectile))return;
-    const index=ProjectileService.items.indexOf(projectile);
-    if(index<0)return;
-    ProjectileService.finish(projectile,projectile.hadHit===true);
-    ProjectileService.items.splice(index,1);
-  },
-  finishTerminal(projectile){
-    if(!this.onlineTerminal(projectile)||OnlineDuelService.spectatorOnly)return;
-    const record=this.terminalRecord(projectile.source,projectile.networkKey);
-    if(record.localDone)return;
-    record.localDone=true;
-    // Guard and body contacts carry their own verdict. Never send a second, clear verdict.
-    if(!projectile.terminalReported){
-      const ownerPid=OnlineParticipantEntityService.pid(projectile.source);
-      if(ownerPid)RoomService.sendGameplay({type:'duel-projectile-path-clear',roundToken:record.round,
-        projectileOwnerPid:ownerPid,projectileKey:projectile.networkKey,terminalTravel:projectile.travel});
-    }
-    this.settleTerminal(record);
+    return record?.round===OnlineDuelService.roundToken&&
+      record.state==='committed';
   },
   boundaryFieldReason(projectile){
     const impact=projectile?.behavior?.impact,field=impact?.field;
@@ -114093,14 +114276,11 @@ const ProjectileImpactService=Object.freeze({
     const source=projectile.source;
     if(impact.authoritativeTerminal===true&&source&&projectile.networkKey&&
        Training.sessionMode==='online'&&OnlineDuelService.active){
-      if(!committed){
-        if(!EntitySimulationAuthorityService.isLocal(source))return false;
-        return this.queueTerminal(projectile,reason);
-      }
+      if(!committed&&!EntitySimulationAuthorityService.isLocal(source))return false;
       const record=this.terminalRecord(source,projectile.networkKey);
-      if(record.state==='committed'||(record.state==='blocked'&&EntitySimulationAuthorityService.isLocal(source)))return false;
+      if(record.state!=='open')return false;
       record.state='committed';
-      record.candidate=null;
+      if(!committed)OnlineDuelService.sendProjectileImpactConfirmed(projectile,reason,{terminalCommit:true});
     }
     const pathProgress=reason==='path-progress'&&impact.field?.liveProjectilePath===true;
     const guardPathCorrection=
@@ -114113,7 +114293,8 @@ const ProjectileImpactService=Object.freeze({
 
     if(projectile.impactResolved===true)return false;
     // 확정 피해와 확정 착탄 패킷이 서로 다른 carrier로 재생돼도 한 폭약은 한 번만 착탄한다.
-    if(source?.alive&&!pathProgress&&impact.oncePerProjectile===true&&projectile.networkKey){
+    const terminalShot=impact.authoritativeTerminal===true;
+    if(source&&(source.alive||terminalShot)&&!pathProgress&&impact.oncePerProjectile===true&&projectile.networkKey){
       const keys=source._resolvedProjectileImpactKeys||(source._resolvedProjectileImpactKeys=new Set());
       const key=String(projectile.networkKey);
       if(keys.has(key))return false;
@@ -114130,7 +114311,7 @@ const ProjectileImpactService=Object.freeze({
       source.attackPreview=null;
     }
 
-    if(!source?.alive)return false;
+    if(!source||(!source.alive&&!terminalShot))return false;
 
     let point={x:Number(projectile.x)||0,y:Number(projectile.y)||0};
     if(impact.field&&impact.field.anchorMode!=='projectile-path'&&
@@ -114187,6 +114368,9 @@ const ProjectileImpactService=Object.freeze({
       }
 
       let field=impact.field;
+      if(field.attackId&&field.damageOnTrigger!==false&&field.triggerOnEnter!==true){
+        field={...field,delayProjectileFieldEntry:true};
+      }
       const rangeRef=field.rangeRef;
 
       if(rangeRef?.type==='impact-attack-range'){
@@ -114457,7 +114641,7 @@ const ProjectileImpactService=Object.freeze({
             ...(impact.excludeHitTargets===true?{excludedTargetIds}: {})}:
           module.type==='pattern.scatter'&&spread>0?{...module,angles:[-Math.random()*spread,Math.random()*spread]}:module)};
         TriggeredAttackService.execute(source,attack,angle+(Number(impact.angleOffset)||0),{
-          targetPoint:point,originAttack:projectile.attack,hitGroupSequence:impact.shareHitTargets===true?projectile.volley?.execution?.sequence:null
+          targetPoint:point,originAttack:projectile.attack,attackGroupSequence:projectile.volley?.execution?.attackGroupSequence??projectile.volley?.execution?.sequence,hitGroupSequence:impact.shareHitTargets===true?projectile.volley?.execution?.sequence:null
         });
         resolved=true;continue;
       }
@@ -114476,6 +114660,7 @@ const ProjectileImpactService=Object.freeze({
       if(Number.isFinite(originalDamage))execution.sourceBaseDamageSnapshot=originalDamage;
       execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
+      execution.attackGroupSequence=projectile.volley?.execution?.attackGroupSequence??projectile.volley?.execution?.sequence;
       execution.projectileImpactReason=String(reason||'impact');
       execution.projectileImpactPoint={...point};
       execution.targetPoint={...point};
@@ -114509,7 +114694,7 @@ const ProjectileImpactService=Object.freeze({
       };
 
       const executeImpactAttack=()=>{
-        if(pendingToken?.cancelled===true||!source?.alive)return;
+        if(pendingToken?.cancelled===true||(!source.alive&&!terminalShot))return;
         const impactAngle=
           Number(angle||0)+
           (Number(areaModule?.angleOffset)||0);
@@ -115710,6 +115895,84 @@ const ProjectileService={
       this.items.splice(index,1);
     }
   },
+  recallOwnedWeapons(source,{defeated=false,x=source?.x,y=source?.y}={}){
+    if(!source)return 0;
+    let count=0;
+    for(const projectile of [...this.items]){
+      if(projectile.source!==source||projectile.ownerRecallFinished)continue;
+      const linger=projectile.attack?TargetPointProjectileService.arrival(projectile)?.linger:null;
+      const stationary=projectile.stationaryArrival;
+      if(!projectile.behavior?.returning&&
+        !(Number(stationary?.sourcePickupRange??linger?.sourcePickupRange)>0))continue;
+
+      if(!defeated){
+        const pickup=stationary||{sourcePickupRestore:linger?.sourcePickupRestore};
+        TargetPointProjectileService.applySourcePickupRestore({...projectile,stationaryArrival:pickup});
+        WaypointProjectileService.onReturnArrive(projectile);
+      }
+
+      projectile.ownerRecallFinished=true;
+      projectile.tagPaused=true;
+      this.hitForcedRecallPath(projectile,x,y);
+      projectile.x=projectile.prevX=x;
+      projectile.y=projectile.prevY=y;
+      this.finish(projectile,projectile.hadHit===true);
+      if(projectile.networkKey&&Training.sessionMode==='online'&&OnlineDuelService.active){
+        const record=ProjectileImpactService.terminalRecord(source,projectile.networkKey);
+        record.state='committed';
+        record.ownerRecalled=true;
+        record.directReplica=null;
+        record.pendingDirectCommit=null;
+      }
+      count++;
+    }
+    if(count){
+      EffectSpawnService.spawn({
+        type:'hitImpactRing',x,y,r:Math.max(12,Number(source.radius)||20),
+        color:source.color,maxR:Math.max(30,(Number(source.radius)||20)+18),dur:180
+      });
+    }
+    return count;
+  },
+  hitForcedRecallPath(projectile,x,y){
+    if(!projectile.attack)return;
+    const fromX=projectile.x,fromY=projectile.y;
+    const dx=x-fromX,dy=y-fromY,distance=Math.hypot(dx,dy);
+    if(!(distance>0))return;
+
+    const returning=projectile.behavior?.returning;
+    if(returning&&returning.phase!=='returning'){
+      ProjectileStateService.beginReturn(projectile,{manual:true});
+    }
+
+    const angle=Math.atan2(dy,dx);
+    const path={...projectile,prevX:fromX,prevY:fromY,x,y,angle};
+    let reach=distance;
+    if(path.behavior?.collisionPolicy?.passWalls!==true&&path.behavior?.pierce?.walls!==true){
+      reach=WorldGeometryService.raycastDistance(fromX,fromY,angle,distance,this.wallCollisionPadding(path));
+    }
+    for(const guard of AttackGuardService.active.values()){
+      if(!guard.source?.alive||guard.expiresAt<=performance.now()||!AttackGuardService.hostile(guard,path.source))continue;
+      const contact=AttackGuardService.contactPoint(guard,path);
+      if(contact)reach=Math.min(reach,contact.distance);
+    }
+    if(!(reach>0))return;
+    path.x=fromX+dx*reach/distance;
+    path.y=fromY+dy*reach/distance;
+
+    for(const target of this.contactOrder(path)){
+      if(!NetworkHitAuthorityService.targetAuthoritative(target)||
+        !RelationService.canTarget(path.source,target,{},path.attack)||
+        !ProjectileTargetFilterService.allows(path,target)||
+        !ProjectileCollisionShapeService.hitsTarget(path,target))continue;
+      const ratio=ProjectileCollisionShapeService.contactRatio(path,target);
+      if(reach<distance&&ratio>=1-1e-6)continue;
+      this.hitTarget({
+        ...path,
+        x:fromX+(path.x-fromX)*ratio,y:fromY+(path.y-fromY)*ratio
+      },target,'returning');
+    }
+  },
   isInstalledProjectile(projectile){
     if(!projectile)return false;
 
@@ -115725,7 +115988,7 @@ const ProjectileService={
       )
     );
   },
-  removeInstalledOwnedBy(source){
+  removeInstalledOwnedBy(source,{preserveFlyingTerminal=false}={}){
     if(!source)return 0;
 
     let removed=0;
@@ -115739,9 +116002,10 @@ const ProjectileService={
 
       if(
         projectile?.source!==source||
-        !this.isInstalledProjectile(
-          projectile
-        )
+        projectile.ownerRecallFinished||
+        !this.isInstalledProjectile(projectile)||
+        (preserveFlyingTerminal&&projectile.behavior?.impact?.authoritativeTerminal===true&&
+          !projectile.stationaryArrival&&!projectile.behavior?.waypoint)
       )continue;
 
       this.finish(
@@ -116162,13 +116426,6 @@ const ProjectileService={
         data.projectile?.allowSourceTarget===true,
       applyHitEffects:
         data.projectile?.applyHitEffects===true,
-      predictiveConsumeOnContact:
-        Object.prototype.hasOwnProperty.call(
-          data,
-          'predictiveConsumeOnContact'
-        )
-          ?data.predictiveConsumeOnContact!==false
-          :data.projectile?.predictiveConsumeOnContact!==false,
       friendlyRequiresResource:
         data.projectile
           ?.friendlyRequiresResource||
@@ -116226,7 +116483,14 @@ const ProjectileService={
       projectile.behavior.waypoint.stopped=false;
     }
 
+    if(ProjectileImpactService.replicaClosed(projectile))return projectile;
     this.items.push(projectile);
+    const pendingCommit=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
+    if(pendingCommit?.round===OnlineDuelService.roundToken&&pendingCommit.pendingDirectCommit&&
+      ProjectileImpactService.sharedDirectContact(projectile)){
+      ProjectileImpactService.applyDirectCommit(pendingCommit.pendingDirectCommit);
+      return projectile;
+    }
     AttackModuleService.onDelivery(projectile.source,projectile.attack,projectile.angle,projectile.volley?.execution||null);
 
     AttackModuleService.onProjectileShot(projectile.source,projectile.attack,data.perpendicularOffset);
@@ -116309,7 +116573,7 @@ const ProjectileService={
     if(!key)return null;
 
     return this.items.find(projectile=>
-      projectile?.source===owner&&
+      projectile?.source===owner&&!projectile.tagPaused&&
       String(projectile.networkKey||'')===key
     )||null;
   },
@@ -116343,7 +116607,10 @@ const ProjectileService={
     return true;
   },
   finish(projectile,hit=false,reason='removed'){
-    if(projectile?.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.finishTerminal(projectile);
+    if(projectile&&ProjectileImpactService.sharedDirectContact(projectile)){
+      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
+      if(record.state==='open')record.directReplica={...projectile};
+    }
     this.discard(projectile,reason);
 
     if(projectile&&projectile._resolvedEventEmitted!==true){
@@ -116536,7 +116803,7 @@ const ProjectileService={
     return true;
   },
   hitTarget(projectile,target,phase='outbound',contactMode='static'){
-    if(contactMode!=='swept-only'&&typeof PathCarrierService!=='undefined')target=PathCarrierService.projectileTarget(projectile,target);
+    if(contactMode==='static'&&typeof PathCarrierService!=='undefined')target=PathCarrierService.projectileTarget(projectile,target);
     const returning=projectile.behavior?.returning;
     const hitIds=
       returning?.sharedHitIds===true
@@ -116561,7 +116828,7 @@ const ProjectileService={
     // 따라서 단발 투사체의 공간 접촉 저회는 사용하지 않고, 아래 DamagePipeline의
     // 실제 피해 시도에서만 공통 80ms 저스트 회피를 판정한다.
     if(
-      rehitInterval<=0&&
+      contactMode!=='confirmed'&&rehitInterval<=0&&
       RelationService.relation(
         projectile.source,
         target
@@ -116663,6 +116930,7 @@ const ProjectileService={
       execution:hitExecution,
       impact:{
         type:'projectile',
+        confirmedDirectContact:contactMode==='confirmed',
         contactOnly:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
         confirmContact:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
         origin:
@@ -116694,62 +116962,7 @@ const ProjectileService={
     });
 
     if(result.hit){
-      // 온라인 공격자 화면의 원격 대상 접촉은 예측일 뿐이다. 특히 원 가장자리에서는
-      // 피격자 권위 좌표와 어긋날 수 있으므로 여기서 hitIds/hadHit을 기록하거나
-      // 비관통 투사체를 소비하지 않고, duel-hit-confirmed에서만 확정 처리한다.
-      if(
-        result.authoritative===false
-      ){
-        const targetArrival=
-          TargetPointProjectileService.arrival(
-            projectile
-          );
-        const authoritativeTargetLinger=
-          targetArrival?.linger?.atTarget===true&&
-          projectile.behavior?.collisionPolicy?.passEnemies!==true&&
-          projectile.behavior?.pierce?.targets!==true;
-
-        /*
-          적중 위치에 정지/설치된 뒤 다시 회수되는 투사체는
-          공격자 화면의 예측 접촉만으로 소비하면 안 된다.
-          예측이 틀린 경우 시각 무기와 실제 projectile/field 좌표가 분리된다.
-          target 권위 hit-confirmed가 올 때까지 정상 비행을 유지한다.
-        */
-        if(
-          !authoritativeTargetLinger&&
-          projectile.behavior?.impact?.authoritativeTerminal!==true&&
-          projectile.predictiveConsumeOnContact!==false&&
-          projectile.behavior?.collisionPolicy?.passEnemies!==true&&
-          projectile.behavior?.pierce?.targets!==true
-        ){
-          projectile.predictedContactTargetId=
-            String(target.id||'');
-          projectile.predictedContactConsumeOnly=true;
-          return true;
-        }
-        /*
-          원격 대상 접촉은 피해 권위가 아니므로 피해/CC/onHit/사거리 확장은
-          여기서 확정하지 않는다. 다만 startAfterHit homing은 공격자 화면에서
-          보이는 궤도 상태이므로, 실제 기하 접촉을 확인한 순간 hadHit만 켠다.
-          이후 실제 피해 확정은 duel-hit-confirmed에서 기존대로 처리한다.
-        */
-        if(
-          EntitySimulationAuthorityService.isLocal(
-            projectile.source
-          )&&
-          (
-            projectile.homing?.startAfterHit===true||
-            projectile.rangeExtendOnHitRatio>0
-          )
-        ){
-          this.confirmTrajectoryHit(
-            projectile,
-            target.id,
-            now
-          );
-        }
-        return false;
-      }
+      if(result.authoritative===false)return false;
       this.confirmAuthoritativeHit(
         projectile,
         target.id,
@@ -117000,6 +117213,8 @@ const ProjectileService={
             :null;
 
         if(!ProjectileTargetFilterService.allows(projectile,target))continue;
+        if(Training.sessionMode==='online'&&relation==='enemy'&&
+          !NetworkHitAuthorityService.targetAuthoritative(target))continue;
 
         if(projectile.targetEntityOnly===true){
           const designated=
@@ -117216,18 +117431,15 @@ const ProjectileService={
             !NetworkHitAuthorityService.targetAuthoritative(target)
           ){
             // An interpolated target cannot terminate a shot whose impact needs confirmation.
-            if(authoritativeTerminal)continue;
-            projectile.hadHit=false;
-            this.finish(projectile,false);
-            this.items.splice(index,1);
-            return true;
+            continue;
           }
 
-          const ratio=ProjectileCollisionShapeService.contactRatio(projectile,target);
+          const ratio=ProjectileCollisionShapeService.contactRatio(projectile,contactTarget);
           const length=Math.hypot(projectile.x-projectile.prevX,projectile.y-projectile.prevY);
           projectile.travel-=length*(1-ratio);
           projectile.x=projectile.prevX+(projectile.x-projectile.prevX)*ratio;
           projectile.y=projectile.prevY+(projectile.y-projectile.prevY)*ratio;
+          if(authoritativeTerminal&&AttackGuardService.intercept(projectile,index,now))return true;
           projectile.hadHit=true;
           ProjectileImpactService.resolve(
             projectile,
@@ -117316,10 +117528,8 @@ const ProjectileService={
               projectile
             );
           if(
-            targetArrival?.linger?.atTarget===true&&
-            projectile.predictedContactConsumeOnly!==true
+            targetArrival?.linger?.atTarget===true
           ){
-            projectile.predictedContactConsumeOnly=false;
             ProjectileImpactService.resolve(
               projectile,
               'target'
@@ -117343,18 +117553,6 @@ const ProjectileService={
               }
               return false;
             }
-          }
-
-          if(
-            projectile.predictedContactConsumeOnly===true
-          ){
-            projectile.predictedContactConsumeOnly=false;
-            this.finish(
-              projectile,
-              false
-            );
-            this.items.splice(index,1);
-            return true;
           }
 
           if(
@@ -119278,7 +119476,7 @@ const ProjectileService={
           )-
           projectile.travel
         );
-    const step=pointRemaining!==null
+    const intendedStep=pointRemaining!==null
       ?Math.min(pointRemaining,rawStep)
       :(
         returning?.stopAtRange||!returning
@@ -119286,13 +119484,16 @@ const ProjectileService={
           :rawStep
       );
 
+    const step=intendedStep;
     if(step>0&&velocity>.0001){
       projectile.x+=projectile.vx/velocity*step;
       projectile.y+=projectile.vy/velocity*step;
       projectile.travel+=step;
     }
 
-    if(AttackGuardService.intercept(projectile,index,now))return true;
+    const terminalImpact=projectile.behavior?.impact?.authoritativeTerminal===true;
+    const directContact=ProjectileImpactService.sharedDirectContact(projectile)||ProjectileImpactService.onlineTerminal(projectile);
+    if(!terminalImpact&&!directContact&&AttackGuardService.intercept(projectile,index,now))return true;
 
     const sourceRangeLimit=
       projectile.sourceRangeLimit;
@@ -119526,8 +119727,12 @@ const ProjectileService={
         const ex=projectile.x,ey=projectile.y,travel=projectile.travel;
         projectile.x=sx+dx*allowed/length;projectile.y=sy+dy*allowed/length;
         projectile.travel=travel-(length-allowed);
-        const result=this.processTargets(projectile,index,now);
+        if(!directContact&&terminalImpact&&projectile.damageOnTravel!==false&&AttackGuardService.intercept(projectile,index,now))return true;
+        const result=directContact
+          ?(ProjectileImpactService.resolveDirectPath(projectile,now)?true:null)
+          :this.processTargets(projectile,index,now);
         if(result!==null)return result;
+        if(!directContact&&terminalImpact&&projectile.damageOnTravel===false&&AttackGuardService.intercept(projectile,index,now))return true;
         // Ordinary flying shots resolve the earliest wall even when one fast step also crosses the map edge.
         if(!policy.passWalls&&allowed<length-1e-6&&!returning&&!TargetPointProjectileService.arrival(projectile)&&!projectile.behavior?.waypoint){
           const boundaryDistance=WorldGeometryService.boundaryRayDistance(sx,sy,angle,length,this.wallCollisionPadding(projectile));
@@ -119703,8 +119908,12 @@ const ProjectileService={
     }
 
     if(!targetsProcessed){
-      const result=this.processTargets(projectile,index,now);
+      if(!directContact&&terminalImpact&&projectile.damageOnTravel!==false&&AttackGuardService.intercept(projectile,index,now))return true;
+      const result=directContact
+        ?(ProjectileImpactService.resolveDirectPath(projectile,now)?true:null)
+        :this.processTargets(projectile,index,now);
       if(result!==null)return result;
+      if(!directContact&&terminalImpact&&projectile.damageOnTravel===false&&AttackGuardService.intercept(projectile,index,now))return true;
     }
 
     if(
@@ -119974,6 +120183,8 @@ const ProjectileService={
       if(index>=this.items.length)continue;
       const projectile=this.items[index];
       if(!projectile)continue;
+      if(projectile.ownerRecallFinished){this.items.splice(index,1);continue;}
+      if(projectile.tagPaused)continue;
 
       if(projectile.redirectEnded===true){this.finish(projectile,projectile.hadHit===true);this.items.splice(index,1);continue;}
 
@@ -119991,7 +120202,6 @@ const ProjectileService={
       }
       if(this.items[index]===projectile){
         ProjectileImpactService.updatePath(projectile);
-        if(projectile.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.stopAfterCheckedPath(projectile);
       }
     }
   }
@@ -126476,7 +126686,7 @@ const WorldHealthBarSegmentPresentationService=Object.freeze({
     return true;
   },
   draw(ctx,entity,bx,by,bw,bh){
-    if(!entity)return false;
+    if(!entity||Number(entity.maxHealth)>=3000)return false;
     return this.drawValue(
       ctx,
       entity.maxHealth,
@@ -130234,7 +130444,6 @@ const OrbitInventoryService=Object.freeze({
         collection:point.collection,
         itemId:String(point.item.id)
       },
-      predictiveConsumeOnContact:false,
       projectile,
       behavior:
         ProjectileModuleService.config(attack)
@@ -130566,7 +130775,6 @@ const OrbitInventoryService=Object.freeze({
 });
 
 if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
-  CharacterExitActionService.keepInSlot(OrbitInventoryService.KIND);
   CharacterExitActionService.register(10,entity=>OrbitInventoryService.clear(entity,{preserveInventory:true}));
 }
 
@@ -130647,9 +130855,12 @@ const CookingService=Object.freeze({
   config(entity){const config=entity?.character?.cooking;return config&&typeof config==='object'?config:null;},
   state(entity,create=true){
     const config=this.config(entity);if(!entity||!config)return null;
-    const characterId=String(entity.character?.id||'');let state=entity._cookingState||null;
-    if(state&&String(state.characterId||'')!==characterId){state=null;entity._cookingState=null;}
-    if(!state&&create){state={kind:this.KIND,characterId,ingredients:0,mealCount:0,thrownMealCount:0,cookingCount:0};entity._cookingState=state;}
+    const characterId=String(entity.character?.id||'');
+    let state=entity.actionState?.get(this.KIND)||null;
+    if(!state&&create){
+      state={kind:this.KIND,characterId,ingredients:0,mealCount:0,thrownMealCount:0,cookingCount:0};
+      entity.actionState?.set(this.KIND,state);
+    }
     return state;
   },
   capacity(entity){return Math.max(1,Math.floor(Number(this.config(entity)?.ingredientCapacity)||5));},
@@ -130749,12 +130960,17 @@ const CookingService=Object.freeze({
     const config=this.config(entity)||{};
     const healthAmount=Math.max(0,Number(config.mealHealthAmountPerIngredient)||0)*count;
     const staminaAmount=Math.max(0,Number(config.mealStaminaAmountPerIngredient)||0)*count;
-    if(healthAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',amount:healthAmount,applyHealingModifier:false}});
+    if(healthAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',amount:healthAmount}});
     if(staminaAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'stamina',recipient:'target',amount:staminaAmount}});
     // The eater owns this follow-up, so allies also repel their own enemies and
     // the existing triggered-attack replication handles remote victims.
     const pushAttack=AbilityService.attackById(entity.character,String(config.mealPushAttackId||''));
-    if(pushAttack)TriggeredAttackService.execute(target,pushAttack,0);
+    if(pushAttack){
+      const modules=pushAttack.modules.map(module=>module.type==='movement.knockback'
+        ?{...module,distance:module.distance*count}
+        :module);
+      TriggeredAttackService.execute(target,{...pushAttack,modules},0);
+    }
     const effect=EffectSpawnService.spawn({
       type:'areaCircle',renderType:'areaCircle',x:Number(target.x)||0,y:Number(target.y)||0,
       range:72,r:72,color:String(entity.color||'#d58b4a'),fillAlpha:.02,strokeAlpha:.44,lineWidth:1.5,duration:220,renderLayer:'below-entities'
@@ -130812,6 +131028,17 @@ const CookingService=Object.freeze({
   serialize(entity){const state=this.state(entity,false);if(!state)return null;return {ingredients:Math.max(0,Number(state.ingredients)||0),mealCount:Math.max(0,Number(state.mealCount)||0),thrownMealCount:Math.max(0,Number(state.thrownMealCount)||0),cookingCount:Math.max(0,Number(state.cookingCount)||0)};},
   applyRemote(entity,snapshot){if(!this.config(entity)||!snapshot||typeof snapshot!=='object')return false;const state=this.state(entity,true);state.ingredients=Math.min(this.capacity(entity),Math.max(0,Number(snapshot.ingredients)||0));for(const key of ['mealCount','thrownMealCount','cookingCount'])state[key]=Math.min(this.mealCapacity(entity),Math.max(0,Number(snapshot[key])||0));this.syncReady(entity);return true;}
  });
+
+if(typeof CharacterExitActionService!=='undefined'){
+  CharacterExitActionService.register(91,(entity,now,reason)=>{
+    if(reason!=='tag')return;
+    const state=CookingService.state(entity,false);
+    if(!state?.cookingCount)return;
+    state.ingredients=Math.min(CookingService.capacity(entity),state.ingredients+state.cookingCount);
+    state.cookingCount=0;
+    CookingService.syncReady(entity);
+  });
+}
 
 
 GameEvents.on('scripted-projectile-arrived',event=>{
@@ -132627,9 +132854,9 @@ const TrainingWorldDrawService=Object.freeze({
         ctx.restore();
       }
 
-      WorldHealthBarSegmentPresentationService.drawValue(
+      WorldHealthBarSegmentPresentationService.draw(
         ctx,
-        e.maxHealth,
+        e,
         bx,
         by,
         bw,
@@ -132664,7 +132891,7 @@ const TrainingWorldDrawService=Object.freeze({
         e.y-e.radius-(hasWrenchBar?37:30);
       ctx.strokeText(label,e.x,nameY);
 
-      ctx.fillStyle='#f4f7fb';
+      ctx.fillStyle=e.kind==='player'&&TagMatchService.isSwitchLocked(e,now)?'#ff8a8a':'#f4f7fb';
       ctx.fillText(label,e.x,nameY);
       ctx.restore();
 
@@ -134099,9 +134326,6 @@ const Training={
       );
     });
 
-    if(AccountState.current&&!AccountState.current.isGuest&&!CharacterRecordService.allRankingState.loadedAt&&!CharacterRecordService.allRankingState.promise){
-      requestAnimationFrame(()=>{CharacterRecordService.loadAllRankings().catch(()=>{});});
-    }
   },
   selectRandomCharacter(){
     const available=CharacterCardDataService.all().filter(
@@ -134153,7 +134377,7 @@ const Training={
       CharacterRecordService.resetGridViews(
         grid
       );
-      for(const card of existing){ const character=CharacterCardDataService.get(card.dataset.id); const banned=this.sessionMode==='online'&&RoomService.isCharacterBanned(card.dataset.id); card.classList.toggle('sel',!banned&&card.dataset.id===this.selectedCharacterId); card.classList.remove('selection-locked','character-banned'); if(character)CharacterRecordService.applyCardStyle(card,character.id,AccountState.current); CharacterCardInteractionService.bind(card,{account:AccountState.current}); CharacterBanPresentationService.apply(card,card.dataset.id); } CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+      for(const card of existing){ const character=CharacterCardDataService.get(card.dataset.id); const banned=this.sessionMode==='online'&&RoomService.isCharacterBanned(card.dataset.id); card.classList.toggle('sel',!banned&&card.dataset.id===this.selectedCharacterId); card.classList.remove('selection-locked','character-banned'); if(character)CharacterRecordService.applyCardStyle(card,character.id,AccountState.current); CharacterCardInteractionService.bind(card,{account:AccountState.current}); CharacterBanPresentationService.apply(card,card.dataset.id); } SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
       TagMatchService.renderSelection(grid);
       if(this.sessionMode==='online'){
         requestAnimationFrame(()=>
@@ -134213,7 +134437,7 @@ const Training={
       });
       fragment.appendChild(card);
     }
-    grid.appendChild(fragment); CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+    grid.appendChild(fragment); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
     TagMatchService.renderSelection(grid);
     if(this.sessionMode==='online'){
       requestAnimationFrame(()=>
@@ -134944,7 +135168,7 @@ const Training={
     const player=this.player;
     const ability=player?.character?.abilities?.[slot];
     if(!player||!ability)return false;
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving)return false;
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null)))return false;
 
     const resolvedAngle=angle!==null&&angle!==undefined&&Number.isFinite(Number(angle))?Number(angle):this.aimAngle();
     const mousePoint=this.mouseWorld();
@@ -135001,7 +135225,7 @@ const Training={
     const player=this.player;
     const ability=player?.character?.abilities?.[slot];
     if(!player||!ability?.holdTrigger)return false;
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving)return false;
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null)))return false;
 
     const resolvedAngle=
       angle!==null&&
@@ -135056,7 +135280,7 @@ const Training={
     const player=this.player;
     const ability=player?.character?.abilities?.[slot];
     if(!player||!ability?.releaseTrigger)return false;
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving)return false;
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null)))return false;
 
     const resolvedAngle=angle!==null&&angle!==undefined&&Number.isFinite(Number(angle))
       ?Number(angle)
@@ -135101,7 +135325,7 @@ const Training={
   dodge(direction=null){
     const p=this.player;
     const now=performance.now();
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving){
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null))){
       return false;
     }
 
@@ -135369,6 +135593,8 @@ const Training={
     EffectSpawnService.compact(now);
   },
   update(dt,now){
+    if(this.sessionMode==='online'&&(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null))return;
+    if(this.sessionMode==='online')OnlineDuelService.updatePendingDeaths(now);
     this.lastFrameDt=dt;
     const frameScale=
       dt/GAME_DATA.frameMs;
@@ -135421,7 +135647,7 @@ const Training={
       return;
     }
 
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving){
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null))){
       OnlineDuelService.interpolateRemote(frameScale);
       this.compactFx(now);
       this.syncHud();
@@ -135619,18 +135845,26 @@ const Training={
     StaticWorldRenderer.draw(ctx);
     ModeGearPresentationService.drawDeathRemnants(ctx,now);
     const entityBodies=new Map();
+    const weaponsAboveWalls=[];
     for(const entity of EntityService.items.values()){
       if(!entity.alive||entity.hidden||entity.kind==='trainingBot')continue;
       if(entity!==this.player&&entity.kind!=='player'&&entity.kind!=='dummy'&&entity.kind!=='summon')continue;
       const body=TrainingWorldDrawService.sampleEntityBody(this,entity,now);
       entityBodies.set(entity,body);
-      TrainingWorldDrawService.drawEntityWeapon(ctx,entity,body,now);
+      if(BuffService.resolveRaw(entity,'wallPass',now)>0){
+        weaponsAboveWalls.push(entity);
+      }else{
+        TrainingWorldDrawService.drawEntityWeapon(ctx,entity,body,now);
+      }
     }
     StaticWorldRenderer.drawWalls(ctx);
     DynamicWallService.drawWorld(
       ctx,
       this.player
     );
+    for(const entity of weaponsAboveWalls){
+      TrainingWorldDrawService.drawEntityWeapon(ctx,entity,entityBodies.get(entity),now);
+    }
     StationaryProjectileInteractionService.drawWorld(
       ctx
     );
@@ -136233,6 +136467,7 @@ const Training={
 
     WaypointProjectileService.drawPath(ctx,this.player);
     for(const b of ProjectileService.items){
+      if(b.tagPaused)continue;
       const visual=ProjectileVisualPositionService.sample(b);
       const maxRange=
         Number.isFinite(Number(b.targetDistance))&&Number(b.targetDistance)>0
@@ -140132,6 +140367,7 @@ const Training={
   },
   loop(now){
     if(!this.active)return;
+    now=DuelSimulationClock.at(now);
     const dt=Math.min(
       40,
       now-this.lastFrame||GAME_DATA.frameMs
@@ -140139,6 +140375,26 @@ const Training={
     this.lastFrame=now;
     this.update(dt,now);
     this.draw();
+    if(this.sessionMode==='online'&&DuelSimulationClock.pausedAt!==null&&this.ctx&&this.canvas){
+      const {ctx,canvas}=this;
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle='rgba(10,14,22,.55)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#f4f7fb';
+      ctx.font='700 22px Pretendard';
+      ctx.textAlign='center';
+      const centerX=canvas.width/2,centerY=canvas.height/2;
+      const rotation=DuelSimulationClock.rawNow()/220;
+      ctx.lineWidth=3;
+      ctx.lineCap='round';
+      ctx.strokeStyle='#8dcaff';
+      ctx.beginPath();
+      ctx.arc(centerX,centerY-34,11,rotation,rotation+Math.PI*1.45);
+      ctx.stroke();
+      ctx.fillText('일시정지 · 연결 동기화 중',centerX,centerY+10);
+      ctx.restore();
+    }
     this.raf=requestAnimationFrame(this.loopFrame);
   },
   resize(){
@@ -141068,7 +141324,9 @@ const OnlinePresentationSyncService={
         {x:Number(point.x),y:Number(point.y)},
         {
           attack,
-          execution,
+          execution:execution&&Number(data.attackGroupSequence)>0
+            ?{...execution,attackGroupSequence:Number(data.attackGroupSequence)}
+            :execution,
           instanceId:String(data.instanceId||''),
           preserveState:data.preserveState===true,
           interpolatePresentation:true,
@@ -141820,7 +142078,8 @@ GameEvents.on('entity-defeated',event=>{
         ){
           OnlineDuelService.sendCounterResolve(
             context.angle,
-            context.attack
+            context.attack,
+            context.attackResult
           );
         }
       }
@@ -142069,12 +142328,7 @@ const DebugAccessService=Object.freeze({
             ?.characterStats||{})
         };
 
-      CharacterRecordService
-        .clearRankingCache();
 
-      CharacterRecordService
-        .loadAllRankings(true)
-        .catch(()=>{});
     }
 
     return payload;
@@ -142250,11 +142504,6 @@ const DebugAccessService=Object.freeze({
       }
     }
 
-    CharacterRecordService
-      .clearRankingCache();
-    CharacterRecordService
-      .loadAllRankings(true)
-      .catch(()=>{});
 
     return {
       targetUid:uid,
@@ -142306,12 +142555,7 @@ const DebugAccessService=Object.freeze({
         '랭킹 재구축 실패'
       );
 
-    CharacterRecordService
-      .clearRankingCache();
 
-    CharacterRecordService
-      .loadAllRankings(true)
-      .catch(()=>{});
 
     return payload;
   }
@@ -143357,7 +143601,7 @@ const StationaryProjectileInteractionService=Object.freeze({
       );
     return ProjectileService.items
       .filter(projectile=>
-        projectile?.source===source&&
+        projectile?.source===source&&!projectile.tagPaused&&
         !!projectile.stationaryArrival&&
         (
           !keys.length||
@@ -143931,7 +144175,7 @@ const StationaryProjectileInteractionService=Object.freeze({
     const groups=new Map();
     for(const projectile of ProjectileService.items){
       if(
-        !projectile?.stationaryArrival||
+        !projectile?.stationaryArrival||projectile.tagPaused||
         !projectile?.source?.alive
       )continue;
 
@@ -148388,8 +148632,6 @@ const DebugPanel={
                 targetId
               );
 
-          CharacterRecordService
-            .clearRankingCache();
 
           deletionId.value='';
           deletionMessage.textContent=
@@ -148407,9 +148649,6 @@ const DebugPanel={
             return;
           }
 
-          CharacterRecordService
-            .loadAllRankings(true)
-            .catch(()=>{});
         }catch(error){
           deletionMessage.textContent=
             error?.message||
@@ -148811,7 +149050,7 @@ for(const type of ['mousedown','click','contextmenu','wheel'])window.addEventLis
 
 window.addEventListener('keydown',event=>{
   SoundService.unlock();
-  if(PanelController.capturesGameInput())return;
+  if(PanelController.capturesGameInput()||DuelSimulationClock.pausedAt!==null)return;
 
   if(DebugMapEditorService.active){
     if(event.code==='Escape'){

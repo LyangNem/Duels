@@ -102,12 +102,13 @@ const ProjectileRideService=Object.freeze({
   finish(
     entity,
     rideStateKey='projectile-ride',
-    {resolveEmbedded=true}={}
+    {resolveEmbedded=true,syncProjectilePosition=true}={}
   ){
     const state=this.state(entity,rideStateKey);
     if(!state)return false;
     const projectile=this.projectile(entity,state);
-    if(projectile){
+    this.restoreTravelVelocity(projectile,state);
+    if(syncProjectilePosition&&projectile){
       entity.x=Number(projectile.x)||entity.x;
       entity.y=Number(projectile.y)||entity.y;
     }
@@ -124,20 +125,21 @@ const ProjectileRideService=Object.freeze({
     }
     return true;
   },
+  interrupt(entity){
+    if(!EntitySimulationAuthorityService.isLocal(entity))return false;
+    let detached=false;
+    for(const state of entity?.actionState?.values()||[]){
+      if(state?.kind===this.KIND){
+        detached=this.finish(entity,state.stateKey,{syncProjectilePosition:false})||detached;
+      }
+    }
+    if(detached)entity.combatSnapshotDirty=true;
+    return detached;
+  },
   updateControl(entity,state,frameScale=1){
     if(!entity?.alive||!state)return false;
     const projectile=this.projectile(entity,state);
     if(!projectile)return false;
-
-    const baseSpeed=Math.max(
-      0,
-      Number(projectile.projectile?.speed)||
-      Number(projectile.baseSpeed)||
-      Math.hypot(
-        Number(projectile.vx)||0,
-        Number(projectile.vy)||0
-      )
-    );
 
     let angle=
       Number.isFinite(Number(projectile.angle))
@@ -181,10 +183,29 @@ const ProjectileRideService=Object.freeze({
       }
     }
 
-    projectile.angle=angle;
-    projectile.vx=Math.cos(angle)*baseSpeed;
-    projectile.vy=Math.sin(angle)*baseSpeed;
+    this.setTravelVelocity(projectile,state,angle,this.slowFactor(entity));
     return true;
+  },
+  slowFactor(entity){
+    const slow=CCService.active(entity,'slow');
+    return slow?Math.max(0,Number(slow.data?.factor)||0):1;
+  },
+  setTravelVelocity(projectile,state,angle,factor){
+    const baseSpeed=Math.max(0,
+      Number(projectile.projectile?.speed)||
+      Number(projectile.baseSpeed)||
+      (state.travelBaseSpeed??Math.hypot(Number(projectile.vx)||0,Number(projectile.vy)||0))
+    );
+    state.travelBaseSpeed=baseSpeed;
+    state.appliedSpeedFactor=factor;
+    projectile.angle=angle;
+    projectile.vx=Math.cos(angle)*baseSpeed*factor;
+    projectile.vy=Math.sin(angle)*baseSpeed*factor;
+  },
+  restoreTravelVelocity(projectile,state){
+    if(!projectile||(state.appliedSpeedFactor??1)===1)return;
+    const angle=Number(projectile.angle);
+    this.setTravelVelocity(projectile,state,Number.isFinite(angle)?angle:0,1);
   },
   serialize(entity){
     if(!entity?.actionState)return null;
@@ -201,6 +222,7 @@ const ProjectileRideService=Object.freeze({
             ?Number(projectile.angle)
             :Number(state.lastInputAngle)||0,
         control:String(state.control||'fixed'),
+        speedFactor:this.slowFactor(entity),
         turnPerFrame:Math.max(0,Number(state.turnPerFrame)||0),
         wallPass:state.wallPass===true
       };
@@ -223,6 +245,7 @@ const ProjectileRideService=Object.freeze({
     ){
       const previous=this.state(entity,previousKey);
       if(previous){
+        this.restoreTravelVelocity(this.projectile(entity,previous),previous);
         entity.actionState.delete(previous.stateKey);
       }
       entity._remoteProjectileRideStateKey=null;
@@ -232,9 +255,14 @@ const ProjectileRideService=Object.freeze({
     const rideStateKey=
       String(snapshot.rideStateKey||'projectile-ride');
 
+    const previous=this.state(entity,previousKey);
+    const sameProjectile=previous?.projectileStateKey===snapshot.projectileStateKey;
     const state={
       kind:this.KIND,
       stateKey:rideStateKey,
+      travelBaseSpeed:sameProjectile?previous.travelBaseSpeed:undefined,
+      appliedSpeedFactor:sameProjectile?previous.appliedSpeedFactor:undefined,
+      remoteSpeedFactor:Number.isFinite(snapshot.speedFactor)?Math.max(0,snapshot.speedFactor):null,
       projectileStateKey:
         String(snapshot.projectileStateKey||''),
       remoteAngle:
@@ -248,11 +276,9 @@ const ProjectileRideService=Object.freeze({
       remote:true
     };
 
-    if(previousKey!==rideStateKey){
-      const previous=this.state(entity,previousKey);
-      if(previous){
-        entity.actionState.delete(previous.stateKey);
-      }
+    if(previous&&(!sameProjectile||previousKey!==rideStateKey)){
+      this.restoreTravelVelocity(this.projectile(entity,previous),previous);
+      entity.actionState.delete(previous.stateKey);
     }
 
     entity.actionState.set(
@@ -322,18 +348,11 @@ const ProjectileRideService=Object.freeze({
         projectile.x=x;
         projectile.y=y;
 
-        if(Number.isFinite(Number(state.remoteAngle))){
-          projectile.angle=Number(state.remoteAngle);
-          const speed=Math.max(
-            0,
-            Number(projectile.baseSpeed)||
-            Math.hypot(
-              Number(projectile.vx)||0,
-              Number(projectile.vy)||0
-            )
+        if(Number.isFinite(state.remoteAngle)){
+          this.setTravelVelocity(
+            projectile,state,state.remoteAngle,
+            state.remoteSpeedFactor??this.slowFactor(entity)
           );
-          projectile.vx=Math.cos(projectile.angle)*speed;
-          projectile.vy=Math.sin(projectile.angle)*speed;
         }
       }
     }

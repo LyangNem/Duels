@@ -9,7 +9,7 @@ for(const type of ['mousedown','click','contextmenu','wheel'])window.addEventLis
 
 window.addEventListener('keydown',event=>{
   SoundService.unlock();
-  if(PanelController.capturesGameInput())return;
+  if(PanelController.capturesGameInput()||DuelSimulationClock.pausedAt!==null)return;
 
   if(DebugMapEditorService.active){
     if(event.code==='Escape'){

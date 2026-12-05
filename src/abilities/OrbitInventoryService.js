@@ -1207,7 +1207,6 @@ const OrbitInventoryService=Object.freeze({
         collection:point.collection,
         itemId:String(point.item.id)
       },
-      predictiveConsumeOnContact:false,
       projectile,
       behavior:
         ProjectileModuleService.config(attack)
@@ -1539,6 +1538,5 @@ const OrbitInventoryService=Object.freeze({
 });
 
 if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
-  CharacterExitActionService.keepInSlot(OrbitInventoryService.KIND);
   CharacterExitActionService.register(10,entity=>OrbitInventoryService.clear(entity,{preserveInventory:true}));
 }

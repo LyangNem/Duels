@@ -29,6 +29,7 @@ const DamagePipeline=Object.freeze({
     const now=performance.now();
 
     if(
+      impact?.confirmedDirectContact!==true&&
       typeof AttackGuardService!=='undefined'&&
       AttackGuardService.blockDamage(
         {
@@ -56,6 +57,7 @@ const DamagePipeline=Object.freeze({
     }
 
     if(
+      impact?.confirmedDirectContact!==true&&
       JustDodgeService.confirmDamageAttempt(
         target,
         now,
@@ -78,10 +80,12 @@ const DamagePipeline=Object.freeze({
     }
 
     if(
-      target.invincibleUntil>now||
-      target.spawnProtectionUntil>now||
-      BuffService.live(target,'invulnerable',now).length>0||
-      (typeof ActionStateCombatPolicyService!=='undefined'&&targetPolicy?.ignoreEvasionInvulnerable!==true&&ActionStateCombatPolicyService.isEvasionUntargetable(target,now))
+      impact?.confirmedDirectContact!==true&&(
+              target.invincibleUntil>now||
+        target.spawnProtectionUntil>now||
+        BuffService.live(target,'invulnerable',now).length>0||
+        (typeof ActionStateCombatPolicyService!=='undefined'&&targetPolicy?.ignoreEvasionInvulnerable!==true&&ActionStateCombatPolicyService.isEvasionUntargetable(target,now))
+      )
     ){
       const result={applied:false,hit:false,amount:0,dodged:true,source,target,attack,execution,impact,now};
       GameEvents.emit('damage-avoided',result);

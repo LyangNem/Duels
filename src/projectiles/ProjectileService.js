@@ -50,6 +50,84 @@ const ProjectileService={
       this.items.splice(index,1);
     }
   },
+  recallOwnedWeapons(source,{defeated=false,x=source?.x,y=source?.y}={}){
+    if(!source)return 0;
+    let count=0;
+    for(const projectile of [...this.items]){
+      if(projectile.source!==source||projectile.ownerRecallFinished)continue;
+      const linger=projectile.attack?TargetPointProjectileService.arrival(projectile)?.linger:null;
+      const stationary=projectile.stationaryArrival;
+      if(!projectile.behavior?.returning&&
+        !(Number(stationary?.sourcePickupRange??linger?.sourcePickupRange)>0))continue;
+
+      if(!defeated){
+        const pickup=stationary||{sourcePickupRestore:linger?.sourcePickupRestore};
+        TargetPointProjectileService.applySourcePickupRestore({...projectile,stationaryArrival:pickup});
+        WaypointProjectileService.onReturnArrive(projectile);
+      }
+
+      projectile.ownerRecallFinished=true;
+      projectile.tagPaused=true;
+      this.hitForcedRecallPath(projectile,x,y);
+      projectile.x=projectile.prevX=x;
+      projectile.y=projectile.prevY=y;
+      this.finish(projectile,projectile.hadHit===true);
+      if(projectile.networkKey&&Training.sessionMode==='online'&&OnlineDuelService.active){
+        const record=ProjectileImpactService.terminalRecord(source,projectile.networkKey);
+        record.state='committed';
+        record.ownerRecalled=true;
+        record.directReplica=null;
+        record.pendingDirectCommit=null;
+      }
+      count++;
+    }
+    if(count){
+      EffectSpawnService.spawn({
+        type:'hitImpactRing',x,y,r:Math.max(12,Number(source.radius)||20),
+        color:source.color,maxR:Math.max(30,(Number(source.radius)||20)+18),dur:180
+      });
+    }
+    return count;
+  },
+  hitForcedRecallPath(projectile,x,y){
+    if(!projectile.attack)return;
+    const fromX=projectile.x,fromY=projectile.y;
+    const dx=x-fromX,dy=y-fromY,distance=Math.hypot(dx,dy);
+    if(!(distance>0))return;
+
+    const returning=projectile.behavior?.returning;
+    if(returning&&returning.phase!=='returning'){
+      ProjectileStateService.beginReturn(projectile,{manual:true});
+    }
+
+    const angle=Math.atan2(dy,dx);
+    const path={...projectile,prevX:fromX,prevY:fromY,x,y,angle};
+    let reach=distance;
+    if(path.behavior?.collisionPolicy?.passWalls!==true&&path.behavior?.pierce?.walls!==true){
+      reach=WorldGeometryService.raycastDistance(fromX,fromY,angle,distance,this.wallCollisionPadding(path));
+    }
+    for(const guard of AttackGuardService.active.values()){
+      if(!guard.source?.alive||guard.expiresAt<=performance.now()||!AttackGuardService.hostile(guard,path.source))continue;
+      const contact=AttackGuardService.contactPoint(guard,path);
+      if(contact)reach=Math.min(reach,contact.distance);
+    }
+    if(!(reach>0))return;
+    path.x=fromX+dx*reach/distance;
+    path.y=fromY+dy*reach/distance;
+
+    for(const target of this.contactOrder(path)){
+      if(!NetworkHitAuthorityService.targetAuthoritative(target)||
+        !RelationService.canTarget(path.source,target,{},path.attack)||
+        !ProjectileTargetFilterService.allows(path,target)||
+        !ProjectileCollisionShapeService.hitsTarget(path,target))continue;
+      const ratio=ProjectileCollisionShapeService.contactRatio(path,target);
+      if(reach<distance&&ratio>=1-1e-6)continue;
+      this.hitTarget({
+        ...path,
+        x:fromX+(path.x-fromX)*ratio,y:fromY+(path.y-fromY)*ratio
+      },target,'returning');
+    }
+  },
   isInstalledProjectile(projectile){
     if(!projectile)return false;
 
@@ -65,7 +143,7 @@ const ProjectileService={
       )
     );
   },
-  removeInstalledOwnedBy(source){
+  removeInstalledOwnedBy(source,{preserveFlyingTerminal=false}={}){
     if(!source)return 0;
 
     let removed=0;
@@ -79,9 +157,10 @@ const ProjectileService={
 
       if(
         projectile?.source!==source||
-        !this.isInstalledProjectile(
-          projectile
-        )
+        projectile.ownerRecallFinished||
+        !this.isInstalledProjectile(projectile)||
+        (preserveFlyingTerminal&&projectile.behavior?.impact?.authoritativeTerminal===true&&
+          !projectile.stationaryArrival&&!projectile.behavior?.waypoint)
       )continue;
 
       this.finish(
@@ -502,13 +581,6 @@ const ProjectileService={
         data.projectile?.allowSourceTarget===true,
       applyHitEffects:
         data.projectile?.applyHitEffects===true,
-      predictiveConsumeOnContact:
-        Object.prototype.hasOwnProperty.call(
-          data,
-          'predictiveConsumeOnContact'
-        )
-          ?data.predictiveConsumeOnContact!==false
-          :data.projectile?.predictiveConsumeOnContact!==false,
       friendlyRequiresResource:
         data.projectile
           ?.friendlyRequiresResource||
@@ -566,7 +638,14 @@ const ProjectileService={
       projectile.behavior.waypoint.stopped=false;
     }
 
+    if(ProjectileImpactService.replicaClosed(projectile))return projectile;
     this.items.push(projectile);
+    const pendingCommit=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
+    if(pendingCommit?.round===OnlineDuelService.roundToken&&pendingCommit.pendingDirectCommit&&
+      ProjectileImpactService.sharedDirectContact(projectile)){
+      ProjectileImpactService.applyDirectCommit(pendingCommit.pendingDirectCommit);
+      return projectile;
+    }
     AttackModuleService.onDelivery(projectile.source,projectile.attack,projectile.angle,projectile.volley?.execution||null);
 
     AttackModuleService.onProjectileShot(projectile.source,projectile.attack,data.perpendicularOffset);
@@ -649,7 +728,7 @@ const ProjectileService={
     if(!key)return null;
 
     return this.items.find(projectile=>
-      projectile?.source===owner&&
+      projectile?.source===owner&&!projectile.tagPaused&&
       String(projectile.networkKey||'')===key
     )||null;
   },
@@ -683,7 +762,10 @@ const ProjectileService={
     return true;
   },
   finish(projectile,hit=false,reason='removed'){
-    if(projectile?.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.finishTerminal(projectile);
+    if(projectile&&ProjectileImpactService.sharedDirectContact(projectile)){
+      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
+      if(record.state==='open')record.directReplica={...projectile};
+    }
     this.discard(projectile,reason);
 
     if(projectile&&projectile._resolvedEventEmitted!==true){
@@ -876,7 +958,7 @@ const ProjectileService={
     return true;
   },
   hitTarget(projectile,target,phase='outbound',contactMode='static'){
-    if(contactMode!=='swept-only'&&typeof PathCarrierService!=='undefined')target=PathCarrierService.projectileTarget(projectile,target);
+    if(contactMode==='static'&&typeof PathCarrierService!=='undefined')target=PathCarrierService.projectileTarget(projectile,target);
     const returning=projectile.behavior?.returning;
     const hitIds=
       returning?.sharedHitIds===true
@@ -901,7 +983,7 @@ const ProjectileService={
     // 따라서 단발 투사체의 공간 접촉 저회는 사용하지 않고, 아래 DamagePipeline의
     // 실제 피해 시도에서만 공통 80ms 저스트 회피를 판정한다.
     if(
-      rehitInterval<=0&&
+      contactMode!=='confirmed'&&rehitInterval<=0&&
       RelationService.relation(
         projectile.source,
         target
@@ -1003,6 +1085,7 @@ const ProjectileService={
       execution:hitExecution,
       impact:{
         type:'projectile',
+        confirmedDirectContact:contactMode==='confirmed',
         contactOnly:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
         confirmContact:projectile.attack?.effectsOnly===true&&projectile.applyHitEffects===true,
         origin:
@@ -1034,62 +1117,7 @@ const ProjectileService={
     });
 
     if(result.hit){
-      // 온라인 공격자 화면의 원격 대상 접촉은 예측일 뿐이다. 특히 원 가장자리에서는
-      // 피격자 권위 좌표와 어긋날 수 있으므로 여기서 hitIds/hadHit을 기록하거나
-      // 비관통 투사체를 소비하지 않고, duel-hit-confirmed에서만 확정 처리한다.
-      if(
-        result.authoritative===false
-      ){
-        const targetArrival=
-          TargetPointProjectileService.arrival(
-            projectile
-          );
-        const authoritativeTargetLinger=
-          targetArrival?.linger?.atTarget===true&&
-          projectile.behavior?.collisionPolicy?.passEnemies!==true&&
-          projectile.behavior?.pierce?.targets!==true;
-
-        /*
-          적중 위치에 정지/설치된 뒤 다시 회수되는 투사체는
-          공격자 화면의 예측 접촉만으로 소비하면 안 된다.
-          예측이 틀린 경우 시각 무기와 실제 projectile/field 좌표가 분리된다.
-          target 권위 hit-confirmed가 올 때까지 정상 비행을 유지한다.
-        */
-        if(
-          !authoritativeTargetLinger&&
-          projectile.behavior?.impact?.authoritativeTerminal!==true&&
-          projectile.predictiveConsumeOnContact!==false&&
-          projectile.behavior?.collisionPolicy?.passEnemies!==true&&
-          projectile.behavior?.pierce?.targets!==true
-        ){
-          projectile.predictedContactTargetId=
-            String(target.id||'');
-          projectile.predictedContactConsumeOnly=true;
-          return true;
-        }
-        /*
-          원격 대상 접촉은 피해 권위가 아니므로 피해/CC/onHit/사거리 확장은
-          여기서 확정하지 않는다. 다만 startAfterHit homing은 공격자 화면에서
-          보이는 궤도 상태이므로, 실제 기하 접촉을 확인한 순간 hadHit만 켠다.
-          이후 실제 피해 확정은 duel-hit-confirmed에서 기존대로 처리한다.
-        */
-        if(
-          EntitySimulationAuthorityService.isLocal(
-            projectile.source
-          )&&
-          (
-            projectile.homing?.startAfterHit===true||
-            projectile.rangeExtendOnHitRatio>0
-          )
-        ){
-          this.confirmTrajectoryHit(
-            projectile,
-            target.id,
-            now
-          );
-        }
-        return false;
-      }
+      if(result.authoritative===false)return false;
       this.confirmAuthoritativeHit(
         projectile,
         target.id,
@@ -1340,6 +1368,8 @@ const ProjectileService={
             :null;
 
         if(!ProjectileTargetFilterService.allows(projectile,target))continue;
+        if(Training.sessionMode==='online'&&relation==='enemy'&&
+          !NetworkHitAuthorityService.targetAuthoritative(target))continue;
 
         if(projectile.targetEntityOnly===true){
           const designated=
@@ -1556,18 +1586,15 @@ const ProjectileService={
             !NetworkHitAuthorityService.targetAuthoritative(target)
           ){
             // An interpolated target cannot terminate a shot whose impact needs confirmation.
-            if(authoritativeTerminal)continue;
-            projectile.hadHit=false;
-            this.finish(projectile,false);
-            this.items.splice(index,1);
-            return true;
+            continue;
           }
 
-          const ratio=ProjectileCollisionShapeService.contactRatio(projectile,target);
+          const ratio=ProjectileCollisionShapeService.contactRatio(projectile,contactTarget);
           const length=Math.hypot(projectile.x-projectile.prevX,projectile.y-projectile.prevY);
           projectile.travel-=length*(1-ratio);
           projectile.x=projectile.prevX+(projectile.x-projectile.prevX)*ratio;
           projectile.y=projectile.prevY+(projectile.y-projectile.prevY)*ratio;
+          if(authoritativeTerminal&&AttackGuardService.intercept(projectile,index,now))return true;
           projectile.hadHit=true;
           ProjectileImpactService.resolve(
             projectile,
@@ -1656,10 +1683,8 @@ const ProjectileService={
               projectile
             );
           if(
-            targetArrival?.linger?.atTarget===true&&
-            projectile.predictedContactConsumeOnly!==true
+            targetArrival?.linger?.atTarget===true
           ){
-            projectile.predictedContactConsumeOnly=false;
             ProjectileImpactService.resolve(
               projectile,
               'target'
@@ -1683,18 +1708,6 @@ const ProjectileService={
               }
               return false;
             }
-          }
-
-          if(
-            projectile.predictedContactConsumeOnly===true
-          ){
-            projectile.predictedContactConsumeOnly=false;
-            this.finish(
-              projectile,
-              false
-            );
-            this.items.splice(index,1);
-            return true;
           }
 
           if(
@@ -3618,7 +3631,7 @@ const ProjectileService={
           )-
           projectile.travel
         );
-    const step=pointRemaining!==null
+    const intendedStep=pointRemaining!==null
       ?Math.min(pointRemaining,rawStep)
       :(
         returning?.stopAtRange||!returning
@@ -3626,13 +3639,16 @@ const ProjectileService={
           :rawStep
       );
 
+    const step=intendedStep;
     if(step>0&&velocity>.0001){
       projectile.x+=projectile.vx/velocity*step;
       projectile.y+=projectile.vy/velocity*step;
       projectile.travel+=step;
     }
 
-    if(AttackGuardService.intercept(projectile,index,now))return true;
+    const terminalImpact=projectile.behavior?.impact?.authoritativeTerminal===true;
+    const directContact=ProjectileImpactService.sharedDirectContact(projectile)||ProjectileImpactService.onlineTerminal(projectile);
+    if(!terminalImpact&&!directContact&&AttackGuardService.intercept(projectile,index,now))return true;
 
     const sourceRangeLimit=
       projectile.sourceRangeLimit;
@@ -3866,8 +3882,12 @@ const ProjectileService={
         const ex=projectile.x,ey=projectile.y,travel=projectile.travel;
         projectile.x=sx+dx*allowed/length;projectile.y=sy+dy*allowed/length;
         projectile.travel=travel-(length-allowed);
-        const result=this.processTargets(projectile,index,now);
+        if(!directContact&&terminalImpact&&projectile.damageOnTravel!==false&&AttackGuardService.intercept(projectile,index,now))return true;
+        const result=directContact
+          ?(ProjectileImpactService.resolveDirectPath(projectile,now)?true:null)
+          :this.processTargets(projectile,index,now);
         if(result!==null)return result;
+        if(!directContact&&terminalImpact&&projectile.damageOnTravel===false&&AttackGuardService.intercept(projectile,index,now))return true;
         // Ordinary flying shots resolve the earliest wall even when one fast step also crosses the map edge.
         if(!policy.passWalls&&allowed<length-1e-6&&!returning&&!TargetPointProjectileService.arrival(projectile)&&!projectile.behavior?.waypoint){
           const boundaryDistance=WorldGeometryService.boundaryRayDistance(sx,sy,angle,length,this.wallCollisionPadding(projectile));
@@ -4043,8 +4063,12 @@ const ProjectileService={
     }
 
     if(!targetsProcessed){
-      const result=this.processTargets(projectile,index,now);
+      if(!directContact&&terminalImpact&&projectile.damageOnTravel!==false&&AttackGuardService.intercept(projectile,index,now))return true;
+      const result=directContact
+        ?(ProjectileImpactService.resolveDirectPath(projectile,now)?true:null)
+        :this.processTargets(projectile,index,now);
       if(result!==null)return result;
+      if(!directContact&&terminalImpact&&projectile.damageOnTravel===false&&AttackGuardService.intercept(projectile,index,now))return true;
     }
 
     if(
@@ -4314,6 +4338,8 @@ const ProjectileService={
       if(index>=this.items.length)continue;
       const projectile=this.items[index];
       if(!projectile)continue;
+      if(projectile.ownerRecallFinished){this.items.splice(index,1);continue;}
+      if(projectile.tagPaused)continue;
 
       if(projectile.redirectEnded===true){this.finish(projectile,projectile.hadHit===true);this.items.splice(index,1);continue;}
 
@@ -4331,7 +4357,6 @@ const ProjectileService={
       }
       if(this.items[index]===projectile){
         ProjectileImpactService.updatePath(projectile);
-        if(projectile.behavior?.impact?.authoritativeTerminal)ProjectileImpactService.stopAfterCheckedPath(projectile);
       }
     }
   }

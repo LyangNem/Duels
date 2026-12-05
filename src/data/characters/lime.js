@@ -124,7 +124,7 @@
       "name": "끈끈이",
       "attack": "counter",
       "detailAttack": "stickyTick",
-      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.2.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.2.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
+      "text": "착탄 지점에 끈끈이 지대 생성", "effects": [{"values": [{"type": "unique", "text": "끈끈이 지대 {v:attacks.stickyField.modules.1.duration|seconds}초"}]}, {"values": [{"type": "damage", "text": "피해 {detailDamage}/타"}, {"type": "slow", "text": "감속 {v:attacks.stickyField.modules.1.onTrigger.0.duration|seconds}초"}, {"type": "neutralize", "text": "무력화 넉백(중)"}], "label": "지대"}]
     }
   ],
   "summonSpecs": [
@@ -518,19 +518,6 @@
       "effectsOnly": false,
       "modules": [
         {
-          "type": "delivery.area",
-          "shape": "circle",
-          "range": {
-            "$ref": "attacks.stickyField.range"
-          },
-          "wallPolicy": "block",
-          "targetRelations": [
-            "enemy"
-          ],
-          "applyHitEffects": true,
-          "render": false
-        },
-        {
           "type": "movement.neutralize-knockback",
           "target": "hit-target",
           "direction": "away-from-impact",
@@ -556,6 +543,8 @@
           "intervalMode": "per-target",
           "triggerOnEnter": false,
           "attackId": "attack.lime.sticky-tick",
+          "damageOnPlacement": true,
+          "placementAttackId": "attack.lime.sticky-field",
           "damageOnTrigger": true,
           "onTrigger": [
             {
@@ -573,7 +562,7 @@
           "presentation": {
             "type": "slowZoneAppear",
             "r": {
-              "$ref": "attacks.stickyField.modules.2.range"
+              "$ref": "attacks.stickyField.modules.1.range"
             },
             "color": "193,250,177"
           }

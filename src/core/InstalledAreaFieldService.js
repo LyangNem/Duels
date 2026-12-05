@@ -707,16 +707,20 @@ const InstalledAreaFieldService=Object.freeze({
   },
 
 
-  fieldTrigger(source,state,target,area,now){
-    if(!this.triggerReady(state,target,now)){
+  fieldTrigger(source,state,target,area,now,{onPlacement=false}={}){
+    if(!onPlacement&&!this.triggerReady(state,target,now)){
       return {triggered:false,hit:false};
     }
+
+    const placementAttackId=onPlacement?state.module?.placementAttackId:null;
+    const placementAttack=placementAttackId&&ProjectileImpactService.attackById(source,placementAttackId);
+    const attack=placementAttack?AugmentService.prepareAttack(source,placementAttack,now):state.attack;
 
     let targetReplaced=false;
     let triggered=false;
     let hit=false;
 
-    if(state.attack&&RelationService.relation(source,target)==='enemy'){
+    if(attack&&RelationService.relation(source,target)==='enemy'){
       const targetKey=this.targetKey(target);
       const alreadyDamagedInExecution=
         state.module?.skipIfExecutionAlreadyDamagedTarget===true&&
@@ -743,7 +747,7 @@ const InstalledAreaFieldService=Object.freeze({
       }
 
       // Field hit effects use the current field centre, even after its owner moves.
-      if(!state.execution)state.execution=AttackExecutionService.create(source,state.attack,Number(area?.angle)||0);
+      if(!state.execution)state.execution=AttackExecutionService.create(source,attack,Number(area?.angle)||0);
       if(state.execution&&area?.center){
         state.execution.impactOrigin={mode:'point',x:Number(area.center.x)||0,y:Number(area.center.y)||0,angle:Number(area.angle)||0};
       }
@@ -752,7 +756,7 @@ const InstalledAreaFieldService=Object.freeze({
         AttackHitTriggerService.damage({
           source,
           target,
-          attack:state.attack,
+          attack:attack,
           execution:state.execution,
           impact:{
             type:'field-area',
@@ -778,7 +782,7 @@ const InstalledAreaFieldService=Object.freeze({
         AttackModuleService.onHit(
           source,
           target,
-          state.attack,
+          attack,
           {
             execution:state.execution,
             hits:0,
@@ -1733,6 +1737,9 @@ const InstalledAreaFieldService=Object.freeze({
       !Number.isFinite(Number(point.y))
     )return false;
 
+    if(execution?.projectileImpactReason&&attack&&module.damageOnTrigger!==false&&module.triggerOnEnter!==true){
+      module={...module,delayProjectileFieldEntry:true};
+    }
     if(module.guardPathId){
       const pathEffect=Training.fx.find(effect=>
         effect.sourceEntityId===source.id&&effect.guardPathId===module.guardPathId
@@ -1839,6 +1846,7 @@ const InstalledAreaFieldService=Object.freeze({
       instanceId:resolvedInstanceId,
       baseStateKey,
       phase:'point',
+      placementDamagePending:module.damageOnPlacement===true,
       attack,
       execution,
       module,
@@ -1995,7 +2003,7 @@ const InstalledAreaFieldService=Object.freeze({
             :Number.isFinite(Number(presentation.initialVisibleDuration))
               ?Math.max(GAME_DATA.frameMs,Number(presentation.initialVisibleDuration)||0)
               :duration
-        },{source});
+        },{source,execution});
 
     }
 
@@ -2015,11 +2023,14 @@ const InstalledAreaFieldService=Object.freeze({
           instanceId:resolvedInstanceId,
           attackId:String(attack?.id||''),
           executionSequence:Math.max(0,Math.floor(Number(execution?.sequence)||0)),
+          attackGroupSequence:execution?.attackGroupSequence??null,
           executionDirectionAngle:Number(execution?.directionAngle)||0
         }
       );
     }
 
+    if(previous?.kind===this.KIND)state.placementDamagePending=false;
+    if(state.placementDamagePending)this.updateState(source,state,now);
     return state;
   },
 
@@ -2575,8 +2586,11 @@ const InstalledAreaFieldService=Object.freeze({
       }
     }
 
+    const onPlacement=state.placementDamagePending===true;
+    state.placementDamagePending=false;
     const mode=this.intervalMode(state.module);
     const globalDue=
+      onPlacement||
       mode!=='global'||
       this.triggerReady(
         state,
@@ -2661,6 +2675,8 @@ const InstalledAreaFieldService=Object.freeze({
             now
           );
 
+          if(state.module.delayProjectileFieldEntry===true)state.firstSeenAt.set(targetKey,now);
+
           if(
             state.module?.triggerOnEnter===false
           ){
@@ -2678,9 +2694,11 @@ const InstalledAreaFieldService=Object.freeze({
       }
 
       if(!globalDue)continue;
+      if(!onPlacement&&state.module.delayProjectileFieldEntry===true&&
+        now-(state.enteredAt.get(targetKey)??now)<Math.max(GAME_DATA.frameMs,this.interval(state.module)))continue;
 
       if(
-        mode==='per-target'&&
+        !onPlacement&&mode==='per-target'&&
         !this.triggerReady(
           state,
           target,
@@ -2709,13 +2727,8 @@ const InstalledAreaFieldService=Object.freeze({
         break;
       }
 
-      const result=this.fieldTrigger(
-        source,
-        state,
-        target,
-        area,
-        now
-      );
+      const result=this.fieldTrigger(source,state,target,area,now,{onPlacement});
+      if(onPlacement)this.markTriggered(state,target,now);
 
       if(
         state.attack&&

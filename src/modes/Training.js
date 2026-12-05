@@ -689,9 +689,6 @@ const Training={
       );
     });
 
-    if(AccountState.current&&!AccountState.current.isGuest&&!CharacterRecordService.allRankingState.loadedAt&&!CharacterRecordService.allRankingState.promise){
-      requestAnimationFrame(()=>{CharacterRecordService.loadAllRankings().catch(()=>{});});
-    }
   },
   selectRandomCharacter(){
     const available=CharacterCardDataService.all().filter(
@@ -743,7 +740,7 @@ const Training={
       CharacterRecordService.resetGridViews(
         grid
       );
-      for(const card of existing){ const character=CharacterCardDataService.get(card.dataset.id); const banned=this.sessionMode==='online'&&RoomService.isCharacterBanned(card.dataset.id); card.classList.toggle('sel',!banned&&card.dataset.id===this.selectedCharacterId); card.classList.remove('selection-locked','character-banned'); if(character)CharacterRecordService.applyCardStyle(card,character.id,AccountState.current); CharacterCardInteractionService.bind(card,{account:AccountState.current}); CharacterBanPresentationService.apply(card,card.dataset.id); } CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+      for(const card of existing){ const character=CharacterCardDataService.get(card.dataset.id); const banned=this.sessionMode==='online'&&RoomService.isCharacterBanned(card.dataset.id); card.classList.toggle('sel',!banned&&card.dataset.id===this.selectedCharacterId); card.classList.remove('selection-locked','character-banned'); if(character)CharacterRecordService.applyCardStyle(card,character.id,AccountState.current); CharacterCardInteractionService.bind(card,{account:AccountState.current}); CharacterBanPresentationService.apply(card,card.dataset.id); } SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
       TagMatchService.renderSelection(grid);
       if(this.sessionMode==='online'){
         requestAnimationFrame(()=>
@@ -803,7 +800,7 @@ const Training={
       });
       fragment.appendChild(card);
     }
-    grid.appendChild(fragment); CharacterRecordService.refreshTopPlayerBadges(grid); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
+    grid.appendChild(fragment); SelectionEntranceAnimationService.animate(grid,':scope > .char-card'); CharacterSelectionDeferredWorkService.schedulePortraits(grid);
     TagMatchService.renderSelection(grid);
     if(this.sessionMode==='online'){
       requestAnimationFrame(()=>
@@ -1534,7 +1531,7 @@ const Training={
     const player=this.player;
     const ability=player?.character?.abilities?.[slot];
     if(!player||!ability)return false;
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving)return false;
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null)))return false;
 
     const resolvedAngle=angle!==null&&angle!==undefined&&Number.isFinite(Number(angle))?Number(angle):this.aimAngle();
     const mousePoint=this.mouseWorld();
@@ -1591,7 +1588,7 @@ const Training={
     const player=this.player;
     const ability=player?.character?.abilities?.[slot];
     if(!player||!ability?.holdTrigger)return false;
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving)return false;
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null)))return false;
 
     const resolvedAngle=
       angle!==null&&
@@ -1646,7 +1643,7 @@ const Training={
     const player=this.player;
     const ability=player?.character?.abilities?.[slot];
     if(!player||!ability?.releaseTrigger)return false;
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving)return false;
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null)))return false;
 
     const resolvedAngle=angle!==null&&angle!==undefined&&Number.isFinite(Number(angle))
       ?Number(angle)
@@ -1691,7 +1688,7 @@ const Training={
   dodge(direction=null){
     const p=this.player;
     const now=performance.now();
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving){
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null))){
       return false;
     }
 
@@ -1959,6 +1956,8 @@ const Training={
     EffectSpawnService.compact(now);
   },
   update(dt,now){
+    if(this.sessionMode==='online'&&(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null))return;
+    if(this.sessionMode==='online')OnlineDuelService.updatePendingDeaths(now);
     this.lastFrameDt=dt;
     const frameScale=
       dt/GAME_DATA.frameMs;
@@ -2011,7 +2010,7 @@ const Training={
       return;
     }
 
-    if(this.sessionMode==='online'&&OnlineDuelService.roundResolving){
+    if(this.sessionMode==='online'&&(OnlineDuelService.roundResolving||(RoomConnectionService.state==='migrating'||DuelSimulationClock.pausedAt!==null))){
       OnlineDuelService.interpolateRemote(frameScale);
       this.compactFx(now);
       this.syncHud();
@@ -2209,18 +2208,26 @@ const Training={
     StaticWorldRenderer.draw(ctx);
     ModeGearPresentationService.drawDeathRemnants(ctx,now);
     const entityBodies=new Map();
+    const weaponsAboveWalls=[];
     for(const entity of EntityService.items.values()){
       if(!entity.alive||entity.hidden||entity.kind==='trainingBot')continue;
       if(entity!==this.player&&entity.kind!=='player'&&entity.kind!=='dummy'&&entity.kind!=='summon')continue;
       const body=TrainingWorldDrawService.sampleEntityBody(this,entity,now);
       entityBodies.set(entity,body);
-      TrainingWorldDrawService.drawEntityWeapon(ctx,entity,body,now);
+      if(BuffService.resolveRaw(entity,'wallPass',now)>0){
+        weaponsAboveWalls.push(entity);
+      }else{
+        TrainingWorldDrawService.drawEntityWeapon(ctx,entity,body,now);
+      }
     }
     StaticWorldRenderer.drawWalls(ctx);
     DynamicWallService.drawWorld(
       ctx,
       this.player
     );
+    for(const entity of weaponsAboveWalls){
+      TrainingWorldDrawService.drawEntityWeapon(ctx,entity,entityBodies.get(entity),now);
+    }
     StationaryProjectileInteractionService.drawWorld(
       ctx
     );
@@ -2823,6 +2830,7 @@ const Training={
 
     WaypointProjectileService.drawPath(ctx,this.player);
     for(const b of ProjectileService.items){
+      if(b.tagPaused)continue;
       const visual=ProjectileVisualPositionService.sample(b);
       const maxRange=
         Number.isFinite(Number(b.targetDistance))&&Number(b.targetDistance)>0
@@ -6722,6 +6730,7 @@ const Training={
   },
   loop(now){
     if(!this.active)return;
+    now=DuelSimulationClock.at(now);
     const dt=Math.min(
       40,
       now-this.lastFrame||GAME_DATA.frameMs
@@ -6729,6 +6738,26 @@ const Training={
     this.lastFrame=now;
     this.update(dt,now);
     this.draw();
+    if(this.sessionMode==='online'&&DuelSimulationClock.pausedAt!==null&&this.ctx&&this.canvas){
+      const {ctx,canvas}=this;
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle='rgba(10,14,22,.55)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#f4f7fb';
+      ctx.font='700 22px Pretendard';
+      ctx.textAlign='center';
+      const centerX=canvas.width/2,centerY=canvas.height/2;
+      const rotation=DuelSimulationClock.rawNow()/220;
+      ctx.lineWidth=3;
+      ctx.lineCap='round';
+      ctx.strokeStyle='#8dcaff';
+      ctx.beginPath();
+      ctx.arc(centerX,centerY-34,11,rotation,rotation+Math.PI*1.45);
+      ctx.stroke();
+      ctx.fillText('일시정지 · 연결 동기화 중',centerX,centerY+10);
+      ctx.restore();
+    }
     this.raf=requestAnimationFrame(this.loopFrame);
   },
   resize(){

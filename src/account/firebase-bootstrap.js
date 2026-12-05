@@ -105,8 +105,14 @@
         mainCharacterExplicit:data.mainCharacterExplicit===true,
         profile:(data.profile&&typeof data.profile==='object')?data.profile:{}
       };
+      const profileFields=Object.fromEntries(Object.entries(allowed.profile)
+        .filter(([key])=>key!=='aceDefaultArt')
+        .map(([key,value])=>['profile.'+key,value]));
       await updateDoc(ref,{
-        ...allowed,
+        displayName:allowed.displayName,
+        mainCharacterId:allowed.mainCharacterId,
+        mainCharacterExplicit:allowed.mainCharacterExplicit,
+        ...profileFields,
         updatedAt:serverTimestamp()
       });
       return ref;

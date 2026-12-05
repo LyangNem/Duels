@@ -51,6 +51,11 @@ const CCService=Object.freeze({
       AttackWindupService.interrupt(entity,type,{networkReplay:data.networkReplicated===true||!EntitySimulationAuthorityService.isLocal(entity)});
     }
 
+    if(finiteDuration>0&&CombatModifierService.immobilizingStatus?.(type)&&
+      typeof ProjectileRideService!=='undefined'){
+      ProjectileRideService.interrupt(entity);
+    }
+
     let storedParams=params;
 
     if(params.stackMode==='refresh-source'){

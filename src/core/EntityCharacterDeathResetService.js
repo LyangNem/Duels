@@ -14,9 +14,8 @@ const EntityCharacterDeathResetService=Object.freeze({
     const preserveReplacementState=
       options?.preserveReplacementState===true;
 
-    ProjectileService.removeInstalledOwnedBy(
-      entity
-    );
+    ProjectileService.recallOwnedWeapons(entity,{defeated:true});
+    ProjectileService.removeInstalledOwnedBy(entity,{preserveFlyingTerminal:true});
 
     CharacterExitActionService.stop(entity,now);
 
@@ -102,6 +101,7 @@ const EntityCharacterDeathResetService=Object.freeze({
     entity.attackPreview=null;
     MovementService.finalizeForcedMotion(entity);
     entity.justCheck=null;
+    entity._justDodgeFrames=null;
     entity.justDodgeStartedAt=0;
     entity.justDodgeWindowUntil=0;
     entity.justDodgeConsumed=false;

@@ -410,11 +410,7 @@ const CharacterRecordProgressionService={
     return true;
   },
 
-  showRecordCorrection(
-    fromScore,
-    toScore,
-    label='레코드 정정'
-  ){
+  showRecordSettlementNotice(label){
     let element=
       document.getElementById(
         'record-delta-toast'
@@ -434,20 +430,8 @@ const CharacterRecordProgressionService={
       );
     }
 
-    const from=
-      Number(fromScore)||0;
-    const to=
-      Number(toScore)||0;
-
-    element.textContent=
-      `${label} · ${from} → ${to}`;
-
-    element.style.color=
-      to<from
-        ?'#ff8585'
-        :to>from
-          ?'#7fffa0'
-          :'#aab6c2';
+    element.textContent=label;
+    element.style.color='#aab6c2';
 
     element.classList.remove(
       'show'
@@ -754,10 +738,6 @@ const CharacterRecordProgressionService={
         profile:profileSnapshot
       });
     }
-    CharacterRecordService.clearRankingCache();
-    CharacterRecordService.loadAllRankings(true).catch(error=>{
-      console.warn('[Duels] ranking refresh failed after settlement',error);
-    });
     // A shifted account baseline is normal synchronization, not an invalid match.
     // Compare this round's awarded amount; cumulative snapshots may contain later rounds.
     if(previousOptimistic&&Number(previousOptimistic.delta)!==serverResult.delta){
@@ -899,17 +879,12 @@ const CharacterRecordProgressionService={
         });
 
         if(provisional){
-          const restored=
-            CharacterRecordService.points(
-              provisional.characterId,
-              AccountState.current
-            );
-
-          this.showRecordCorrection(
-            provisional.after,
-            restored,
-            error?.code==='settlement-unconfirmed'?'레코드 서버 확인 실패 · 임시 점수 취소':'레코드 정산 오류 · 점수 회수'
-          );
+          const label=error?.code==='result-conflict'
+            ?'레코드 정산 보류 · 참가자 결과 불일치'
+            :error?.code==='settlement-unconfirmed'
+              ?'레코드 서버 확인 지연'
+              :'레코드 정산 확인 실패';
+          this.showRecordSettlementNotice(label);
         }
       });
     return pending;
@@ -974,10 +949,6 @@ const CharacterRecordProgressionService={
           profile:profileSnapshot,
           local:true,
           reason:'mid-match-departure'
-        });
-        CharacterRecordService.clearRankingCache();
-        CharacterRecordService.loadAllRankings(true).catch(error=>{
-          console.warn('[Duels] ranking refresh failed after departure',error);
         });
         this.showRecordDelta({
           characterId,

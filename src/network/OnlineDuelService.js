@@ -470,7 +470,6 @@ const OnlineDuelService={
       }
     }
 
-    document.getElementById('start-aug-char-row')?.classList.remove('tag-countdown-stack');
 
     const startTitle=document.getElementById('start-aug-title');
     const startSubtitle=document.getElementById('start-aug-subtitle');
@@ -756,9 +755,6 @@ const OnlineDuelService={
     }
   },
   showStartAugmentCountdown(payload){
-    document.getElementById('start-aug-char-row')?.classList.toggle(
-      'tag-countdown-stack',RoomService.settings.gameMode==='tag'
-    );
     const seconds=
       Math.max(
         0,
@@ -1571,7 +1567,6 @@ const OnlineDuelService={
       );
     if(!ownerPid)return false;
 
-    if(projectile.behavior?.impact?.authoritativeTerminal&&!terminalCommit)projectile.terminalReported=true;
     RoomService.sendGameplay({
       type:'duel-projectile-impact-confirmed',
       terminalCommit,
@@ -1948,7 +1943,7 @@ const OnlineDuelService={
       {now:performance.now(),cause},String(payload.startedAt??payload.confirmedAt));
     return true;
   },
-  sendCounterResolve(angle,attack=null){
+  sendCounterResolve(angle,attack=null,attackResult=null){
     if(!this.active||this.roundResolving)return false;
 
     const projectile=AttackModuleService.projectile(attack);
@@ -1962,6 +1957,8 @@ const OnlineDuelService={
       type:'duel-counter-resolve',
       roundToken:this.roundToken,
       counterSequence:++this.actionSequence,
+      executionSequence:attackResult?.executionSequence,
+      networkAttackAdjustments:attackResult?.networkAttackAdjustments,
       sentAt:Date.now(),
       sourceX:Number(Training.player?.x),
       sourceY:Number(Training.player?.y),
@@ -1983,6 +1980,14 @@ const OnlineDuelService={
     const baseline=Number.isFinite(old)?Math.min(old,delta):delta;
     this.remoteClockBaselines.set(pid,baseline);
     return Math.max(0,Math.min(120,delta-baseline));
+  },
+  hostContactAgeMs(pid,sentAt){
+    const sample=(RoomService.isHost?RoomService.connections.get(pid):RoomService.hostConnection)?._duelsClockSample;
+    const now=Date.now();
+    if(sample&&now-sample.at<=12000&&Number.isFinite(sentAt)&&sentAt>0){
+      return Math.max(0,Math.min(400,now-sentAt+sample.offset));
+    }
+    return this.networkDelayMs(pid,sentAt);
   },
   reconcileRemoteAction(pid,remote,payload){
     if(!remote)return 0;
@@ -2007,6 +2012,16 @@ const OnlineDuelService={
     }
     if(Number(payload?.roundToken)&&Number(payload.roundToken)!==this.roundToken){
       return false;
+    }
+
+    if(payload.type==='duel-direct-projectile-commit'){
+      if(pid!==String(payload.projectileOwnerPid||''))return false;
+      const hostTime=RoomService.isHost||RoomService.members.get(pid)?.host?payload.sentAt:
+        RoomService.hostConnection?._duelsClockSample?payload.hostContactSentAt:undefined;
+      const age=Number.isFinite(hostTime)
+        ?this.hostContactAgeMs(pid,hostTime)
+        :this.networkDelayMs(pid,payload.sentAt);
+      return ProjectileImpactService.applyDirectCommit({...payload,localContactAt:performance.now()-age});
     }
 
     if(payload.type==='duel-world-destruction'){
@@ -2091,18 +2106,6 @@ const OnlineDuelService={
       return true;
     }
 
-    if(payload.type==='duel-projectile-path-clear'){
-      const owner=OnlineParticipantEntityService.entity(payload.projectileOwnerPid);
-      if(!owner||!payload.projectileKey||!Number.isFinite(payload.terminalTravel))return false;
-      if(pid===payload.projectileOwnerPid||payload.projectileOwnerPid===this.localPid){
-        // Only the shooter's own endpoint limits other simulations. A peer's clear
-        // says it has finished checking its own guards and targets.
-        ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,
-          pid===payload.projectileOwnerPid?payload.terminalTravel:null);
-      }
-      return true;
-    }
-
     if(payload.type==='duel-projectile-impact-confirmed'){
       const ownerPid=String(
         payload.projectileOwnerPid||''
@@ -2134,13 +2137,7 @@ const OnlineDuelService={
       const terminalAttack=ProjectileImpactService.attackById(impactOwner,attackId);
       const terminal=terminalAttack&&ProjectileModuleService.config(terminalAttack)?.impact?.authoritativeTerminal===true;
       const terminalCommit=payload.terminalCommit===true;
-      if(terminal&&(!projectileKey||
-         (terminalCommit?pid!==ownerPid:pid===ownerPid||reason!=='target'||!Number.isFinite(payload.terminalTravel))))return false;
-
-      if(terminal&&!terminalCommit&&ownerPid!==this.localPid){
-        ProjectileImpactService.observeTerminal(impactOwner,projectileKey,pid,payload.terminalTravel);
-        return true;
-      }
+      if(terminal&&(!projectileKey||!terminalCommit||pid!==ownerPid))return false;
 
       const dedupeKey=
         `${this.roundToken}:${ownerPid}:${projectileKey||String(payload.attackId||'')}:${Math.max(
@@ -2190,9 +2187,6 @@ const OnlineDuelService={
           )
           :null;
 
-      // A remote contact is a candidate. Keep the live shot until its own simulation
-      // has checked for local collisions through the candidate distance.
-      if(terminal&&!terminalCommit&&projectile)projectile={...projectile};
       if(projectile){
         if(typeof payload.fuseRemaining==='number'&&Number.isFinite(payload.fuseRemaining))projectile.impactFuseRemaining=Math.max(0,payload.fuseRemaining);
         if(projectile.behavior?.impact?.excludeHitTargets===true&&Array.isArray(payload.hitTargetIds)){
@@ -2235,10 +2229,6 @@ const OnlineDuelService={
           {committed:terminalCommit}
         );
 
-        if(terminal&&!terminalCommit){
-          ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
-          return true;
-        }
         const confirmedArrival=
           TargetPointProjectileService.arrival(projectile);
         if(
@@ -2341,10 +2331,6 @@ const OnlineDuelService={
         reason,
         {committed:terminalCommit}
       );
-      if(terminal&&!terminalCommit){
-        ProjectileImpactService.observeTerminal(owner,projectileKey,pid,payload.terminalTravel);
-        return true;
-      }
       const delivery=AttackModuleService.module(attack,'delivery.projectile');
       if(reason==='target'&&delivery?.arrival?.linger?.atTarget===true){
         const restored=ProjectileService.spawn({...carrier,projectile:{...delivery,networkSpawnCompensation:false},
@@ -2376,7 +2362,6 @@ const OnlineDuelService={
       if(payload.outcome==='remove'){
         if(Number.isFinite(payload.terminalTravel)){
           if(pid!==payload.defenderPid)return false;
-          ProjectileImpactService.observeTerminal(owner,payload.projectileKey,pid,payload.terminalTravel,{blocked:true});
           return true;
         }
         ProjectileImpactService.correctGuardPath(owner,payload.projectileKey,payload.impactPoint);
@@ -2862,7 +2847,11 @@ const OnlineDuelService={
         remote,
         Number.isFinite(angle)
           ?angle
-          :remote.counterWindup.angle
+          :remote.counterWindup.angle,
+        {
+          executionSequence:Number(payload.executionSequence)>0?Number(payload.executionSequence):undefined,
+          networkAttackAdjustments:payload.networkAttackAdjustments
+        }
       );
     }
 
@@ -3778,6 +3767,8 @@ const OnlineDuelService={
         ?Number(payload.deathY)
         :Number(entity?.y)||0;
 
+    if(entity)ProjectileService.recallOwnedWeapons(entity,{defeated:true,x:deathX,y:deathY});
+
     this.lastConfirmedDeath={
       deadPid,
       sourcePid:payload.sourcePid||null,
@@ -3903,8 +3894,6 @@ const OnlineDuelService={
     // 탈주는 즉시 탈락 처리하지만 남은 생존자까지 라운드 종료시키지 않는다.
     // 실제 참가자가 한 명만 남은 경우에만 방 수명주기에서 매치를 종료한다.
     this.pendingDeathAt=0;
-    clearTimeout(this._deathResolveTimer);
-    this._deathResolveTimer=0;
 
     if(
       RoomService.isHost&&
@@ -3938,11 +3927,14 @@ const OnlineDuelService={
     entity.health=0;
     const delayMs=3000;
     if(entity===Training.player)Training.playerRespawnAt=performance.now()+delayMs;
-    setTimeout(()=>{
-      if(!this.active||this.roundResolving||roundToken!==this.roundToken||
-         OnlineParticipantEntityService.entity(pid)!==entity||!RoomService.activeMatchPids.has(pid))return;
-      this.finishRoundRespawn(pid,entity,roundRespawns);
-    },delayMs);
+    SimulationScheduleService.scheduleContinuation({
+      source:entity,lifetime:'world',allowDefeatedSource:true,at:performance.now()+delayMs,
+      continue:()=>{
+        if(!this.active||this.roundResolving||roundToken!==this.roundToken||
+           OnlineParticipantEntityService.entity(pid)!==entity||!RoomService.activeMatchPids.has(pid))return;
+        this.finishRoundRespawn(pid,entity,roundRespawns);
+      }
+    });
     return true;
   },
   finishRoundRespawn(pid,entity,roundRespawns){
@@ -4023,12 +4015,14 @@ const OnlineDuelService={
 
     if(!this.pendingDeathAt){
       this.pendingDeathAt=performance.now()+80;
-      clearTimeout(this._deathResolveTimer);
-      this._deathResolveTimer=setTimeout(()=>{
-        this.resolveHostDeaths(token);
-      },82);
+
     }
     return true;
+  },
+  updatePendingDeaths(now){
+    if(RoomService.isHost&&this.pendingDeathAt>0&&now>=this.pendingDeathAt){
+      this.resolveHostDeaths(this.roundToken);
+    }
   },
   isRoundParticipantAlive(pid){
     if(!pid)return false;
@@ -4060,7 +4054,7 @@ const OnlineDuelService={
     roundToken=this.roundToken
   ){
     if(
-      !RoomService.isHost||
+      DuelSimulationClock.pausedAt!==null||!RoomService.isHost||
       !this.active||
       RoomService.duelPhase!=='playing'
     )return false;
@@ -5146,7 +5140,6 @@ this.betweenReadyPids=new Set();
     row.replaceChildren();
     row.dataset.renderSignature=signature;
 
-    row.classList.toggle('tag-countdown-stack',RoomService.settings.gameMode==='tag');
     this.renderCountdownTeams(row,pids,pid=>{
       const local=pid===RoomService.localPid;
       const name=PlayerDisplayNameService.resolve(pid);
@@ -5159,8 +5152,8 @@ this.betweenReadyPids=new Set();
   renderCountdownTeams(row,pids,createCard){
     row.replaceChildren();
     const teams=[...this.teamGroups(pids).values()];
-    row.style.setProperty('--countdown-players',String(Math.max(1,pids.length)));
     const grouped=teams.some(members=>members.length>1);
+    let cardCount=0;
     for(const members of grouped?teams:[pids]){
       const target=grouped?document.createElement('div'):row;
       if(grouped)target.className='countdown-team';
@@ -5169,9 +5162,12 @@ this.betweenReadyPids=new Set();
         if(!card)continue;
         card.dataset.pid=pid;
         target.appendChild(card);
+        cardCount++;
       }
       if(grouped&&target.children.length)row.appendChild(target);
     }
+    row.style.setProperty('--countdown-card-count',String(cardCount));
+    row.style.setProperty('--countdown-team-breaks',String(grouped?Math.max(0,row.children.length-1):0));
   },
 
   setBetweenReadyResultVisible(visible){
@@ -5496,7 +5492,6 @@ this.betweenReadyPids=new Set();
     this._deadPids.clear();
     this._deathOrder.length=0;
     this._confirmedProjectileImpacts?.clear?.();
-    clearTimeout(this._deathResolveTimer);
 
     if(Training.active&&Training.sessionMode==='online'){
       Training.stopSessionOnly();
@@ -5545,9 +5540,6 @@ this.betweenReadyPids=new Set();
         )||null
         :null;
 
-    for(const record of Training.player?._terminalProjectileImpacts?.values()||[]){
-      if(record.waiting.delete(pid))ProjectileImpactService.settleTerminal(record);
-    }
     this.remoteAugmentsByPid.delete(pid);
     CombatHudRosterService.rows
       .get(pid)?.root?.remove();
@@ -5721,7 +5713,6 @@ this.betweenReadyPids=new Set();
     this.pendingDeathAt=0;
     this._deadPids.clear();
     this._deathOrder.length=0;
-    clearTimeout(this._deathResolveTimer);
 
     const roundScore=document.getElementById('round-score');
     if(roundScore)roundScore.style.display='none';

@@ -51,7 +51,7 @@ const ProjectileHomingTargetSyncService=Object.freeze({
 
     for(const projectile of ProjectileService.items){
       if(
-        projectile?.source!==source||
+        projectile?.source!==source||projectile.tagPaused||
         !projectile.homing
       )continue;
 

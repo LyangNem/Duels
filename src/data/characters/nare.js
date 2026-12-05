@@ -58,7 +58,7 @@
       rmb: {
         id: "attack.nare.rmb",
         damageRatio: 1.3333333333333333,
-        cost: 400,
+        cost: 650,
         cd: 1200,
         range: 2200,
         presentation: {color: "#b8dcff"},
@@ -74,14 +74,6 @@
             expireAtRange: false
           },
           {type: "projectile.pierce", targets: true, walls: true},
-          {
-            type: "movement.knockback",
-            target: "hit-target",
-            direction: "away-from-impact",
-            distance: 180,
-            speed: 14,
-            oncePerExecution: true
-          },
           {
             type: "projectile.presentation",
             kind: "range-projectile",

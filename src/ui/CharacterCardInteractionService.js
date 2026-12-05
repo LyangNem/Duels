@@ -116,6 +116,20 @@ const CharacterCardInteractionService=Object.freeze({
       hold=null;
     };
 
+    const complete=event=>{
+      if(hold?.pointerId!==event.pointerId)return;
+      const completed=performance.now()-hold.start>=this.holdDuration&&
+        AccountState.current?.firebaseUid===hold.uid&&card.dataset.id===hold.id;
+      clear();
+      if(!completed)return;
+      suppressClick=true;
+      this.switchArt(card,{all:event.shiftKey});
+    };
+    const cancel=event=>{
+      if(hold?.pointerId===event.pointerId)clear();
+    };
+    const preventDrag=event=>event.preventDefault();
+
     card.addEventListener('pointerdown',event=>{
       if(event.button!==0||event.isPrimary===false)return;
       suppressClick=false;
@@ -127,32 +141,17 @@ const CharacterCardInteractionService=Object.freeze({
       )return;
       hold={
         gauges:new Map(),listeners:new AbortController(),pointerId:event.pointerId,start:performance.now(),
-        x:event.clientX,y:event.clientY,uid:AccountState.current.firebaseUid,id:card.dataset.id
+        uid:AccountState.current.firebaseUid,id:card.dataset.id
       };
       const {signal}=hold.listeners;
       window.addEventListener('keydown',changeShift,{signal});
       window.addEventListener('keyup',changeShift,{signal});
       window.addEventListener('blur',clear,{signal});
+      window.addEventListener('pointerup',complete,{signal,capture:true});
+      window.addEventListener('pointercancel',cancel,{signal,capture:true});
+      card.addEventListener('dragstart',preventDrag,{signal});
       syncGauges(event.shiftKey);
       CharacterTooltip.hide();
-    });
-    card.addEventListener('pointermove',event=>{
-      if(hold?.pointerId!==event.pointerId)return;
-      if(Math.hypot(event.clientX-hold.x,event.clientY-hold.y)>10)clear();
-    });
-    for(const type of ['pointerleave','pointercancel']){
-      card.addEventListener(type,event=>{
-        if(hold?.pointerId===event.pointerId)clear();
-      });
-    }
-    card.addEventListener('pointerup',event=>{
-      if(hold?.pointerId!==event.pointerId)return;
-      const completed=performance.now()-hold.start>=this.holdDuration&&
-        AccountState.current?.firebaseUid===hold.uid&&card.dataset.id===hold.id;
-      clear();
-      if(!completed)return;
-      suppressClick=true;
-      this.switchArt(card,{all:event.shiftKey});
     });
     card.addEventListener('click',event=>{
       if(!suppressClick||event.detail===0)return;

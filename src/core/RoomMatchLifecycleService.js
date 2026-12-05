@@ -90,33 +90,14 @@ const RoomMatchLifecycleService=Object.freeze({
       !this.matchActive(room)
     )return false;
 
-    const survivors=
-      this.activeSurvivorPids(room);
-
-    if(survivors.length>1){
-      if(
-        room.duelPhase==='playing'&&
-        OnlineDuelService.active
-      ){
-        OnlineDuelService.evaluateRoundSurvivors(
-          room.roundToken
-        );
-      }
-      return false;
-    }
-
-    if(survivors.length===1){
+    if(room.duelPhase==='playing'&&DuelSimulationClock.pausedAt!==null)return false;
+    const participants=this.connectedGamePlayerPids(room);
+    if(participants.length===1){
       room.abortMatchToRoom(reason);
       return true;
     }
-
-    if(
-      room.duelPhase==='playing'&&
-      OnlineDuelService.active
-    ){
-      OnlineDuelService.evaluateRoundSurvivors(
-        room.roundToken
-      );
+    if(room.duelPhase==='playing'&&OnlineDuelService.active){
+      OnlineDuelService.evaluateRoundSurvivors(room.roundToken);
     }
     return false;
   },
@@ -177,6 +158,7 @@ const RoomMatchLifecycleService=Object.freeze({
         member.team;
 
       this.markDeparted(room,pid);
+      if(room.duelPhase==='playing'&&!room._combatPause)room.beginCombatPause();
       this.removePeerEntity(pid);
 
       if(
@@ -221,6 +203,7 @@ const RoomMatchLifecycleService=Object.freeze({
         OnlineDuelService.eliminateDepartedPlayer(
           pid
         );
+        room.checkCombatPauseReady();
 
         if(
           this.reevaluateRemainingPlayers(

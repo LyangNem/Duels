@@ -35,7 +35,7 @@ const StationaryProjectileInteractionService=Object.freeze({
       );
     return ProjectileService.items
       .filter(projectile=>
-        projectile?.source===source&&
+        projectile?.source===source&&!projectile.tagPaused&&
         !!projectile.stationaryArrival&&
         (
           !keys.length||
@@ -609,7 +609,7 @@ const StationaryProjectileInteractionService=Object.freeze({
     const groups=new Map();
     for(const projectile of ProjectileService.items){
       if(
-        !projectile?.stationaryArrival||
+        !projectile?.stationaryArrival||projectile.tagPaused||
         !projectile?.source?.alive
       )continue;
 

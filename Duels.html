@@ -178,7 +178,7 @@
       <label class="duels-display-setting-row">
         <span>
           <b>체력 구분선</b>
-          <small>캐릭터 상단 체력바에 <span id="duels-setting-health-segment-step"></span> 체력마다 표시합니다.</small>
+          <small>캐릭터 상단 체력바에 <span id="duels-setting-health-segment-step"></span> 체력마다 표시합니다. 최대 체력 3000 이상은 구분선을 표시하지 않습니다.</small>
         </span>
         <input type="checkbox" id="duels-setting-health-bar-segments" checked>
       </label>
@@ -242,81 +242,83 @@
         <button type="button" class="duels-help-tab" data-help-tab="controls">조작키</button>
         <button type="button" class="duels-help-tab" data-help-tab="status">버프기 / CC기</button>
       </div>
-      <section class="duels-help-page active" data-help-page="how">
-        <div class="duels-display-settings-grid">
-          <h3 class="duels-help-section-title">경기 진행</h3>
-          <div class="duels-display-setting-row"><span><b>방 참가</b><small>방을 만들거나 방 코드로 참가합니다. 모드, 팀과 선승 수는 방 설정에서 확인할 수 있습니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>캐릭터 선택</b><small>캐릭터를 고르고 준비 완료를 누릅니다. 카운트다운 전까지 준비를 취소할 수 있습니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>라운드 승리</b><small>마지막까지 살아남은 플레이어 또는 팀이 라운드에서 승리합니다. 방에서 정한 선승 수를 먼저 달성하면 경기에서 승리합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>다음 라운드</b><small>캐릭터를 유지하거나 제시된 카드에서 바꿀 수 있습니다. 모두 준비하면 다음 라운드가 시작됩니다.</small></span></div>
-          <h3 class="duels-help-section-title">게임 모드</h3>
-          <div class="duels-display-setting-row"><span><b>일반전</b><small>캐릭터를 선택해 싸웁니다. 부활이 설정된 방에서는 팀이 부활 횟수를 공유합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>증강전</b><small>첫 캐릭터를 고를 때 시작 증강을 함께 선택합니다. 라운드 사이 패배한 플레이어는 증강을 추가로 고를 수 있습니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>태그전</b><small>캐릭터 3명을 편성하고 전투 중 숫자 키 1~3으로 교대합니다. 교대 제한은 방 설정을 따릅니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>관전과 게스트</b><small>탈락하면 관전으로 전환됩니다. 게스트로 플레이할 수 있으며 레코드와 통계는 로그인 계정에 저장됩니다.</small></span></div>
-          <h3 class="duels-help-section-title">전투 기본</h3>
-          <div class="duels-display-setting-row"><span><b>스테미나</b><small>공격, 스킬, 회피에 사용됩니다. 행동에 필요한 스테미나는 캐릭터마다 다릅니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>저스트 회피와 반격</b><small>공격 타이밍에 맞춰 회피하면 일정 시간 동안 반격기를 사용할 수 있습니다.</small></span></div>
-        </div>
-      </section>
-      <section class="duels-help-page" data-help-page="controls">
-        <div class="duels-display-settings-grid">
-          <h3 class="duels-help-section-title">이동과 전투</h3>
-          <div class="duels-display-setting-row"><span><b><kbd>W A S D</kbd></b><small>상하좌우 이동</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>마우스</kbd></b><small>조준 방향 지정</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>좌클릭</kbd></b><small>기본 공격 또는 캐릭터별 주 공격</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>우클릭</kbd></b><small>스킬 또는 캐릭터별 보조 조작</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>SPACE</kbd></b><small>회피. 기본 스테미나 <span data-help-dodge-cost></span> 소모</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>왼쪽 SHIFT</kbd></b><small>저스트 회피 후 활성화된 반격기 사용</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>1~3</kbd></b><small>태그전 캐릭터 교대</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>TAB</kbd></b><small>홀드하는 동안 캐릭터 옆에 버프와 상태 효과의 상세 수치 표시</small></span></div>
-          <h3 class="duels-help-section-title">캐릭터 카드와 채팅</h3>
-          <div class="duels-display-setting-row"><span><b>카드 우클릭</b><small>카드 앞면, 개인 통계, 캐릭터 랭킹 순으로 전환합니다. Shift를 함께 누르면 같은 화면의 카드에 적용합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>캐릭터별 조작</b><small>클릭, 홀드, 차징이나 입력 조합에 따른 효과는 카드의 스킬 설명을 확인하세요.</small></span></div>
-          <div class="duels-display-setting-row"><span><b><kbd>ENTER</kbd></b><small>채팅 입력창 열기 또는 메시지 전송</small></span></div>
-        </div>
-      </section>
-      <section class="duels-help-page" data-help-page="status">
-        <div class="duels-display-settings-grid">
-          <h3 class="duels-help-section-title buff">버프기</h3>
-          <div class="duels-display-setting-row"><span><b>피해 증감 <small class="duels-help-status-en" style="color:rgb(190,90,255)">DMG</small></b><small>주는 피해량이 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>방어력 증감 <small class="duels-help-status-en" style="color:rgb(80,170,255)">DEF</small></b><small>받는 피해량이 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>이동속도 증감 <small class="duels-help-status-en" style="color:rgb(245,245,255)">SPD</small></b><small>이동속도가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>자연 체력 회복 대기시간 증감 <small class="duels-help-status-en" style="color:rgb(255,120,190)">REGEN DELAY</small></b><small>피해·공격·이동 후 자연 체력 회복이 다시 시작되기까지의 대기시간이 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>초당 체력 회복 · 고정 <small class="duels-help-status-en" style="color:rgb(170,255,90)">REGEN FLAT</small></b><small>초당 고정 수치만큼 체력을 회복하거나 감소시킵니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>초당 체력 회복 · 퍼센트 <small class="duels-help-status-en" style="color:rgb(170,255,90)">REGEN %</small></b><small>초당 최대 체력 비율만큼 체력을 회복하거나 감소시킵니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>무적 <small class="duels-help-status-en" style="color:rgb(220,225,235)">INVUL</small></b><small>지속시간 동안 피해를 받지 않습니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>회피 무적 <small class="duels-help-status-en" style="color:rgb(220,225,235)">EVA INVUL</small></b><small>회피 계열 효과가 부여하는 무적 버프입니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="stealth"><span><b>은신 <small class="duels-help-status-en" style="color:rgb(245,245,255)">STEALTH</small></b><small>적에게 보이지 않습니다. 이동 외 행동, 피격, 적 접근 시 드러납니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>스테미나 회복속도 증감 <small class="duels-help-status-en" style="color:rgb(255,155,50)">STAM REGEN</small></b><small>스테미나 회복속도가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>스테미나 소모량 증감 <small class="duels-help-status-en" style="color:rgb(255,175,70)">STAM COST</small></b><small>스테미나 소모량이 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>공격속도 증감 <small class="duels-help-status-en" style="color:rgb(255,70,70)">ATK SPD</small></b><small>공격속도가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>탄속 증감 <small class="duels-help-status-en" style="color:rgb(255,70,70)">BULLET SPD</small></b><small>투사체 속도가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>회피 거리 증감 <small class="duels-help-status-en" style="color:rgb(190,230,255)">DODGE DIS</small></b><small>회피 거리가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>회피 속도 증감 <small class="duels-help-status-en" style="color:rgb(190,230,255)">DODGE SPD</small></b><small>회피 속도가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>회복량 증감 <small class="duels-help-status-en" style="color:rgb(120,240,170)">HEAL</small></b><small>받는 회복량이 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>최대 체력 증감 <small class="duels-help-status-en" style="color:rgb(120,220,255)">MAX HP</small></b><small>최대 체력이 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>보호막 <small class="duels-help-status-en" style="color:rgb(207,239,255)">SHIELD</small></b><small>피해를 대신 받는 보호막을 획득합니다. 보호막 체력은 최대 체력을 넘지 못하며, 시간이 지나면 최대 체력의 10%씩 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>최대 스테미나 증감 <small class="duels-help-status-en" style="color:rgb(255,175,70)">MAX STAM</small></b><small>최대 스테미나가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>투사체 크기 증감 <small class="duels-help-status-en" style="color:rgb(230,230,255)">PROJ SIZE</small></b><small>투사체의 실제 충돌 크기가 증가하거나 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row"><span><b>벽 통과 <small class="duels-help-status-en" style="color:rgb(110,255,220)">WALL PASS</small></b><small>벽을 지나다닐 수 있습니다.</small></span></div>
+      <div class="duels-help-scroll">
+        <section class="duels-help-page active" data-help-page="how">
+          <div class="duels-display-settings-grid">
+            <h3 class="duels-help-section-title">경기 진행</h3>
+            <div class="duels-display-setting-row"><span><b>방 참가</b><small>방을 만들거나 방 코드로 참가합니다. 모드, 팀과 선승 수는 방 설정에서 확인할 수 있습니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>캐릭터 선택</b><small>캐릭터를 고르고 준비 완료를 누릅니다. 카운트다운 전까지 준비를 취소할 수 있습니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>라운드 승리</b><small>마지막까지 살아남은 플레이어 또는 팀이 라운드에서 승리합니다. 방에서 정한 선승 수를 먼저 달성하면 경기에서 승리합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>다음 라운드</b><small>캐릭터를 유지하거나 제시된 카드에서 바꿀 수 있습니다. 모두 준비하면 다음 라운드가 시작됩니다.</small></span></div>
+            <h3 class="duels-help-section-title">게임 모드</h3>
+            <div class="duels-display-setting-row"><span><b>일반전</b><small>캐릭터를 선택해 싸웁니다. 부활이 설정된 방에서는 팀이 부활 횟수를 공유합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>증강전</b><small>첫 캐릭터를 고를 때 시작 증강을 함께 선택합니다. 라운드 사이 패배한 플레이어는 증강을 추가로 고를 수 있습니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>태그전</b><small>캐릭터 3명을 편성하고 전투 중 숫자 키 1~3으로 교대합니다. 교대 제한은 방 설정을 따릅니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>관전과 게스트</b><small>탈락하면 관전으로 전환됩니다. 게스트로 플레이할 수 있으며 레코드와 통계는 로그인 계정에 저장됩니다.</small></span></div>
+            <h3 class="duels-help-section-title">전투 기본</h3>
+            <div class="duels-display-setting-row"><span><b>스테미나</b><small>공격, 스킬, 회피에 사용됩니다. 행동에 필요한 스테미나는 캐릭터마다 다릅니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>저스트 회피와 반격</b><small>공격 타이밍에 맞춰 회피하면 일정 시간 동안 반격기를 사용할 수 있습니다.</small></span></div>
+          </div>
+        </section>
+        <section class="duels-help-page" data-help-page="controls">
+          <div class="duels-display-settings-grid">
+            <h3 class="duels-help-section-title">이동과 전투</h3>
+            <div class="duels-display-setting-row"><span><b><kbd>W A S D</kbd></b><small>상하좌우 이동</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>마우스</kbd></b><small>조준 방향 지정</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>좌클릭</kbd></b><small>기본 공격 또는 캐릭터별 주 공격</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>우클릭</kbd></b><small>스킬 또는 캐릭터별 보조 조작</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>SPACE</kbd></b><small>회피. 기본 스테미나 <span data-help-dodge-cost></span> 소모</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>왼쪽 SHIFT</kbd></b><small>저스트 회피 후 활성화된 반격기 사용</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>1~3</kbd></b><small>태그전 캐릭터 교대</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>TAB</kbd></b><small>홀드하는 동안 캐릭터 옆에 버프와 상태 효과의 상세 수치 표시</small></span></div>
+            <h3 class="duels-help-section-title">캐릭터 카드와 채팅</h3>
+            <div class="duels-display-setting-row"><span><b>카드 우클릭</b><small>카드 앞면, 개인 통계, 캐릭터 랭킹 순으로 전환합니다. Shift를 함께 누르면 같은 화면의 카드에 적용합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>캐릭터별 조작</b><small>클릭, 홀드, 차징이나 입력 조합에 따른 효과는 카드의 스킬 설명을 확인하세요.</small></span></div>
+            <div class="duels-display-setting-row"><span><b><kbd>ENTER</kbd></b><small>채팅 입력창 열기 또는 메시지 전송</small></span></div>
+          </div>
+        </section>
+        <section class="duels-help-page" data-help-page="status">
+          <div class="duels-display-settings-grid">
+            <h3 class="duels-help-section-title buff">버프기</h3>
+            <div class="duels-display-setting-row"><span><b>피해 증감 <small class="duels-help-status-en" style="color:rgb(190,90,255)">DMG</small></b><small>주는 피해량이 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>방어력 증감 <small class="duels-help-status-en" style="color:rgb(80,170,255)">DEF</small></b><small>받는 피해량이 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>이동속도 증감 <small class="duels-help-status-en" style="color:rgb(245,245,255)">SPD</small></b><small>이동속도가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>자연 체력 회복 대기시간 증감 <small class="duels-help-status-en" style="color:rgb(255,120,190)">REGEN DELAY</small></b><small>피해·공격·이동 후 자연 체력 회복이 다시 시작되기까지의 대기시간이 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>초당 체력 회복 · 고정 <small class="duels-help-status-en" style="color:rgb(170,255,90)">REGEN FLAT</small></b><small>초당 고정 수치만큼 체력을 회복하거나 감소시킵니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>초당 체력 회복 · 퍼센트 <small class="duels-help-status-en" style="color:rgb(170,255,90)">REGEN %</small></b><small>초당 최대 체력 비율만큼 체력을 회복하거나 감소시킵니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>무적 <small class="duels-help-status-en" style="color:rgb(220,225,235)">INVUL</small></b><small>지속시간 동안 피해를 받지 않습니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>회피 무적 <small class="duels-help-status-en" style="color:rgb(220,225,235)">EVA INVUL</small></b><small>회피 계열 효과가 부여하는 무적 버프입니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="stealth"><span><b>은신 <small class="duels-help-status-en" style="color:rgb(245,245,255)">STEALTH</small></b><small>적에게 보이지 않습니다. 이동 외 행동, 피격, 적 접근 시 드러납니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>스테미나 회복속도 증감 <small class="duels-help-status-en" style="color:rgb(255,155,50)">STAM REGEN</small></b><small>스테미나 회복속도가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>스테미나 소모량 증감 <small class="duels-help-status-en" style="color:rgb(255,175,70)">STAM COST</small></b><small>스테미나 소모량이 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>공격속도 증감 <small class="duels-help-status-en" style="color:rgb(255,70,70)">ATK SPD</small></b><small>공격속도가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>탄속 증감 <small class="duels-help-status-en" style="color:rgb(255,70,70)">BULLET SPD</small></b><small>투사체 속도가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>회피 거리 증감 <small class="duels-help-status-en" style="color:rgb(190,230,255)">DODGE DIS</small></b><small>회피 거리가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>회피 속도 증감 <small class="duels-help-status-en" style="color:rgb(190,230,255)">DODGE SPD</small></b><small>회피 속도가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>회복량 증감 <small class="duels-help-status-en" style="color:rgb(120,240,170)">HEAL</small></b><small>받는 회복량이 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>최대 체력 증감 <small class="duels-help-status-en" style="color:rgb(120,220,255)">MAX HP</small></b><small>최대 체력이 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>보호막 <small class="duels-help-status-en" style="color:rgb(207,239,255)">SHIELD</small></b><small>피해를 대신 받는 보호막을 획득합니다. 보호막 체력은 최대 체력을 넘지 못하며, 시간이 지나면 최대 체력의 10%씩 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>최대 스테미나 증감 <small class="duels-help-status-en" style="color:rgb(255,175,70)">MAX STAM</small></b><small>최대 스테미나가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>투사체 크기 증감 <small class="duels-help-status-en" style="color:rgb(230,230,255)">PROJ SIZE</small></b><small>투사체의 실제 충돌 크기가 증가하거나 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row"><span><b>벽 통과 <small class="duels-help-status-en" style="color:rgb(110,255,220)">WALL PASS</small></b><small>벽을 지나다닐 수 있습니다.</small></span></div>
 
-          <h3 class="duels-help-section-title debuff">CC기</h3>
-          <div class="duels-display-setting-row"><span><b>무력화 넉백 <small class="duels-help-status-en" style="color:rgb(210,215,220)">KNOCKDOWN</small></b><small>넉백 도중 행동이 제한되며, 이후 공격자의 현재 체력에 비례해 0.5~1초 추가로 이동과 행동이 제한됩니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="stun"><span><b>기절 <small class="duels-help-status-en" style="color:rgb(255,0,0)">STUN</small></b><small>이동과 행동이 제한됩니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="freeze"><span><b>빙결 <small class="duels-help-status-en" style="color:rgb(122,238,255)">FREEZE</small></b><small id="duelsHelpFreezeDesc">이동과 행동이 제한됩니다. 해제 시 최대 체력의 5%만큼 피해를 받습니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="bind"><span><b>속박 <small class="duels-help-status-en" style="color:rgb(170,90,255)">BIND</small></b><small>이동이 제한됩니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="slow"><span><b>감속 <small class="duels-help-status-en" style="color:rgb(100,190,255)">SLOW</small></b><small>이동속도가 50% 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="zap"><span><b>감전 <small class="duels-help-status-en" style="color:rgb(255,225,40)">ZAP</small></b><small id="duelsHelpZapDesc">스테미나 회복 속도가 40% 감소합니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="discharge"><span><b>방전 <small class="duels-help-status-en" style="color:rgb(255,195,30)">DISCHARGE</small></b><small>스테미나 회복이 정지됩니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="sleep"><span><b>수면 <small class="duels-help-status-en" style="color:rgb(255,105,180)">SLEEP</small></b><small>이동과 행동이 제한되지만, 피해를 입을 시 해제됩니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="silence"><span><b>침묵 <small class="duels-help-status-en" style="color:rgb(190,170,225)">SILENCE</small></b><small>이동을 제외한 모든 행동이 제한됩니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="burn"><span><b>화염 <small class="duels-help-status-en" style="color:rgb(255,150,0)">BURN</small></b><small id="duelsHelpBurnDesc">0.5초마다 일정 피해를 받습니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="poison"><span><b>독 <small class="duels-help-status-en" style="color:rgb(50,200,80)">POISON</small></b><small>1초마다 입은 피해량 비례 피해를 받습니다.</small></span></div>
-          <div class="duels-display-setting-row" data-card-status="bleed"><span><b>출혈 <small class="duels-help-status-en" style="color:rgb(150,0,25)">BLEED</small></b><small id="duelsHelpBleedDesc">1초마다 최대 체력의 5% 피해를 받습니다.</small></span></div>
-        </div>
-        <p class="duels-help-footnote">상태의 정확한 지속시간과 수치는 캐릭터 스킬 및 증강에 따라 다릅니다.</p>
-      </section>
+            <h3 class="duels-help-section-title debuff">CC기</h3>
+            <div class="duels-display-setting-row"><span><b>무력화 넉백 <small class="duels-help-status-en" style="color:rgb(210,215,220)">KNOCKDOWN</small></b><small>넉백 도중 행동이 제한되며, 이후 공격자의 현재 체력에 비례해 0.5~1초 추가로 이동과 행동이 제한됩니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="stun"><span><b>기절 <small class="duels-help-status-en" style="color:rgb(255,0,0)">STUN</small></b><small>이동과 행동이 제한됩니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="freeze"><span><b>빙결 <small class="duels-help-status-en" style="color:rgb(122,238,255)">FREEZE</small></b><small id="duelsHelpFreezeDesc">이동과 행동이 제한됩니다. 해제 시 최대 체력의 5%만큼 피해를 받습니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="bind"><span><b>속박 <small class="duels-help-status-en" style="color:rgb(170,90,255)">BIND</small></b><small>이동이 제한됩니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="slow"><span><b>감속 <small class="duels-help-status-en" style="color:rgb(100,190,255)">SLOW</small></b><small>이동속도가 50% 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="zap"><span><b>감전 <small class="duels-help-status-en" style="color:rgb(255,225,40)">ZAP</small></b><small id="duelsHelpZapDesc">스테미나 회복 속도가 40% 감소합니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="discharge"><span><b>방전 <small class="duels-help-status-en" style="color:rgb(255,195,30)">DISCHARGE</small></b><small>스테미나 회복이 정지됩니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="sleep"><span><b>수면 <small class="duels-help-status-en" style="color:rgb(255,105,180)">SLEEP</small></b><small>이동과 행동이 제한되지만, 피해를 입을 시 해제됩니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="silence"><span><b>침묵 <small class="duels-help-status-en" style="color:rgb(190,170,225)">SILENCE</small></b><small>이동을 제외한 모든 행동이 제한됩니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="burn"><span><b>화염 <small class="duels-help-status-en" style="color:rgb(255,150,0)">BURN</small></b><small id="duelsHelpBurnDesc">0.5초마다 일정 피해를 받습니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="poison"><span><b>독 <small class="duels-help-status-en" style="color:rgb(50,200,80)">POISON</small></b><small>1초마다 입은 피해량 비례 피해를 받습니다.</small></span></div>
+            <div class="duels-display-setting-row" data-card-status="bleed"><span><b>출혈 <small class="duels-help-status-en" style="color:rgb(150,0,25)">BLEED</small></b><small id="duelsHelpBleedDesc">1초마다 최대 체력의 5% 피해를 받습니다.</small></span></div>
+          </div>
+          <p class="duels-help-footnote">상태의 정확한 지속시간과 수치는 캐릭터 스킬 및 증강에 따라 다릅니다.</p>
+        </section>
+      </div>
     </div>
   </div>
 

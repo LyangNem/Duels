@@ -9,7 +9,7 @@
     "role": 4
   },
   "stats": {
-    "maxHealth": 1000,
+    "maxHealth": 1100,
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
@@ -157,7 +157,7 @@
     "spirit": {
       "id": "summon.elin.spirit",
       "name": "유령",
-      "maxHealth": 1000,
+      "maxHealth": 1100,
       "respawnDelay": 7000,
       "respawnHealth": {
         "$ref": "summons.spirit.maxHealth"
@@ -429,7 +429,7 @@
           "targetRelations": [
             "ally"
           ],
-          "amount": 200,
+          "amount": 150,
           "onRestoredEffects": [
             {
               "type": "effect.spawn",

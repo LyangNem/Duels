@@ -1825,8 +1825,6 @@ const DebugPanel={
                 targetId
               );
 
-          CharacterRecordService
-            .clearRankingCache();
 
           deletionId.value='';
           deletionMessage.textContent=
@@ -1844,9 +1842,6 @@ const DebugPanel={
             return;
           }
 
-          CharacterRecordService
-            .loadAllRankings(true)
-            .catch(()=>{});
         }catch(error){
           deletionMessage.textContent=
             error?.message||

@@ -3,14 +3,7 @@
 const CharacterRecordService=Object.freeze({
   rankingCache:new Map(),
   rankingCacheMs:30000,
-  allRankingState:{characters:{},loadedAt:0,promise:null},
-  clearRankingCache(){
-    this.rankingCache.clear();
-    this.allRankingState.characters={};
-    this.allRankingState.loadedAt=0;
-    this.allRankingState.promise=null;
-    return true;
-  },
+  rankingRequests:new Map(),
   masteryTiers:Object.freeze([
     Object.freeze({id:'master',name:'마스터 I',min:12000,gradient:'linear-gradient(135deg,#ffe34f,#ff9d38,#a86cff,#6f3dd6)',glow:'rgba(205,120,255,.72)',text:'#f0c3ff'}),
     Object.freeze({id:'platinum',name:'플레티넘',min:8000,gradient:'linear-gradient(135deg,#76d8ff,#9eeeff,#aaf2c1,#66d991)',glow:'rgba(105,225,205,.72)',text:'#8fe8cf'}),
@@ -20,100 +13,6 @@ const CharacterRecordService=Object.freeze({
     Object.freeze({id:'bronze',name:'브론즈',min:500,gradient:'linear-gradient(135deg,#5f2f18,#a95625,#d07a3b,#713419)',glow:'rgba(184,86,37,.58)',text:'#d98248'}),
     Object.freeze({id:'none',name:'없음',min:0,gradient:'linear-gradient(135deg,#27313d,#3a4654)',glow:'rgba(80,100,120,.12)',text:'#7e8995'})
   ]),
-  normalizeAllRankings(payload){
-    const source=
-      payload?.characters&&
-      typeof payload.characters==='object'&&
-      !Array.isArray(payload.characters)
-        ?payload.characters
-        :{};
-
-    const characters={};
-
-    for(const [characterId,entries] of Object.entries(source)){
-      if(!ProfileCharacterService.has(characterId))continue;
-      characters[characterId]=this.normalizeRanking(entries,characterId);
-    }
-
-    return characters;
-  },
-  refreshTopPlayerBadges(root=document){
-    for(const card of root.querySelectorAll?.('.char-card[data-id]')||[]){
-      const ownerPid=String(card.dataset.masteryPid||'');
-      const account=ownerPid
-        ?(ownerPid===String(RoomService.localPid||'')
-          ?AccountState.current
-          :RoomService.members.get(ownerPid)?.profile)
-        :(card._recordAccountData||AccountState.current);
-      const accountId=String(account?.firebaseUid||account?.accountId||'').trim();
-      const enabled=!!accountId&&!account?.isGuest;
-      const characterId=card.dataset.id;
-      const topAccountId=String(
-        this.allRankingState.characters?.[characterId]?.[0]?.accountId||
-        ''
-      ).trim();
-      const shouldShow=enabled&&topAccountId===accountId;
-      let badge=card.querySelector(':scope > .char-top-player-badge');
-
-      if(shouldShow){
-        if(!badge){
-          badge=document.createElement('div');
-          badge.className='char-top-player-badge';
-          badge.textContent='TOP-PLAYER';
-          card.appendChild(badge);
-        }
-        badge.hidden=false;
-      }else if(badge){
-        badge.remove();
-      }
-
-      CharacterCardLayoutService.schedule(
-        card
-      );
-    }
-  },
-  async loadAllRankings(force=false){
-    const state=this.allRankingState;
-    const now=Date.now();
-
-    if(
-      !force&&
-      state.loadedAt&&
-      now-state.loadedAt<this.rankingCacheMs
-    ){
-      this.refreshTopPlayerBadges();
-      return state.characters;
-    }
-
-    if(state.promise&&!force)return state.promise;
-
-    state.promise=(async()=>{
-      const body=await AccountService.request(
-        '/ranking/characters?limit=3',
-        {method:'GET'}
-      );
-
-      const characters=this.normalizeAllRankings(body);
-      state.characters=characters;
-      state.loadedAt=Date.now();
-
-      for(const [characterId,entries] of Object.entries(characters)){
-        this.rankingCache.set(characterId,{
-          entries,
-          loadedAt:state.loadedAt
-        });
-      }
-
-      this.refreshTopPlayerBadges();
-      return characters;
-    })();
-
-    try{
-      return await state.promise;
-    }finally{
-      state.promise=null;
-    }
-  },
   stats(
     characterId,
     account=AccountState.current
@@ -260,7 +159,6 @@ const CharacterRecordService=Object.freeze({
       characterId,
       points
     );
-    this.refreshTopPlayerBadges({querySelectorAll:()=>[card]});
   },
   applyHudIconStyle(
     icon,
@@ -320,25 +218,31 @@ const CharacterRecordService=Object.freeze({
       .sort((a,b)=>b.score-a.score||a.displayName.localeCompare(b.displayName,'ko'))
       .slice(0,3);
   },
-  async ranking(characterId,force=false){
+  async ranking(characterId){
     if(!ProfileCharacterService.has(characterId))throw new Error('존재하지 않는 캐릭터입니다.');
 
     const cached=this.rankingCache.get(characterId);
-    if(!force&&cached&&Date.now()-cached.loadedAt<this.rankingCacheMs){
-      return cached.entries;
+    if(cached&&Date.now()-cached.loadedAt<this.rankingCacheMs)return cached.entries;
+
+    const pending=this.rankingRequests.get(characterId);
+    if(pending)return pending;
+
+    const request=(async()=>{
+      const body=await AccountService.request('/ranking/character',{
+        method:'POST',
+        body:JSON.stringify({charId:characterId,limit:3})
+      });
+      const entries=this.normalizeRanking(body,characterId);
+      this.rankingCache.set(characterId,{entries,loadedAt:Date.now()});
+      return entries;
+    })();
+
+    this.rankingRequests.set(characterId,request);
+    try{
+      return await request;
+    }finally{
+      this.rankingRequests.delete(characterId);
     }
-
-    const body=await AccountService.request('/ranking/character',{
-      method:'POST',
-      body:JSON.stringify({
-        charId:characterId,
-        limit:3
-      })
-    });
-
-    const entries=this.normalizeRanking(body,characterId);
-    this.rankingCache.set(characterId,{entries,loadedAt:Date.now()});
-    return entries;
   },
   resetCardView(card){
     if(!card)return false;

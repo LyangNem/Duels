@@ -20,6 +20,7 @@ const JustDodgeService=Object.freeze({
       expiresAt
     };
     entity.justDodgeConsumed=false;
+    this.rememberFrame(entity,now);
   },
   beginFrame(entity){
     const check=entity?.justCheck;
@@ -32,6 +33,26 @@ const JustDodgeService=Object.freeze({
     if(!check||entity.justDodgeConsumed)return;
     check.currX=entity.x;
     check.currY=entity.y;
+    this.rememberFrame(entity,performance.now());
+  },
+  rememberFrame(entity,now){
+    if(Training.sessionMode!=='online'||!OnlineDuelService.active)return;
+    const check=entity.justCheck;
+    const frames=entity._justDodgeFrames||(entity._justDodgeFrames=[]);
+    frames.push({at:now,round:OnlineDuelService.roundToken,respawns:entity.roundRespawns||0,
+      check,prevX:check.prevX,prevY:check.prevY,currX:check.currX,currY:check.currY});
+    while(frames.length>48||frames[0].at<now-400)frames.shift();
+  },
+  confirmProjectileAt(target,projectile,contactAt,now=performance.now()){
+    if(!this.canConfirm(target))return false;
+    const frames=target._justDodgeFrames||[];
+    const frame=frames.findLast(entry=>entry.at<=contactAt&&
+      entry.round===OnlineDuelService.roundToken&&entry.respawns===(target.roundRespawns||0));
+    if(!frame||frame.check.consumed||contactAt>frame.check.expiresAt)return false;
+    if(this.segmentsDistance(projectile.prevX,projectile.prevY,projectile.x,projectile.y,
+      frame.prevX,frame.prevY,frame.currX,frame.currY)>frame.check.radius+(projectile.radius||0))return false;
+    return this.confirm(target,now,{contactCheck:frame.check,contactAt,
+      cause:{source:projectile.source,attack:projectile.attack,execution:projectile.volley?.execution,impact:{type:'projectile'}}});
   },
   expire(entity,now=performance.now()){
     if(entity?.justCheck&&now>entity.justCheck.expiresAt)entity.justCheck=null;
@@ -87,7 +108,7 @@ const JustDodgeService=Object.freeze({
   confirmProjectile(target,projectile,now=performance.now()){
     if(!this.canConfirm(target))return false;
     if(!this.overlapsProjectile(target,projectile,now))return false;
-    return this.confirm(target,now,{cause:{source:projectile.source,attack:projectile.attack,impact:{type:'projectile'}}});
+    return this.confirm(target,now,{cause:{source:projectile.source,attack:projectile.attack,execution:projectile.volley?.execution,impact:{type:'projectile'}}});
   },
   confirmArea(target,source,module,angle,containsPoint,now=performance.now(),cause={}){
     if(!this.canConfirm(target))return false;
@@ -150,10 +171,12 @@ const JustDodgeService=Object.freeze({
     {
       allowWindowFallback=false,
       windowExtension=0,
+      contactCheck=null,
+      contactAt=now,
       cause=null
     }={}
   ){
-    const check=target?.justCheck;
+    const check=contactCheck||target?.justCheck;
     const windowUntil=
       Math.max(
         Number(check?.expiresAt)||0,
@@ -168,8 +191,8 @@ const JustDodgeService=Object.freeze({
 
     if(
       !target||
-      target.justDodgeConsumed||
-      now>windowUntil||
+      (contactCheck?contactCheck.consumed:target.justDodgeConsumed)||
+      contactAt>windowUntil||
       (
         !check&&
         !allowWindowFallback
@@ -181,9 +204,12 @@ const JustDodgeService=Object.freeze({
       Number(target.justDodgeStartedAt)||
       now;
 
-    target.justDodgeConsumed=true;
-    target.justCheck=null;
-    target.justDodgeWindowUntil=0;
+    if(check)check.consumed=true;
+    if(!contactCheck||contactCheck.startedAt===target.justDodgeStartedAt){
+      target.justDodgeConsumed=true;
+      target.justCheck=null;
+      target.justDodgeWindowUntil=0;
+    }
 
     const dodgeProtectionDuration=
       GAME_DATA.dodge.justWindow;

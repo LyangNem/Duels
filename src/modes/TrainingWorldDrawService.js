@@ -658,9 +658,9 @@ const TrainingWorldDrawService=Object.freeze({
         ctx.restore();
       }
 
-      WorldHealthBarSegmentPresentationService.drawValue(
+      WorldHealthBarSegmentPresentationService.draw(
         ctx,
-        e.maxHealth,
+        e,
         bx,
         by,
         bw,
@@ -695,7 +695,7 @@ const TrainingWorldDrawService=Object.freeze({
         e.y-e.radius-(hasWrenchBar?37:30);
       ctx.strokeText(label,e.x,nameY);
 
-      ctx.fillStyle='#f4f7fb';
+      ctx.fillStyle=e.kind==='player'&&TagMatchService.isSwitchLocked(e,now)?'#ff8a8a':'#f4f7fb';
       ctx.fillText(label,e.x,nameY);
       ctx.restore();
 

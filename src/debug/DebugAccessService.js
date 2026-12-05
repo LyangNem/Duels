@@ -238,12 +238,7 @@ const DebugAccessService=Object.freeze({
             ?.characterStats||{})
         };
 
-      CharacterRecordService
-        .clearRankingCache();
 
-      CharacterRecordService
-        .loadAllRankings(true)
-        .catch(()=>{});
     }
 
     return payload;
@@ -419,11 +414,6 @@ const DebugAccessService=Object.freeze({
       }
     }
 
-    CharacterRecordService
-      .clearRankingCache();
-    CharacterRecordService
-      .loadAllRankings(true)
-      .catch(()=>{});
 
     return {
       targetUid:uid,
@@ -475,12 +465,7 @@ const DebugAccessService=Object.freeze({
         '랭킹 재구축 실패'
       );
 
-    CharacterRecordService
-      .clearRankingCache();
 
-    CharacterRecordService
-      .loadAllRankings(true)
-      .catch(()=>{});
 
     return payload;
   }
