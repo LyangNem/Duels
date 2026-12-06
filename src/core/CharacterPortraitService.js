@@ -84,7 +84,7 @@ const CharacterPortraitService=Object.freeze({
       node.style.background=color;
     }
 
-    if(character&&CharacterRecordService.tier(recordPoints).masterLevel===10){
+    if(character&&!options.useDefaultArt&&CharacterRecordService.tier(recordPoints).masterLevel===10){
       this.applyMasterX(node,character.id,options);
     }
     return node;

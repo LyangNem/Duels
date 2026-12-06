@@ -37,6 +37,7 @@ const TriggeredAttackService=Object.freeze({
       skipWindup:
         execution.skipWindup===true,
       hitGroupSequence:execution.hitGroupSequence??null,
+      attackGroupSequence:execution.attackGroupSequence??null,
       targetEntityId:
         String(
           execution.targetEntityId||''
@@ -68,6 +69,7 @@ const TriggeredAttackService=Object.freeze({
       skipWindup=false,
       targetEntityId=null,
       hitGroupSequence=null,
+      attackGroupSequence=null,
       allowDefeatedSource=false,
       originAttack=null
     }={}
@@ -115,6 +117,7 @@ const TriggeredAttackService=Object.freeze({
         );
     }
 
+    if(Number(attackGroupSequence)>0)execution.attackGroupSequence=Number(attackGroupSequence);
     execution.networkReplay=networkReplay===true;
     execution.allowDefeatedSource=allowDefeatedSource===true;
     if(originAttack)execution.originAttackTags=TagService.attackTags(originAttack);
@@ -258,6 +261,7 @@ const TriggeredAttackService=Object.freeze({
           payload.executionSequence,
         broadcast:false,
         hitGroupSequence:payload.hitGroupSequence??null,
+        attackGroupSequence:payload.attackGroupSequence??null,
         skipWindup:
           payload.skipWindup===true,
         targetEntityId:

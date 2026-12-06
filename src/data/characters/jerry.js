@@ -74,6 +74,7 @@
           {
             type: "projectile.impact",
             reasons: ["range", "boundary", "target-point"],
+            authoritativeTerminal: true,
             attackIds: ["attack.jerry.grenade-explosion"]
           },
         {"type": "mode.toggle","when": "on-delivery","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"drum-grenade-launcher"}
@@ -125,7 +126,7 @@
               showLink: false
             }
           },
-          {type: "projectile.impact", attackIds: ["attack.jerry.c4-explosion"]},
+          {type: "projectile.impact", authoritativeTerminal: true, attackIds: ["attack.jerry.c4-explosion"]},
         {"type": "mode.toggle","when": "on-projectile-shot","stateKey": "jerry-weapon-action","values": ["a","b"]},{"type":"mode.toggle","when":"on-delivery","stateKey":"jerry-weapon-spin","values":["a","b"]},{"type":"mode.set","when":"on-delivery","stateKey":"jerry-weapon-style","value":"jerry-c4-pack"}
         ],
         tags: ["스킬"]

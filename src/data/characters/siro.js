@@ -496,6 +496,8 @@
             "wallPolicy": "ignore",
             "duration": 3000,
             "attackId": "attack.siro.rainTick",
+            "damageOnPlacement": true,
+            "placementAttackId": "attack.siro.rainArrival",
             "damageOnTrigger": true,
             "targetRelations": [
               "enemy"
@@ -524,9 +526,6 @@
               "visibility": "all"
             }
           },
-          "attackIds": [
-            "attack.siro.rainArrival"
-          ],
           "previewAttackIds": []
         },
         {

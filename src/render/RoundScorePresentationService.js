@@ -23,11 +23,6 @@ const RoundScorePresentationService=Object.freeze({
     side.className=
       `round-score-side${reverse?' reverse':''}`;
 
-    if(!pid){
-      side.classList.add('empty');
-      return side;
-    }
-
     const member=RoomService.members.get(pid);
     const team=
       RoomTeams[member?.team]||
@@ -40,11 +35,8 @@ const RoundScorePresentationService=Object.freeze({
 
     const name=document.createElement('span');
     name.className='round-score-name';
-    name.textContent=
-      PlayerDisplayNameService.resolve(
-        pid,
-        member?.profile
-      );
+    name.textContent=PlayerDisplayNameService.resolve(pid,member?.profile);
+    name.title=name.textContent;
 
     const pips=document.createElement('span');
     pips.className='round-score-pips';
@@ -66,151 +58,20 @@ const RoundScorePresentationService=Object.freeze({
 
     return side;
   },
-  row(leftPid,rightPid,scores,winsNeeded){
+  row(left,right=null){
     const row=document.createElement('div');
     row.className='round-score-row';
+    row.append(left);
 
-    row.append(
-      this.side(
-        leftPid,
-        scores,
-        winsNeeded
-      )
-    );
+    if(!right){
+      row.classList.add('round-score-row-solo');
+      return row;
+    }
 
     const separator=document.createElement('span');
     separator.className='round-score-separator';
     separator.textContent=':';
-    row.appendChild(separator);
-
-    row.append(
-      this.side(
-        rightPid,
-        scores,
-        winsNeeded,
-        {reverse:true}
-      )
-    );
-
-    return row;
-  },
-  teamSide(
-    teamId,
-    pids,
-    scores,
-    winsNeeded,
-    {reverse=false}={}
-  ){
-    const side=
-      document.createElement('div');
-    side.className=
-      `round-score-side${reverse?' reverse':''}`;
-
-    const team=
-      RoomTeams[teamId]||
-      {
-        label:String(teamId),
-        color:'#87939d'
-      };
-    const score=Math.max(
-      0,
-      ...pids.map(pid=>
-        Number(scores?.[pid])||0
-      )
-    );
-
-    const name=
-      document.createElement('span');
-    name.className='round-score-name';
-    name.textContent=team.label;
-    if(pids.length>2){
-      name.classList.add('round-score-team-roster');
-      for(const pid of pids){
-        const player=document.createElement('span');
-        player.className='round-score-name';
-        player.textContent=PlayerDisplayNameService.resolve(pid,RoomService.members.get(pid)?.profile);
-        player.title=player.textContent;
-        name.appendChild(player);
-      }
-    }
-
-    const pips=
-      document.createElement('span');
-    pips.className='round-score-pips';
-
-    for(
-      let index=0;
-      index<winsNeeded;
-      index++
-    ){
-      pips.appendChild(
-        this.pip(
-          team.color,
-          index<score
-        )
-      );
-    }
-
-    if(reverse){
-      side.append(pips,name);
-    }else{
-      side.append(name,pips);
-    }
-
-    return side;
-  },
-  teamRow(scores,winsNeeded){
-    const groups=new Map();
-
-    for(const pid of this.pids(scores)){
-      const teamId=
-        RoomService.members.get(pid)?.team;
-      if(!teamId)continue;
-
-      if(!groups.has(teamId)){
-        groups.set(teamId,[]);
-      }
-      groups.get(teamId).push(pid);
-    }
-
-    const teamIds=[
-      ...groups.keys()
-    ].sort((a,b)=>
-      String(a).localeCompare(String(b))
-    );
-
-    if(teamIds.length!==2)return null;
-
-    const row=
-      document.createElement('div');
-    row.className='round-score-row';
-
-    row.append(
-      this.teamSide(
-        teamIds[0],
-        groups.get(teamIds[0]),
-        scores,
-        winsNeeded
-      )
-    );
-
-    const separator=
-      document.createElement('span');
-    separator.className=
-      'round-score-separator';
-    separator.textContent=':';
-    row.appendChild(separator);
-
-    row.append(
-      this.teamSide(
-        teamIds[1],
-        groups.get(teamIds[1]),
-        scores,
-        winsNeeded,
-        {reverse:true}
-      )
-    );
-
+    row.append(separator,right);
     return row;
   },
   spectatorCount(){
@@ -220,7 +81,7 @@ const RoundScorePresentationService=Object.freeze({
     }
     return count;
   },
-  render(container,scores,winsRequired,mode){
+  render(container,scores,winsRequired){
     if(!container)return false;
 
     const pids=this.pids(scores);
@@ -229,19 +90,17 @@ const RoundScorePresentationService=Object.freeze({
         1,
         Math.min(
           8,
-          Number(winsRequired)||1
+          Math.floor(Number(winsRequired))||1
         )
       );
 
     container.replaceChildren();
 
-    const teamRow=MatchModeService.isTeam(mode)?this.teamRow(scores,winsNeeded):null;
-    if(teamRow){
-      container.appendChild(teamRow);
-    }else{
-      for(let index=0;index<pids.length;index+=2){
-        container.appendChild(this.row(pids[index],pids[index+1]||null,scores,winsNeeded));
-      }
+    for(let index=0;index<pids.length;index+=2){
+      const left=this.side(pids[index],scores,winsNeeded);
+      const rightPid=pids[index+1];
+      const right=rightPid?this.side(rightPid,scores,winsNeeded,{reverse:true}):null;
+      container.appendChild(this.row(left,right));
     }
 
     const spectatorCount=
@@ -255,7 +114,7 @@ const RoundScorePresentationService=Object.freeze({
       container.appendChild(badge);
     }
 
-    container.style.display='flex';
+    container.style.display=pids.length?'flex':'none';
     return true;
   }
 });

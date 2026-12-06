@@ -5,9 +5,12 @@ const CookingService=Object.freeze({
   config(entity){const config=entity?.character?.cooking;return config&&typeof config==='object'?config:null;},
   state(entity,create=true){
     const config=this.config(entity);if(!entity||!config)return null;
-    const characterId=String(entity.character?.id||'');let state=entity._cookingState||null;
-    if(state&&String(state.characterId||'')!==characterId){state=null;entity._cookingState=null;}
-    if(!state&&create){state={kind:this.KIND,characterId,ingredients:0,mealCount:0,thrownMealCount:0,cookingCount:0};entity._cookingState=state;}
+    const characterId=String(entity.character?.id||'');
+    let state=entity.actionState?.get(this.KIND)||null;
+    if(!state&&create){
+      state={kind:this.KIND,characterId,ingredients:0,mealCount:0,thrownMealCount:0,cookingCount:0};
+      entity.actionState?.set(this.KIND,state);
+    }
     return state;
   },
   capacity(entity){return Math.max(1,Math.floor(Number(this.config(entity)?.ingredientCapacity)||5));},
@@ -107,12 +110,17 @@ const CookingService=Object.freeze({
     const config=this.config(entity)||{};
     const healthAmount=Math.max(0,Number(config.mealHealthAmountPerIngredient)||0)*count;
     const staminaAmount=Math.max(0,Number(config.mealStaminaAmountPerIngredient)||0)*count;
-    if(healthAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',amount:healthAmount,applyHealingModifier:false}});
+    if(healthAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'health',recipient:'target',amount:healthAmount}});
     if(staminaAmount>0)ResourceRestoreEffectService.apply({source:entity,target,module:{type:'resource.restore',resource:'stamina',recipient:'target',amount:staminaAmount}});
     // The eater owns this follow-up, so allies also repel their own enemies and
     // the existing triggered-attack replication handles remote victims.
     const pushAttack=AbilityService.attackById(entity.character,String(config.mealPushAttackId||''));
-    if(pushAttack)TriggeredAttackService.execute(target,pushAttack,0);
+    if(pushAttack){
+      const modules=pushAttack.modules.map(module=>module.type==='movement.knockback'
+        ?{...module,distance:module.distance*count}
+        :module);
+      TriggeredAttackService.execute(target,{...pushAttack,modules},0);
+    }
     const effect=EffectSpawnService.spawn({
       type:'areaCircle',renderType:'areaCircle',x:Number(target.x)||0,y:Number(target.y)||0,
       range:72,r:72,color:String(entity.color||'#d58b4a'),fillAlpha:.02,strokeAlpha:.44,lineWidth:1.5,duration:220,renderLayer:'below-entities'
@@ -170,3 +178,14 @@ const CookingService=Object.freeze({
   serialize(entity){const state=this.state(entity,false);if(!state)return null;return {ingredients:Math.max(0,Number(state.ingredients)||0),mealCount:Math.max(0,Number(state.mealCount)||0),thrownMealCount:Math.max(0,Number(state.thrownMealCount)||0),cookingCount:Math.max(0,Number(state.cookingCount)||0)};},
   applyRemote(entity,snapshot){if(!this.config(entity)||!snapshot||typeof snapshot!=='object')return false;const state=this.state(entity,true);state.ingredients=Math.min(this.capacity(entity),Math.max(0,Number(snapshot.ingredients)||0));for(const key of ['mealCount','thrownMealCount','cookingCount'])state[key]=Math.min(this.mealCapacity(entity),Math.max(0,Number(snapshot[key])||0));this.syncReady(entity);return true;}
  });
+
+if(typeof CharacterExitActionService!=='undefined'){
+  CharacterExitActionService.register(91,(entity,now,reason)=>{
+    if(reason!=='tag')return;
+    const state=CookingService.state(entity,false);
+    if(!state?.cookingCount)return;
+    state.ingredients=Math.min(CookingService.capacity(entity),state.ingredients+state.cookingCount);
+    state.cookingCount=0;
+    CookingService.syncReady(entity);
+  });
+}

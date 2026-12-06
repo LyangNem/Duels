@@ -37,6 +37,24 @@ run(`
 run(`
   ModeStateService.set(player,'test-weapon-mode','alternate');
   player.cooldowns.set('test-cooldown',9000);
+  player.abilityPending.set('test-pending',1800);
+  player.lastStaminaUse=900;
+  player.nextHealthRegenAt=2500;
+  CounterStockService.acquire(player,5000,1000);
+  BuffService.set(player,'damage',0.25,'bench-buff',1800);
+  CCService.add(player,'slow',2000,'bench-slow');
+  player.shield=77;
+  player.shieldDecay={interval:1000,nextTickAt:1700,maxHealthRatio:0.1};
+  var summon=EntityService.create({id:'tag-bench-summon',kind:'summon',ownerId:player.id,health:500,maxHealth:500});
+  summon.health=240;
+  summon.cooldowns.set('summon-test',2200);
+  var linkedShot={source:player,networkKey:'bench-test-shot',createdAt:1000};
+  ProjectileStateService.set(player,'bench-test-shot',linkedShot);
+  ProjectileService.items.push(linkedShot);
+  player.actionState.set('test-progress',{
+    kind:ProgressStateService.KIND,stateKey:'test-progress',value:4,max:8,
+    thresholdModifiers:[{stat:'damage',threshold:3,value:0.25,sourceId:'test-tag-progress'}]
+  });
   player.actionState.set('test-waypoint-hold',{kind:WaypointProjectileService.HOLD_KIND});
   player.actionState.set('test-formula',{kind:FormulaSequenceService.KIND});
   var worldCallbacks=0, actionCallbacks=0;
@@ -46,14 +64,31 @@ run(`
 assert.equal(run('TagMatchService.switchLocal(1)'),true);
 assert.equal(run("ModeStateService.state(player,'test-weapon-mode')"),null);
 assert.equal(run("player.cooldowns.has('test-cooldown')"),false);
+assert.equal(run("player.actionState.has('test-progress')"),false);
+assert.equal(run("player.tagRoster.members[0].bench.state.actionState.get('test-progress').value"),4);
 assert.equal(run("player.actionState.has('test-waypoint-hold')||player.actionState.has('test-formula')"),false);
+assert.equal(run("player.buffs.has('damage')||CCService.has(player,'slow')||EntityService.items.has(summon.id)"),false);
+assert.equal(run("linkedShot.tagPaused&&ProjectileService.findByNetworkKey(player,'bench-test-shot')===null"),true);
 assert.equal(run("SimulationScheduleService.update(1500);worldCallbacks===1&&actionCallbacks===0"),true);
 
 assert.equal(run('TagMatchService.switchLocal(2)'),false);
 setClock(6100);
 assert.equal(run('TagMatchService.switchLocal(0)&&player.health===456&&player.stamina===321'),true);
 assert.equal(run("ModeStateService.current(player,'test-weapon-mode')"),'alternate');
-assert.equal(run("player.cooldowns.get('test-cooldown')"),9000);
+assert.equal(run("player.cooldowns.get('test-cooldown')"),14100);
+assert.equal(run("player.abilityPending.get('test-pending')"),6900);
+assert.equal(run('player.lastStaminaUse'),6000);
+assert.equal(run('player.nextHealthRegenAt'),7600);
+assert.equal(run("CounterStockService.ready(player,6100)&&CCService.has(player,'slow',6100)"),true);
+assert.equal(run("player.buffs.get('damage').find(b=>b.sourceId==='bench-buff').end"),7900);
+assert.equal(run('player.shield===77&&player.shieldDecay.nextTickAt===6800'),true);
+assert.equal(run("player.actionState.has('test-waypoint-hold')&&player.actionState.has('test-formula')"),true);
+assert.equal(run("EntityService.items.get(summon.id)===summon&&summon.health===240&&summon.cooldowns.get('summon-test')===7300"),true);
+assert.equal(run("!linkedShot.tagPaused&&linkedShot.createdAt===6100&&ProjectileStateService.get(player,'bench-test-shot')===linkedShot"),true);
+run('ProjectileStateService.remove(linkedShot)');
+assert.equal(run("SimulationScheduleService.update(6599);actionCallbacks"),0);
+assert.equal(run("SimulationScheduleService.update(6600);actionCallbacks"),1);
+assert.equal(run("player.actionState.get('test-progress').value"),4);
 
 setClock(6200);
 assert.equal(run('HealthService.damage(player,100000,6200).targetReplaced'),true);
@@ -200,22 +235,17 @@ run(`
   Training.player.health=0;
   Training.spectating=true;
 `);
-let completeRespawn;
-c.setTimeout=(callback,delay)=>{
-  if(delay===3000)completeRespawn=callback;
-  return 0;
-};
 assert.equal(run('OnlineDuelService.reportLocalDeath()'),true);
 assert.equal(run('Training.player.pendingRoundRespawn && !Training.player.alive'),true);
 assert.equal(run('Training.playerRespawnAt-performance.now()'),3000);
 assert.equal(run("sent.filter(packet=>packet.type==='duel-death-confirmed'&&packet.roundToken===3&&packet.deadPid==='P1'&&packet.roundRespawns===0).length"),1);
 assert.equal(run("document.getElementById('aug-hud').children.flatMap(row=>row.children).filter(node=>node.className==='aug-player-label').flatMap(label=>label.children).filter(node=>node.className==='team-respawn-dots').flatMap(node=>node.children).filter(dot=>dot.className==='spent').length"),1);
 assert.equal(run("OnlineDuelService.isRoundParticipantAlive('P1')"),true);
-setClock(4000);
-completeRespawn();
+setClock(run('Training.playerRespawnAt+DuelSimulationClock.pausedDuration'));
+run('SimulationScheduleService.update()');
 assert.equal(run('Training.playerRespawnAt'),0);
 assert.equal(run('Training.player.alive && !Training.spectating && Training.player.roundRespawns===1'),true);
-assert.equal(run('Training.player.spawnProtectionUntil'),7000);
+assert.equal(run('Training.player.spawnProtectionUntil-performance.now()'),3000);
 assert.equal(run('Training.dodge()'),true);
 assert.equal(run('Training.player.spawnProtectionUntil'),0);
 assert.equal(run("sent.some(packet=>packet.type==='duel-round-respawn'&&packet.pid==='P1')"),true);
@@ -283,12 +313,86 @@ for(const [gameMode,teams,expectedMode] of [
 console.log('PASS six distinct teams, 2v2v2, asymmetric and tag 3v3 reach the first playable round');
 
 assert.equal(run(`(()=>{
-  const score=document.createElement('div');
-  RoundScorePresentationService.render(score,RoomService.scoreObject(),5,'team3');
-  const [left,,right]=score.children[0].children;
-  if(left.children[0].children.length!==3||right.children[1].children.length!==3)return false;
-  RoundScorePresentationService.render(score,RoomService.scoreObject(),5,'ffa');
-  return score.children.length===3&&score.children.every(row=>
-    row.children[0].children.length===2&&row.children[2].children.length===2);
+  const board=document.createElement('div');
+  const pids=RoomService.matchPids();
+  const scores=Object.fromEntries(pids.map((pid,index)=>[pid,index]));
+  RoundScorePresentationService.render(board,scores,8);
+  const sides=board.children.flatMap(row=>[row.children[0],row.children[2]]);
+  return board.children.length===3&&sides.every((side,index)=>{
+    const [name,pips]=index%2?[side.children[1],side.children[0]]:side.children;
+    const pid=pids[index];
+    return name.textContent===PlayerDisplayNameService.resolve(pid,RoomService.members.get(pid)?.profile)&&
+      pips.children.length===8&&pips.children.filter(pip=>pip.className.endsWith(' filled')).length===scores[pid];
+  });
 })()`),true);
-console.log('PASS score HUD displays all six participants in team3 and FFA');
+console.log('PASS score HUD renders separate nicknames and score pips for all six players in 3v3');
+
+run(`OnlineDuelService.active=true;OnlineDuelService.roundResolving=false;TagMatchService.roundActive=true;
+  var nameColorPlayer={alive:true,tagRoster:{lockedUntil:1500}};
+`);
+assert.equal(run('TagMatchService.isSwitchLocked(nameColorPlayer,1499)'),true);
+run('nameColorPlayer.statuses=new Map();nameColorPlayer.buffs=new Map()');
+assert.equal(run('TagMatchService.isSwitchLocked(nameColorPlayer,1500)'),false);
+run('TagMatchService.roundActive=false');
+assert.equal(run('TagMatchService.isSwitchLocked(nameColorPlayer,1200)'),false);
+
+setClock(2000);
+run(`
+  RoomService.localPid='P1';
+  RoomService.settings.gameMode='tag';
+  RoomService.members.set('P1',{pid:'P1',team:'red'});
+  RoomService.members.set('P2',{pid:'P2',team:'blue'});
+  RoomService.tagRosters=new Map([['P1',['xianelli','ruvu','bell']],['P2',['phase','van','lime']]]);
+  OnlineDuelService.startRound({
+    mode:'duel',selections:{P1:'xianelli',P2:'phase'},
+    tagRosters:Object.fromEntries(RoomService.tagRosters),
+    round:1,roundToken:40,teams:{P1:'red',P2:'blue'}
+  });
+  player=Training.player;
+  DebugMapService.walls=()=>[];
+  player.x=500;player.y=500;
+  player.health=300;
+  player.stamina=0;
+  var recallTarget=EntityService.create({id:'recall-hit-test',kind:'player',teamId:'blue',
+    simulationAuthorityPid:'P1',x:650,y:500,maxHealth:1000,radius:20});
+  var recallAlly=EntityService.create({id:'recall-ally-test',kind:'player',teamId:player.teamId,
+    simulationAuthorityPid:'P1',x:690,y:500,maxHealth:1000,radius:20});
+  const daggerAttack=player.character.attacks.lmb;
+  var tagDagger={source:player,attack:daggerAttack,behavior:ProjectileModuleService.config(daggerAttack),
+    networkKey:'tag-return-test',x:player.x+300,y:player.y,createdAt:2000,radius:12,hitIds:new Set()};
+  ProjectileService.items.push(tagDagger);
+  var daggerPickup=TargetPointProjectileService.arrival(tagDagger).linger.sourcePickupRestore.amount;
+  var tagX=player.x,tagY=player.y;
+`);
+assert.equal(run('TagMatchService.switchLocal(1)'),true);
+assert.equal(run('tagDagger.ownerRecallFinished&&tagDagger.x===tagX&&tagDagger.y===tagY'),true);
+assert.ok(run('recallTarget.health')<1000);
+assert.equal(run('recallAlly.health'),1000);
+assert.equal(run('player.tagRoster.members[0].bench.state.stamina===daggerPickup'),true);
+assert.equal(run("ProjectileService.findByNetworkKey(player,'tag-return-test')"),null);
+run('ProjectileService.update(1);player.health=100;player.stamina=50;');
+assert.equal(run('ProjectileService.items.includes(tagDagger)'),false);
+assert.equal(run("KillRewardService.rewardLocalKiller({sourcePid:'P1',deadPid:'P2'})"),true);
+assert.equal(run('player.health'),run('100+player.maxHealth*.30'));
+assert.equal(run('player.stamina'),run('player.maxStamina'));
+assert.equal(run('player.tagRoster.members[0].bench.state.health'),run('300+GAME_DATA.characters.xianelli.maxHealth*.30'));
+assert.equal(run('player.tagRoster.members[0].bench.state.stamina'),run('GAME_DATA.stamina.max'));
+assert.equal(run('player.tagRoster.members[2].killRewardRegenPending'),true);
+
+run(`
+  const returningAttack=player.character.attacks.rmb;
+  var deathWeapon={source:player,attack:returningAttack,behavior:ProjectileModuleService.config(returningAttack),
+    networkKey:'death-return-test',x:player.x+450,y:player.y,radius:12,hitIds:new Set()};
+  recallTarget.health=1000;
+  ProjectileService.items.push(deathWeapon);
+  player.stamina=0;
+  player.x+=20;
+  var deathX=player.x,deathY=player.y;
+`);
+assert.equal(run('HealthService.damage(player,100000,2000).targetReplaced'),true);
+assert.equal(run('deathWeapon.ownerRecallFinished&&deathWeapon.x===deathX&&deathWeapon.y===deathY'),true);
+assert.ok(run('recallTarget.health')<1000);
+assert.equal(run('player.tagRoster.members[1].bench.state.stamina'),0);
+assert.equal(run('player.forcedNaturalRegenAt'),2500);
+assert.equal(run("ProjectileService.recallOwnedWeapons(player,{defeated:true})"),0);
+console.log('PASS tag and death recall damage, no death pickup reward, and kill recovery for all living slots');

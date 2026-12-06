@@ -4,7 +4,7 @@ const ReactiveEquipmentService=Object.freeze({
  state(e){
   if(!this.config(e)||!e.actionState)return null;
   let s=e.actionState.get('reactive-equipment-observer');
-  if(!s){s={kind:'equipment-observer',pending:new Map(),blocked:new Map(),approaches:new Map(),currentCondition:'',currentAt:0};e.actionState.set('reactive-equipment-observer',s)}
+  if(!s){s={kind:'equipment-observer',pending:new Map(),blocked:new Map(),seenAttacks:new Set(),approaches:new Map(),currentCondition:'',currentAt:0};e.actionState.set('reactive-equipment-observer',s)}
   return s;
  },
  signal(e,facts={},key='',now=performance.now()){
@@ -87,11 +87,24 @@ const ReactiveEquipmentService=Object.freeze({
  },
  damage(event){
   const e=event?.target,a=event?.source,config=this.config(e);
+  if(!config||!a||RelationService.relation(e,a)!=='enemy')return false;
+  const sequence=event.execution?.attackGroupSequence??event.execution?.sequence;
+  const group=sequence>0?`${a.id}:${sequence}`:null;
+  const seen=this.state(e)?.seenAttacks;
+  if(group&&seen?.has(group))return false;
+  const record=facts=>{
+   const accepted=this.signal(e,facts,group||a.id,event.now);
+   if(accepted&&group&&seen){
+    seen.add(group);
+    if(seen.size>256)seen.delete(seen.values().next().value);
+   }
+   return accepted;
+  };
   const creationField=this.creationField(event);
-  if(creationField&&config?.fieldTrigger==='damage'&&(event.amount>0||event.justDodged===true)&&a&&RelationService.relation(e,a)==='enemy')return this.signal(e,{field:true,sourceId:a.id},a.id,event.now);
+  if(creationField&&config?.fieldTrigger==='damage'&&(event.amount>0||event.justDodged===true)&&a&&RelationService.relation(e,a)==='enemy')return record({field:true,sourceId:a.id});
   if(event?.impact?.type==='field-area'){
    if(config?.fieldTrigger!=='damage'||(!(event.amount>0)&&event.justDodged!==true)||!(Number(event.impact.fieldDuration)>0||event.impact.fieldPersistent===true)||!a||RelationService.relation(e,a)!=='enemy')return false;
-   return this.signal(e,{field:true,sourceId:a.id},a.id,event.now);
+   return record({field:true,sourceId:a.id});
   }
   if(!config||!a||RelationService.relation(e,a)!=='enemy'||(!(event.amount>0)&&event.dodged!==true))return false;
   const distance=Math.hypot(a.x-e.x,a.y-e.y);
@@ -101,7 +114,7 @@ const ReactiveEquipmentService=Object.freeze({
   const directDistance=(config.distanceImpactTypes||[]).includes(event.impact?.type)&&event.impact?.dot!==true&&
    !(config.distanceExcludedAttackTags||[]).some(tag=>tags?.has(tag));
   const restricted=event.dodged===true&&!!tags&&(config.restrictedAttackTags||[]).some(tag=>tags.has(tag));
-  return this.signal(e,{restricted,sourceId:a.id,behindWall:directDistance&&this.behindWall(e,a),summon:a.kind==='summon',far:directDistance&&(config.farExclusive===true?distance>range:distance>=range),close:directDistance&&distance<=config.closeDistance},a.id,event.now);
+  return record({restricted,sourceId:a.id,behindWall:directDistance&&this.behindWall(e,a),summon:a.kind==='summon',far:directDistance&&(config.farExclusive===true?distance>range:distance>=range),close:directDistance&&distance<=config.closeDistance});
  },
  field(e,source,state,now){
   if(this.config(e)?.fieldTrigger==='damage'||state?.rewardOnly===true||state?.module?.reactiveEquipmentEntry===false)return false;

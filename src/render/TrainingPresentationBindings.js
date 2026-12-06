@@ -624,7 +624,8 @@ GameEvents.on('entity-defeated',event=>{
         ){
           OnlineDuelService.sendCounterResolve(
             context.angle,
-            context.attack
+            context.attack,
+            context.attackResult
           );
         }
       }

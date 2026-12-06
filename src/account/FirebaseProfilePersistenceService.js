@@ -36,9 +36,17 @@ const FirebaseProfilePersistenceService=Object.freeze({
     )throw new Error('현재 Google 계정과 듀얼즈 계정이 일치하지 않습니다.');
 
     await fb.upsertOwnProfile(data);
+    const current=AccountState.current?.firebaseUid===user.uid
+      ?AccountState.current
+      :account;
     const next={
-      ...account,
-      ...data,
+      ...current,
+      displayName:data.displayName,
+      mainCharacterId:data.mainCharacterId,
+      mainCharacterExplicit:data.mainCharacterExplicit,
+      profile:{...data.profile,...current.profile,
+        mainCharacterId:data.mainCharacterId,
+        mainCharacterExplicit:data.mainCharacterExplicit},
       firebaseUid:user.uid,
       accountId:user.uid,
       firebaseAccount:true

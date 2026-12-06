@@ -883,11 +883,6 @@ const AttackGuardService=Object.freeze({
       );
     if(!ownerPid)return false;
 
-    if(outcome==='remove'&&projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)){
-      projectile.terminalReported=true;
-      const record=ProjectileImpactService.terminalRecord(projectile.source,projectile.networkKey);
-      record.guardDistance=Math.min(record.guardDistance,projectile.travel);
-    }
     return OnlineDuelService.sendProjectileGuardResolved(
       ownerPid,
       String(projectile?.networkKey||''),
@@ -904,7 +899,7 @@ const AttackGuardService=Object.freeze({
       {terminalTravel:projectile.behavior?.impact?.authoritativeTerminal===true?Math.max(0,Number(projectile.travel)||0):undefined,attackId:String(projectile?.attack?.id||''),executionSequence:Number(projectile?.volley?.execution?.sequence)||0,defenderPid:OnlineParticipantEntityService.pid(defender)}
     );
   },
-  resolveProjectile(projectile,index,guard,now){
+  resolveProjectile(projectile,index,guard,now,contactOverride=null){
     if(projectile?.projectile?.collisionMode==='landing-only'&&!projectile.stationaryArrival)return false;
     if(
       Training.sessionMode==='online'&&
@@ -923,7 +918,7 @@ const AttackGuardService=Object.freeze({
       return false;
     }
 
-    const contact=this.contactPoint(guard,projectile);
+    const contact=contactOverride||this.contactPoint(guard,projectile);
     if(!contact)return false;
     const overshoot=Math.hypot(projectile.x-contact.x,projectile.y-contact.y);
     projectile.x=contact.x;
@@ -952,13 +947,18 @@ const AttackGuardService=Object.freeze({
   sweep(guard,now=performance.now()){
     for(let index=ProjectileService.items.length-1;index>=0;index--){
       const projectile=ProjectileService.items[index];
-      if(!this.hostile(guard,projectile.source)||!this.overlaps(guard,projectile))continue;
-      this.resolveProjectile(
-        projectile,
-        index,
-        guard,
-        now
-      );
+      if(projectile.tagPaused||!this.hostile(guard,projectile.source))continue;
+      if(ProjectileImpactService.sharedDirectContact(projectile)||ProjectileImpactService.onlineTerminal(projectile)){
+        if(EntitySimulationAuthorityService.isLocal(projectile.source)&&guard.oneShot&&this.containsPoint(guard,projectile.x,projectile.y,projectile.radius)){
+          ProjectileImpactService.resolveDirectPath({...projectile,prevX:projectile.x,prevY:projectile.y},now);
+        }
+        continue;
+      }
+      const sample=projectile.behavior?.impact?.authoritativeTerminal
+        ?{...projectile,prevX:projectile.x,prevY:projectile.y}
+        :projectile;
+      const contact=this.contactPoint(guard,sample);
+      if(contact)this.resolveProjectile(projectile,index,guard,now,contact);
     }
   },
   intercept(projectile,index,now=performance.now()){
@@ -970,38 +970,13 @@ const AttackGuardService=Object.freeze({
         continue;
       }
       if(!this.hostile(guard,projectile.source)||guard.handledProjectiles?.has(projectile))continue;
-      if(projectile.behavior?.impact?.authoritativeTerminal&&ProjectileImpactService.onlineTerminal(projectile)&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
+      if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(guard.source))continue;
       const contact=this.contactPoint(guard,projectile);
       if(contact&&(!nearestContact||contact.distance<nearestContact.distance)){
         nearest=guard;nearestContact=contact;
       }
     }
     if(!nearest)return false;
-    if(Training.sessionMode==='online'&&!EntitySimulationAuthorityService.isLocal(nearest.source)){
-      // 원격 방패 접촉은 이 화면에서도 접촉 위치까지만 먼저 보정한다.
-      // 실제 방어 성공/자원 처리는 방패 소유자 권위가 확정해 전송한다.
-      const overshoot=Math.hypot(projectile.x-nearestContact.x,projectile.y-nearestContact.y);
-      projectile.x=nearestContact.x;projectile.y=nearestContact.y;
-      projectile.travel=Math.max(0,(Number(projectile.travel)||0)-overshoot);
-      nearest.handledProjectiles?.add(projectile);
-
-      // 귀환형 투사체는 방패/패리에 막혀도 제거하지 않는다.
-      // 접촉 위치에서 즉시 귀환으로 전환하고, 이후 권위측 return 확정 패킷으로 재동기화한다.
-      if(this.isReturnAttack(projectile)){
-        ProjectileStateService.beginReturn(
-          projectile,
-          {manual:false}
-        );
-        return true;
-      }
-
-      if(projectile.behavior?.impact?.resolveOnGuard===true){
-        ProjectileImpactService.resolve(projectile,'guard');
-      }
-      ProjectileService.finish(projectile,projectile.hadHit===true);
-      ProjectileService.items.splice(index,1);
-      return true;
-    }
     return this.resolveProjectile(projectile,index,nearest,now);
   },
   clearSource(source){

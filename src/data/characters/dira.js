@@ -21,9 +21,9 @@
     "ingredientCapacity": 10.0,
     "fryingPanIngredientGain": 1.0,
     "counterIngredientGain": 1.0,
-    "ingredientHealAmount": 200,
-    "mealHealthAmountPerIngredient": 200,
-    "mealStaminaAmountPerIngredient": 400,
+    "ingredientHealAmount": 150,
+    "mealHealthAmountPerIngredient": 150,
+    "mealStaminaAmountPerIngredient": 300,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
@@ -32,8 +32,8 @@
     "mealReadyStateKey": "cooking:meal-ready",
     "ingredientColor": "#ffd08a",
     "mealColor": "#ffe2ad",
-    "mealCapacity": 5.0,
-    "cookBatchCapacity": 5.0,
+    "mealCapacity": 5,
+    "cookBatchCapacity": 5,
     "cookDuration": 500,
     "mealPushAttackId": "attack.dira.meal-push",
     "ingredientConsumeCount": 1
@@ -175,7 +175,7 @@
       "key": "RMB FOOD",
       "name": "최상급 요리",
       "attack": "meal",
-      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "주변 적 넉백(강)"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
+      "text": "음식 투척. 완성도에 비례해 회복량 증가", "condition": "음식 보유, 자신 또는 아군 조준", "effects": [{"label": "섭취", "values": [{"type": "neutral", "text": "완성도에 비례해 주변 적 넉백"}]}, {"label": "완성도 단계 당", "values": [{"type": "heal", "text": "회복 {v:cooking.mealHealthAmountPerIngredient}"}, {"type": "stamina", "text": "스테미나 회복 {v:cooking.mealStaminaAmountPerIngredient}"}]}]
     },
     {
       "key": "L-Shift",
@@ -285,7 +285,6 @@
           "amount": {
             "$ref": "cooking.ingredientHealAmount"
           },
-          "applyHealingModifier": false,
           "targetRelations": [
             "ally"
           ],
@@ -511,7 +510,7 @@
           "when": "on-hit",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 240,
+          "distance": 32,
           "speed": 20,
           "oncePerExecution": true
         }

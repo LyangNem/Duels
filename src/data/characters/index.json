@@ -276,6 +276,10 @@
     {
       "before": ",\n  gereta: ",
       "path": "src/data/characters/gereta.js"
+    },
+    {
+      "before": ",\n  lilith: ",
+      "path": "src/data/characters/lilith.js"
     }
   ],
   "suffix": ",\n});"

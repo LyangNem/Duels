@@ -3,6 +3,7 @@
 /* 월드 렌더 */
 const StaticWorldRenderer={
   canvas:null,
+  wallCanvas:null,
   ready:false,
   build(){
     if(this.ready)return;
@@ -46,32 +47,42 @@ const StaticWorldRenderer={
     ctx.setLineDash([]);
 
 
+    const wallCanvas=document.createElement('canvas');
+    wallCanvas.width=canvas.width;
+    wallCanvas.height=canvas.height;
+    const wallCtx=wallCanvas.getContext('2d');
     const tile=50;
     for(const wall of DebugMapService.walls()){
       for(let y=wall.y;y<wall.y+wall.h;y+=tile){
         for(let x=wall.x;x<wall.x+wall.w;x+=tile){
           const tw=Math.min(tile,wall.x+wall.w-x);
           const th=Math.min(tile,wall.y+wall.h-y);
-          ctx.fillStyle='rgba(40,55,75,.92)';
-          ctx.fillRect(x,y,tw,th);
-          ctx.fillStyle='rgba(100,160,220,.12)';
-          ctx.fillRect(x,y,tw,Math.min(6,th));
-          ctx.strokeStyle='rgba(100,160,255,.28)';
-          ctx.lineWidth=1;
-          ctx.strokeRect(x+.5,y+.5,tw-1,th-1);
+          wallCtx.fillStyle='rgba(40,55,75,.92)';
+          wallCtx.fillRect(x,y,tw,th);
+          wallCtx.fillStyle='rgba(100,160,220,.12)';
+          wallCtx.fillRect(x,y,tw,Math.min(6,th));
+          wallCtx.strokeStyle='rgba(100,160,255,.28)';
+          wallCtx.lineWidth=1;
+          wallCtx.strokeRect(x+.5,y+.5,tw-1,th-1);
         }
       }
     }
 
     this.canvas=canvas;
+    this.wallCanvas=wallCanvas;
     this.ready=true;
   },
   invalidate(){
     this.canvas=null;
+    this.wallCanvas=null;
     this.ready=false;
   },
   draw(ctx){
     this.build();
     ctx.drawImage(this.canvas,0,0);
+  },
+  drawWalls(ctx){
+    this.build();
+    ctx.drawImage(this.wallCanvas,0,0);
   }
 };

@@ -118,6 +118,7 @@ const PathCarrierService=Object.freeze({
         if(CollisionPolicyService.entityTravelDistance(entity,Math.atan2(near.y-point.y,near.x-point.x),Math.hypot(near.x-point.x,near.y-point.y),{passWalls:false,passEnemies:true})+.001<Math.hypot(near.x-point.x,near.y-point.y))continue;
         if(entity.forcedMotion)MovementService.finalizeForcedMotion(entity);
         MovementAbilityService.clear(entity);
+        if(typeof ProjectileRideService!=='undefined')ProjectileRideService.interrupt(entity);
         entity.actionState.set(this.riderKey,{kind:this.KIND,effect});state.riders.add(entity.id);
       }
       if(effect.riderCollision?.passWalls===true)BuffService.refresh(entity,'wallPass',1,this.wallPassKey,200);

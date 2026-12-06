@@ -121,7 +121,9 @@ const OnlinePresentationSyncService={
         {x:Number(point.x),y:Number(point.y)},
         {
           attack,
-          execution,
+          execution:execution&&Number(data.attackGroupSequence)>0
+            ?{...execution,attackGroupSequence:Number(data.attackGroupSequence)}
+            :execution,
           instanceId:String(data.instanceId||''),
           preserveState:data.preserveState===true,
           interpolatePresentation:true,

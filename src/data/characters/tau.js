@@ -166,8 +166,7 @@
         {
           "type": "delivery.projectile",
           "speed": 22,
-          "radius": 12,
-          "predictiveConsumeOnContact": false
+          "radius": 12
         },
         {
           "type": "projectile.return",

@@ -44,7 +44,7 @@ const SimulationScheduleService={
 
     for(const item of this.items){
       if(
-        item?.source===source&&
+        item?.source===source&&!item.tagPaused&&
         item?.type==='continuation'&&
         (item?.interruptibleWindup===true||item?.attackWindup===true)
       ){
@@ -79,7 +79,7 @@ const SimulationScheduleService={
     for(let read=0;read<this.items.length;read++){
       const item=this.items[read];
 
-      if(now<item.at){
+      if(item.tagPaused||now<item.at){
         this.items[write++]=item;
         continue;
       }
@@ -89,7 +89,7 @@ const SimulationScheduleService={
           item.source.abilityPending.delete(item.abilityId);
         }
 
-        if(item.source?.alive){
+        if(item.source?.alive||item.allowDefeatedSource===true){
           item.continue?.();
         }
         continue;

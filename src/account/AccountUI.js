@@ -73,9 +73,6 @@ const AccountUI = Object.freeze({
     this.updateChip();
     requestAnimationFrame(()=>{
       ProfileSettingsUI.render();
-      if(!account.isGuest){
-        CharacterRecordService.loadAllRankings().catch(()=>{});
-      }
       InviteLinkService.consume();
 
       const prewarmCharacterSelection=()=>{

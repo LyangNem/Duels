@@ -51,7 +51,7 @@ c.AttackService.previewReady=(e,a,now,resource=false)=>!resource||e.stamina>=a.c
 c.AttackWindupService={isContextWindup:()=>false};
 
 c.NetworkCollisionPositionService={point:e=>e};c.NetworkHitAuthorityService={targetAuthoritative:e=>e.local!==false};c.TagService.hasAttack=()=>false;c.HitScanGeometryService={effectiveModule:(s,a,m)=>m};load('src/combat/AreaAttackService.js','AreaAttackService');
-test('미아루키 배치 넉백 제거·아군200회복·공구함/근거리176 동기화',()=>{
+test('미아루키 배치 넉백 제거·아군150회복·공구함/근거리176 동기화',()=>{
  const ch=c.CharacterDataService.compile('miaruky'),a=ch.attacks.toolboxDeployKnockback;
  assert.equal(ch.summons.toolbox.maxHealth,400);assert.equal(ch.summons.toolbox.respawnHealth,400);assert.equal(ch.summons.toolbox.fieldArea.interval,250);assert.equal(ch.summons.toolbox.fieldArea.onTrigger[0].value,40);
  assert.equal(ch.attacks.lmbMelee.range,176);assert.equal(ch.summons.toolbox.fieldArea.range,176);assert.equal(ch.worldGaugeModules[0].range,176);assert.equal(a.range,176);
@@ -61,7 +61,7 @@ test('미아루키 배치 넉백 제거·아군200회복·공구함/근거리176
  c.ResourceRestoreEffectService={apply:ctx=>{calls.push(ctx.target.id);ctx.target.health=Math.min(ctx.target.maxHealth,ctx.target.health+ctx.module.amount);return true}};c.SoundService={play(){}};
  const execution=c.AttackExecutionService.create(source,a,0),volley={execution,hits:0};const module=a.modules.find(m=>m.type==='delivery.area'&&m.applyHitEffects);
  c.AreaAttackService.execute(source,a,0,module,volley);c.AreaAttackService.execute(source,a,0,module,volley);
- assert.equal(ally.health,500);assert.equal(enemy.health,300);assert.equal(outside.health,300);assert.equal(calls.filter(id=>id===ally.id).length,1);
+ assert.equal(ally.health,450);assert.equal(enemy.health,300);assert.equal(outside.health,300);assert.equal(calls.filter(id=>id===ally.id).length,1);
  c.ResourceRestoreEffectService=old;c.SoundService=oldSound;
 });
 console.log('PASS toolbox gameplay regression');

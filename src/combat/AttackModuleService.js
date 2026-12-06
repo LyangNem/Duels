@@ -254,8 +254,6 @@ const AttackModuleService=Object.freeze({
         module.allowSourceTarget===true,
       applyHitEffects:
         module.applyHitEffects===true,
-      predictiveConsumeOnContact:
-        module.predictiveConsumeOnContact!==false,
       friendlyRequiresResource:
         module.friendlyRequiresResource
           ?String(
@@ -3479,6 +3477,22 @@ const AttackModuleService=Object.freeze({
               duration:Math.max(0,Number(module.duration)||0)
             }
           );
+
+        if(movementStarted&&module.suspension&&Number(module.duration)>0){
+          const now=performance.now();
+          const duration=Number(module.duration);
+          const sourceId=`${source.id}:${spec.id}:pull-suspension`;
+          CombatStatusApplicationService.apply({
+            source,target,type:'stun',duration,sourceId,
+            data:{liftHeight:Number(module.suspension.liftHeight)||0,
+              presentationAppliedAt:now,presentationStartedAt:now}
+          });
+          BuffService.set(target,'evasionInvulnerable',1,sourceId,duration);
+          target._pullProtection={
+            round:OnlineDuelService.roundToken,life:Number(target.roundRespawns)||0,
+            start:now,end:now+duration
+          };
+        }
 
         if(movementStarted!==false&&target.character?.reactiveEquipment)ReactiveEquipmentService.restriction(target,'pull',source.id,performance.now());
 

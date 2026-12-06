@@ -51,6 +51,11 @@ const CCService=Object.freeze({
       AttackWindupService.interrupt(entity,type,{networkReplay:data.networkReplicated===true||!EntitySimulationAuthorityService.isLocal(entity)});
     }
 
+    if(finiteDuration>0&&CombatModifierService.immobilizingStatus?.(type)&&
+      typeof ProjectileRideService!=='undefined'){
+      ProjectileRideService.interrupt(entity);
+    }
+
     let storedParams=params;
 
     if(params.stackMode==='refresh-source'){
@@ -245,7 +250,7 @@ const CCService=Object.freeze({
         CombatStats/표시 조회가 update보다 먼저 live()를 호출해도 마지막 틱이 사라지지 않는다.
       */
       const terminalDotTickPending=
-        item.data?.tickAtEnd===true&&
+        type!=='freeze'&&item.data?.tickAtEnd===true&&
         Number(item.nextTick)<=Number(item.end);
 
       const freezeReleasePending=
@@ -314,16 +319,6 @@ const CCService=Object.freeze({
 
     status.releaseApplied=true;
 
-    /*
-      빙결 해제 피해는 별도 추가 피해가 아니다.
-      빙결 유지 중 실제 freeze DOT 피해를 단 한 번도 받지 못한 경우에만
-      정상 빙결 DOT 1회를 보장한다. 저스트 회피 등으로 틱 피해가 적용되지
-      않았다면 applied tick으로 세지 않으므로 해제 시 다시 한 번 시도한다.
-    */
-    if(
-      Math.max(0,Number(status.data?.dotTicksApplied)||0)>0
-    )return false;
-
     const ratio=Math.max(
       0,
       CharacterDataService.number(status.data?.ratio,STATUS_EFFECT_RULES.freeze.maxHealthDamageRatio)
@@ -347,14 +342,6 @@ const CCService=Object.freeze({
       amount:entity.maxHealth*ratio,
       statusLabel:'freeze'
     });
-
-    if(result?.applied){
-      status.data={
-        ...(status.data||{}),
-        dotTicksApplied:
-          Math.max(0,Number(status.data?.dotTicksApplied)||0)+1
-      };
-    }
 
     return !!result?.applied;
   },
@@ -513,19 +500,7 @@ const CCService=Object.freeze({
       }
 
       if(amount>0){
-        const result=StatusDamageService.apply({
-          type,
-          source,
-          target:entity,
-          amount
-        });
-        if(result?.applied){
-          status.data={
-            ...(status.data||{}),
-            dotTicksApplied:
-              Math.max(0,Number(status.data?.dotTicksApplied)||0)+1
-          };
-        }
+        StatusDamageService.apply({type,source,target:entity,amount});
       }
 
       status.nextTick+=interval;
@@ -574,12 +549,9 @@ const CCService=Object.freeze({
       if(list.length)entity.statuses.set(type,list);else entity.statuses.delete(type);
     }
 
-    /*
-      모든 DOT는 먼저 현재 시각까지의 틱을 처리한다. tickAtEnd 상태는
-      정확한 종료 시각의 마지막 틱도 포함한다. 그 뒤 빙결만 해제 fallback을
-      검사하므로 1초 빙결은 1초 틱 + 별도 해제 피해로 중복되지 않는다.
-    */
+    // Freeze damage resolves on release, outside the periodic damage loop.
     for(const type of COMBAT_DOT_STATUS_TYPES){
+      if(type==='freeze')continue;
       const list=
         entity.statuses.get(type)||
         EMPTY_RUNTIME_ITEMS;

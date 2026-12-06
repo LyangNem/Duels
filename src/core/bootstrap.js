@@ -108,6 +108,10 @@ function bootstrap() {
     DisplaySettings.set('characterCardIllustrations',event.target.checked);
   });
 
+  document.getElementById('duels-setting-team-character-colors')?.addEventListener('change',event=>{
+    DisplaySettings.set('teamCharacterColors',event.target.checked);
+  });
+
   const worldNameRow=
     document.getElementById(
       'duels-setting-world-name-row'

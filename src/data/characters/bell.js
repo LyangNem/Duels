@@ -358,7 +358,7 @@
           ],
           "oncePerExecution": true,
           "presentation": "ability",
-          "amount": 600
+          "amount": 450
         },
         {
           "type": "modifier.set",

@@ -148,6 +148,7 @@
               intervalMode: "per-target",
               triggerOnEnter: false,
               attackId: "attack.nyu.sword-field-tick",
+              damageOnPlacement: true,
               damageOnTrigger: true,
               bindToProjectile: true,
               presentation: {
