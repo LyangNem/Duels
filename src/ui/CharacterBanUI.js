@@ -261,6 +261,7 @@ const CharacterBanUI=Object.freeze({
     }
 
     grid.appendChild(fragment);
+    CharacterRecordService.refreshTopPlayerBadges(grid);
     SelectionEntranceAnimationService.animate(
       grid,
       ':scope > .char-card'
@@ -439,6 +440,8 @@ const CharacterBanUI=Object.freeze({
         );
         root.appendChild(section);
 
+        CharacterRecordService
+          .refreshTopPlayerBadges(cardGrid);
         SelectionEntranceAnimationService.animate(
           cardGrid,
           ':scope > .char-card'

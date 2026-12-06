@@ -29,7 +29,6 @@ const EntityRespawnService=Object.freeze({
     entity.attackPreview=null;
     entity.counterWindup=null;
     entity.justCheck=null;
-    entity._justDodgeFrames=null;
     entity.justDodgeStartedAt=0;
     entity.justDodgeWindowUntil=0;
     entity.justDodgeConsumed=false;

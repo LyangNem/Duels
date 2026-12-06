@@ -60,26 +60,6 @@ const KillRewardService=Object.freeze({
       )==='enemy'
     );
   },
-  rewardBenched(killer){
-    const roster=killer.tagRoster;
-    if(!TagMatchService.roundActive||!roster)return;
-    for(const [index,slot] of roster.members.entries()){
-      if(index===roster.slot||slot.defeated)continue;
-      const character=GAME_DATA.characters[slot.id];
-      const state=slot.bench?.state;
-      const maxHealth=state?.maxHealth??character.maxHealth;
-      const maxStamina=state?.maxStamina??GAME_DATA.stamina.max;
-      slot.health=Math.min(maxHealth,ResourceValueService.round(slot.health+maxHealth*this.healthRatio,maxHealth));
-      slot.stamina=character.killRewardStaminaMode==='decrease'?0:maxStamina;
-      if(state){
-        state.health=slot.health;
-        state.stamina=slot.stamina;
-        state.healthTrailHealth=Math.max(state.healthTrailHealth||0,slot.health);
-        state.lastStaminaUse=0;
-        state.forcedNaturalRegenAt=slot.bench.now+500;
-      }else slot.killRewardRegenPending=true;
-    }
-  },
   rewardLocalKiller(payload){
     if(!this.isValidKill(payload)){
       return false;
@@ -111,6 +91,12 @@ const KillRewardService=Object.freeze({
         0,
         Number(killer.maxStamina)||0
       );
+    const healthBefore=
+      Math.max(
+        0,
+        Number(killer.health)||0
+      );
+
     const healthGain=
       maxHealth*this.healthRatio;
 
@@ -162,7 +148,6 @@ const KillRewardService=Object.freeze({
         killer.health;
     }
     killer.lastStaminaUse=0;
-    this.rewardBenched(killer);
 
 
     Training.syncHud();

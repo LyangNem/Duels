@@ -13,125 +13,72 @@ const ProjectileImpactService=Object.freeze({
   terminalRecord(source,key){
     const records=source._terminalProjectileImpacts||(source._terminalProjectileImpacts=new Map());
     if(records.get(key)?.round!==OnlineDuelService.roundToken){
-      records.set(key,{round:OnlineDuelService.roundToken,state:'open'});
+      records.set(key,{round:OnlineDuelService.roundToken,state:'open',candidate:null,
+        localDone:false,waiting:new Set(OnlineDuelService.remotePids),stopAt:Infinity,guardDistance:Infinity});
       if(records.size>4096)records.delete(records.keys().next().value);
     }
     return records.get(key);
-  },
-  sharedDirectContact(shot){
-    return Training.sessionMode==='online'&&OnlineDuelService.active&&
-      !OnlineDuelService.roundResolving&&shot.networkKey&&
-      shot.damageOnTravel!==false&&!shot.applyHitEffects&&!shot.targetEntityOnly&&
-      !shot.behavior?.impact&&!shot.behavior?.returning&&!shot.behavior?.waypoint&&
-      !shot.behavior?.collisionPolicy?.passEnemies&&!shot.behavior?.pierce?.targets&&
-      !shot.targetPoint&&!shot.stateKey&&!shot.projectile?.contactStatus&&!(Number(shot.rehitInterval)>0)&&
-      !(shot.attack?.modules||[]).some(module=>module.type==='projectile.redirect');
-  },
-  resolveDirectPath(shot,now){
-    if(!EntitySimulationAuthorityService.isLocal(shot.source))return false;
-    const ownerPid=OnlineParticipantEntityService.pid(shot.source);
-    if(!ownerPid)return false;
-    const terminal=this.onlineTerminal(shot);
-    const length=Math.hypot(shot.x-shot.prevX,shot.y-shot.prevY);
-    let along=Infinity,winner=null;
-    for(const target of terminal&&shot.projectile?.collisionTargets!==true?[]:ProjectileService.contactOrder(shot)){
-      if(!ProjectileTargetFilterService.allows(shot,target)||
-        (RelationService.relation(shot.source,target)!=='enemy'&&
-          !(terminal&&shot.targetRelations?.includes('ally')&&RelationService.relation(shot.source,target)==='ally'))||
-        (!shot.targetRelations&&!RelationService.canTarget(shot.source,target,{},shot.attack))||
-        !ProjectileCollisionShapeService.hitsTarget(shot,target))continue;
-      along=length*ProjectileCollisionShapeService.contactRatio(shot,target);
-      winner={targetId:target.id,outcome:'body',
-        targetRespawns:Number(target.roundRespawns)||0,
-        protectedAtContact:target.invincibleUntil>now||target.spawnProtectionUntil>now||
-          BuffService.live(target,'invulnerable',now).length>0||
-          ActionStateCombatPolicyService.isEvasionUntargetable(target,now)};
-      break;
-    }
-    for(const guard of AttackGuardService.active.values()){
-      if(!guard.source?.alive||guard.expiresAt<=now||!AttackGuardService.hostile(guard,shot.source))continue;
-      const position=NetworkCollisionPositionService.point(guard.source);
-      const collisionGuard={...guard,source:{...guard.source,x:position.x,y:position.y}};
-      const point=AttackGuardService.contactPoint(collisionGuard,shot);
-      if(point&&point.distance<=along){
-        along=point.distance;
-        winner={targetId:guard.source.id,outcome:'guard'};
-      }
-    }
-    if(!winner)return false;
-    const ratio=length>0?along/length:0;
-    const commit={...winner,type:'duel-direct-projectile-commit',roundToken:OnlineDuelService.roundToken,
-      projectileOwnerPid:ownerPid,projectileKey:shot.networkKey,attackId:shot.attack?.id,sentAt:Date.now(),
-      executionSequence:shot.volley?.execution?.sequence,
-      fromX:shot.prevX,fromY:shot.prevY,
-      x:shot.prevX+(shot.x-shot.prevX)*ratio,y:shot.prevY+(shot.y-shot.prevY)*ratio};
-    if(terminal&&winner.outcome==='body'){
-      const impact={...shot,x:commit.x,y:commit.y,hadHit:true,
-        travel:Math.max(0,shot.travel-length+along)};
-      this.resolve(impact,'target');
-      const live=ProjectileService.findByNetworkKey(shot.source,shot.networkKey);
-      if(live)ProjectileStateService.remove(live);
-      return true;
-    }
-    // Send the decision before any locally applied damage emits its hit packet.
-    RoomService.sendGameplay(commit);
-    return this.applyDirectCommit(commit);
-  },
-  applyDirectCommit(packet){
-    const source=OnlineParticipantEntityService.entity(packet.projectileOwnerPid);
-    if(!source||!packet.projectileKey)return false;
-    const record=this.terminalRecord(source,packet.projectileKey);
-    if(record.state!=='open')return true;
-    const live=ProjectileService.findByNetworkKey(source,packet.projectileKey);
-    const shot=live||record.directReplica;
-    const target=EntityService.items.get(packet.targetId);
-    if(packet.outcome==='body'&&!shot&&target?.alive&&NetworkHitAuthorityService.targetAuthoritative(target)){
-      record.pendingDirectCommit=packet;
-      return true;
-    }
-    record.state='committed';
-    record.pendingDirectCommit=null;
-    record.directReplica=null;
-    const now=performance.now();
-    if(packet.outcome==='guard'){
-      if(target&&EntitySimulationAuthorityService.isLocal(target)){
-        const guard=[...AttackGuardService.active.values()].find(item=>item.source===target&&item.expiresAt>now);
-        AttackGuardService.parryFx(target,packet.x,packet.y,now);
-        if(guard&&shot)AttackGuardService.registerBlockOccurrence(guard,AttackGuardService.projectileBlockGroupKey(shot,guard),now);
-      }
-      if(source.character?.reactiveEquipment&&EntitySimulationAuthorityService.isLocal(source)){
-        const group=Number(packet.executionSequence)>0
-          ?`${source.id}:${packet.attackId}:execution:${packet.executionSequence}`
-          :`${source.id}:${packet.attackId}:projectile:${packet.projectileKey}`;
-        ReactiveEquipmentService.blocked(source,packet.targetId,group);
-      }
-    }
-    if(packet.outcome==='body'&&shot&&target?.alive&&
-      NetworkHitAuthorityService.targetAuthoritative(target)&&
-      !packet.protectedAtContact&&(Number(target.roundRespawns)||0)===packet.targetRespawns){
-      const contact={...shot,x:packet.x,y:packet.y,prevX:packet.fromX,prevY:packet.fromY};
-      if(!JustDodgeService.confirmProjectileAt(target,contact,packet.localContactAt??now,now)){
-        ProjectileService.hitTarget(contact,target,'outbound','confirmed');
-      }
-    }
-    if(live)ProjectileStateService.remove(live);
-    return true;
   },
   onlineTerminal(projectile){
     return projectile?.behavior?.impact?.authoritativeTerminal===true&&projectile.networkKey&&
       Training.sessionMode==='online'&&OnlineDuelService.active&&!OnlineDuelService.roundResolving;
   },
-  replicaClosed(projectile){
-    const recalled=projectile.source?._terminalProjectileImpacts?.get(projectile.networkKey);
-    if(recalled?.ownerRecalled&&recalled.round===OnlineDuelService.roundToken)return true;
-    if(this.sharedDirectContact(projectile)){
-      const record=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
-      if(record?.round===OnlineDuelService.roundToken&&record.state==='committed')return true;
+  settleTerminal(record){
+    if(record.state!=='open'||!record.localDone||record.waiting.size||!record.candidate||
+      !OnlineDuelService.active||OnlineDuelService.roundResolving||record.round!==OnlineDuelService.roundToken)return;
+    const {shot,reason,distance}=record.candidate;
+    record.candidate=null;
+    if(record.guardDistance<=distance){
+      record.state='blocked';
+      return;
     }
-    if(!this.onlineTerminal(projectile))return false;
+    shot.impactResolved=false;
+    if(this.resolve(shot,reason,{committed:true})){
+      OnlineDuelService.sendProjectileImpactConfirmed(shot,reason,{terminalCommit:true});
+    }
+  },
+  queueTerminal(projectile,reason){
+    const record=this.terminalRecord(projectile.source,projectile.networkKey);
+    if(record.state!=='open')return false;
+    const distance=projectile.travel;
+    if(!Number.isFinite(distance))return false;
+    if(!record.candidate||distance<record.candidate.distance){
+      record.candidate={shot:{...projectile},reason,distance};
+    }
+    return true;
+  },
+  observeTerminal(source,key,pid,distance,{blocked=false}={}){
+    if(!source||!key)return;
+    const record=this.terminalRecord(source,key);
+    record.waiting.delete(pid);
+    if(Number.isFinite(distance)){
+      record.stopAt=Math.min(record.stopAt,distance);
+      if(blocked)record.guardDistance=Math.min(record.guardDistance,distance);
+      const live=ProjectileService.findByNetworkKey(source,key);
+      if(live)this.stopAfterCheckedPath(live);
+    }
+    this.settleTerminal(record);
+  },
+  stopAfterCheckedPath(projectile){
     const record=projectile.source._terminalProjectileImpacts?.get(projectile.networkKey);
-    return record?.round===OnlineDuelService.roundToken&&
-      record.state==='committed';
+    if(!record||projectile.travel<record.stopAt||record.round!==OnlineDuelService.roundToken||!this.onlineTerminal(projectile))return;
+    const index=ProjectileService.items.indexOf(projectile);
+    if(index<0)return;
+    ProjectileService.finish(projectile,projectile.hadHit===true);
+    ProjectileService.items.splice(index,1);
+  },
+  finishTerminal(projectile){
+    if(!this.onlineTerminal(projectile)||OnlineDuelService.spectatorOnly)return;
+    const record=this.terminalRecord(projectile.source,projectile.networkKey);
+    if(record.localDone)return;
+    record.localDone=true;
+    // Guard and body contacts carry their own verdict. Never send a second, clear verdict.
+    if(!projectile.terminalReported){
+      const ownerPid=OnlineParticipantEntityService.pid(projectile.source);
+      if(ownerPid)RoomService.sendGameplay({type:'duel-projectile-path-clear',roundToken:record.round,
+        projectileOwnerPid:ownerPid,projectileKey:projectile.networkKey,terminalTravel:projectile.travel});
+    }
+    this.settleTerminal(record);
   },
   boundaryFieldReason(projectile){
     const impact=projectile?.behavior?.impact,field=impact?.field;
@@ -218,11 +165,14 @@ const ProjectileImpactService=Object.freeze({
     const source=projectile.source;
     if(impact.authoritativeTerminal===true&&source&&projectile.networkKey&&
        Training.sessionMode==='online'&&OnlineDuelService.active){
-      if(!committed&&!EntitySimulationAuthorityService.isLocal(source))return false;
+      if(!committed){
+        if(!EntitySimulationAuthorityService.isLocal(source))return false;
+        return this.queueTerminal(projectile,reason);
+      }
       const record=this.terminalRecord(source,projectile.networkKey);
-      if(record.state!=='open')return false;
+      if(record.state==='committed'||(record.state==='blocked'&&EntitySimulationAuthorityService.isLocal(source)))return false;
       record.state='committed';
-      if(!committed)OnlineDuelService.sendProjectileImpactConfirmed(projectile,reason,{terminalCommit:true});
+      record.candidate=null;
     }
     const pathProgress=reason==='path-progress'&&impact.field?.liveProjectilePath===true;
     const guardPathCorrection=
@@ -235,8 +185,7 @@ const ProjectileImpactService=Object.freeze({
 
     if(projectile.impactResolved===true)return false;
     // 확정 피해와 확정 착탄 패킷이 서로 다른 carrier로 재생돼도 한 폭약은 한 번만 착탄한다.
-    const terminalShot=impact.authoritativeTerminal===true;
-    if(source&&(source.alive||terminalShot)&&!pathProgress&&impact.oncePerProjectile===true&&projectile.networkKey){
+    if(source?.alive&&!pathProgress&&impact.oncePerProjectile===true&&projectile.networkKey){
       const keys=source._resolvedProjectileImpactKeys||(source._resolvedProjectileImpactKeys=new Set());
       const key=String(projectile.networkKey);
       if(keys.has(key))return false;
@@ -253,7 +202,7 @@ const ProjectileImpactService=Object.freeze({
       source.attackPreview=null;
     }
 
-    if(!source||(!source.alive&&!terminalShot))return false;
+    if(!source?.alive)return false;
 
     let point={x:Number(projectile.x)||0,y:Number(projectile.y)||0};
     if(impact.field&&impact.field.anchorMode!=='projectile-path'&&
@@ -310,9 +259,6 @@ const ProjectileImpactService=Object.freeze({
       }
 
       let field=impact.field;
-      if(field.attackId&&field.damageOnTrigger!==false&&field.triggerOnEnter!==true){
-        field={...field,delayProjectileFieldEntry:true};
-      }
       const rangeRef=field.rangeRef;
 
       if(rangeRef?.type==='impact-attack-range'){
@@ -583,7 +529,7 @@ const ProjectileImpactService=Object.freeze({
             ...(impact.excludeHitTargets===true?{excludedTargetIds}: {})}:
           module.type==='pattern.scatter'&&spread>0?{...module,angles:[-Math.random()*spread,Math.random()*spread]}:module)};
         TriggeredAttackService.execute(source,attack,angle+(Number(impact.angleOffset)||0),{
-          targetPoint:point,originAttack:projectile.attack,attackGroupSequence:projectile.volley?.execution?.attackGroupSequence??projectile.volley?.execution?.sequence,hitGroupSequence:impact.shareHitTargets===true?projectile.volley?.execution?.sequence:null
+          targetPoint:point,originAttack:projectile.attack,hitGroupSequence:impact.shareHitTargets===true?projectile.volley?.execution?.sequence:null
         });
         resolved=true;continue;
       }
@@ -602,7 +548,6 @@ const ProjectileImpactService=Object.freeze({
       if(Number.isFinite(originalDamage))execution.sourceBaseDamageSnapshot=originalDamage;
       execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
-      execution.attackGroupSequence=projectile.volley?.execution?.attackGroupSequence??projectile.volley?.execution?.sequence;
       execution.projectileImpactReason=String(reason||'impact');
       execution.projectileImpactPoint={...point};
       execution.targetPoint={...point};
@@ -636,7 +581,7 @@ const ProjectileImpactService=Object.freeze({
       };
 
       const executeImpactAttack=()=>{
-        if(pendingToken?.cancelled===true||(!source.alive&&!terminalShot))return;
+        if(pendingToken?.cancelled===true||!source?.alive)return;
         const impactAngle=
           Number(angle||0)+
           (Number(areaModule?.angleOffset)||0);

@@ -5,7 +5,7 @@
   "title": "북극 늑대",
   "color": "#2d6de0",
   "classification": {
-    "style": 6,
+    "style": 5,
     "range": 0,
     "role": 6
   },

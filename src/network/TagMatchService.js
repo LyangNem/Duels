@@ -19,55 +19,59 @@ const TagMatchService={
       slot:0,revision:0,lockedUntil:0,seen:new Set([0]),used:new Set([0]),
       members:roster.map(id=>({
         id,health:GAME_DATA.characters[id].maxHealth,
-        stamina:GAME_DATA.stamina.max,bench:null,defeated:false
+        stamina:GAME_DATA.stamina.max,cooldowns:new Map(),actionState:new Map(),shield:0,defeated:false
       }))
     };
+    entity.tagRoster.members[0].cooldowns=entity.cooldowns;
   },
   applyCharacter(entity,id){
     const character=GAME_DATA.characters[id];
     Object.assign(entity,{
       character,color:character.color,radius:character.radius,speed:character.speed,
-      baseDamage:character.baseDamage,baseMaxHealth:character.maxHealth,
-      baseMaxStamina:GAME_DATA.stamina.max
+      baseDamage:character.baseDamage,baseMaxHealth:character.maxHealth,maxHealth:character.maxHealth,
+      baseMaxStamina:GAME_DATA.stamina.max,maxStamina:GAME_DATA.stamina.max
     });
-  },
-  exchange(entity,current,next,now,recallPoint=entity){
-    ProjectileService.recallOwnedWeapons(entity,{defeated:current.defeated,x:recallPoint.x,y:recallPoint.y});
-    TagBenchStateService.park(entity,current,now);
-    this.applyCharacter(entity,next.id);
-    if(!TagBenchStateService.restore(entity,next,now)){
-      entity.maxHealth=entity.baseMaxHealth;
-      entity.maxStamina=entity.baseMaxStamina;
-      entity.health=entity.healthTrailHealth=next.health;
-      entity.stamina=next.stamina;
-      entity.shield=0;
-      if(next.killRewardRegenPending)entity.forcedNaturalRegenAt=now+500;
-      next.killRewardRegenPending=false;
-      AugmentService.rebuild(entity);
-    }
-    CCService.touchPresentation(entity);
-  },
-  isSwitchLocked(entity,now=performance.now()){
-    return this.roundActive&&OnlineDuelService.active&&!OnlineDuelService.roundResolving&&
-      !!entity?.alive&&!!entity.tagRoster&&
-      (now<entity.tagRoster.lockedUntil||CCService.has(entity,'silence',now));
+    AugmentService.rebuild(entity);
   },
   switchLocal(slot,forced=false,now=performance.now()){
     const entity=Training.player;
     const roster=entity?.tagRoster;
     const next=roster?.members[slot];
-    if(DuelSimulationClock.pausedAt!==null||!this.roundActive||!OnlineDuelService.active||OnlineDuelService.roundResolving||
+    if(!this.roundActive||!OnlineDuelService.active||OnlineDuelService.roundResolving||
       !entity?.alive||!next||next.defeated||slot===roster.slot)return false;
-    if(!forced&&this.isSwitchLocked(entity,now))return false;
+    if(!forced&&(now<roster.lockedUntil||CCService.has(entity,'silence',now)))return false;
 
     const old=roster.members[roster.slot];
+    CharacterExitActionService.stop(entity,now,'tag');
     PointerHoldInputService.releaseAll();
+    DragPathInputService.clearAll(entity);
+    MovementAbilityService.clear(entity);
+    AttackGuardService.clearSource(entity);
+    MovementService.finalizeForcedMotion(entity);
+    Object.assign(old,{
+      health:entity.health,stamina:entity.stamina,shield:ShieldService.current(entity),shieldDecay:entity.shieldDecay,
+      cooldowns:entity.cooldowns
+    });
     roster.slot=slot;
     roster.used.add(slot);
     roster.revision++;
     roster.lockedUntil=now+this.cooldownMs();
-    const recallPoint={x:entity.x,y:entity.y};
-    this.exchange(entity,old,next,now,recallPoint);
+    CharacterExitActionService.exchangeSlots(entity,old,next);
+    entity.cooldowns=next.cooldowns;
+    this.applyCharacter(entity,next.id);
+    entity.health=Math.min(entity.maxHealth,next.health);
+    entity.stamina=Math.min(entity.maxStamina,next.stamina);
+    entity.shield=next.shield;
+    entity.shieldDecay=next.shieldDecay||null;
+    entity.healthTrailHealth=entity.health;
+    entity.healthTrailDelayUntil=0;
+    entity.counterWindup=null;
+    entity.counterReadyUntil=0;
+    entity.counterReadyCharges=0;
+    entity.lastStaminaUse=now;
+    entity.wallDeferredAttacks=[];
+    entity.forcedNaturalRegenAt=0;
+    NaturalHealthRegenActivityService.mark(entity,now);
     if(forced){
       BuffService.set(entity,'invulnerable',1,'tag-forced',this.protectionMs);
       CombatStatusApplicationService.apply({
@@ -78,7 +82,7 @@ const TagMatchService={
     entity.combatSnapshotDirty=true;
     RoomService.sendGameplay({
       type:'duel-tag-switch',roundToken:OnlineDuelService.roundToken,
-      tag:this.snapshot(entity,now),recallPoint,health:entity.health,stamina:entity.stamina
+      tag:this.snapshot(entity,now),health:entity.health,stamina:entity.stamina
     });
     return true;
   },
@@ -116,11 +120,10 @@ const TagMatchService={
     if(info.slot!==roster.slot){
       const current=roster.members[roster.slot];
       const next=roster.members[info.slot];
-      current.defeated=info.members[roster.slot]?.defeated===true;
-      const {x,y}=packet.recallPoint||{};
-      const recallPoint=Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&
-        x<=WorldBoundsService.width()&&y<=WorldBoundsService.height()?{x,y}:entity;
-      this.exchange(entity,current,next,performance.now(),recallPoint);
+      current.cooldowns=entity.cooldowns;
+      CharacterExitActionService.exchangeSlots(entity,current,next);
+      entity.cooldowns=next.cooldowns;
+      this.applyCharacter(entity,next.id);
       roster.slot=info.slot;
       entity.health=Math.min(entity.maxHealth,Math.max(0,Number(packet.health)||0));
       entity.stamina=Math.min(entity.maxStamina,Math.max(0,Number(packet.stamina)||0));
@@ -227,8 +230,8 @@ const TagMatchService={
     const now=performance.now();
     for(const timer of root.querySelectorAll('.tag-cooldown-countdown[data-pid]')){
       const roster=OnlineParticipantEntityService.entity(timer.dataset.pid)?.tagRoster;
-      const remaining=(roster?.lockedUntil||0)-now;
-      const label=remaining>0?`${(Math.ceil(remaining/100)/10).toFixed(1)}s`:'';
+      const seconds=Math.ceil(((roster?.lockedUntil||0)-now)/1000);
+      const label=seconds>0?`${seconds}초`:'';
       if(timer.textContent!==label)timer.textContent=label;
     }
 

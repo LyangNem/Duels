@@ -1,6 +1,6 @@
 // One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:33, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
+  protocol:12, registrationMs:12000, handshakeMs:10000, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -32,7 +32,7 @@ const RoomConnectionService={
       peer?.removeEventListener?.('connectionstatechange',checkPeer);
       peer?.removeEventListener?.('iceconnectionstatechange',checkPeer);
     };
-    const lost=notice=>{if(ended)return;stop();if(current())onLost(notice);};
+    const lost=()=>{if(ended)return;stop();if(current())onLost();};
     const checkPeer=()=>{
       if(peer?.connectionState==='failed'||peer?.connectionState==='closed'||
         peer?.iceConnectionState==='failed'||peer?.iceConnectionState==='closed')lost();
@@ -56,7 +56,7 @@ const RoomConnectionService={
       lastPoll=now;
       if(connection.open){
         if(now-lastAt>=timeout){lost();return;}
-        NetworkPayloadCodec.send(connection,{type:'room-ping',sentAt:now});
+        NetworkPayloadCodec.send(connection,{type:'room-ping'});
       }
       timer=this.later(poll,2000);
     };
@@ -64,18 +64,8 @@ const RoomConnectionService={
       if(ended||!current())return;
       const payload=NetworkPayloadCodec.decode(raw);if(!payload||typeof payload!=='object')return;
       lastAt=Date.now();
-      if(payload.type==='room-ping'){
-        NetworkPayloadCodec.send(connection,{type:'room-pong',sentAt:payload.sentAt,remoteAt:lastAt});
-      }
-      if(payload.type==='room-pong'){
-        const elapsed=lastAt-payload.sentAt;
-        const previous=connection._duelsClockSample;
-        if(Number.isFinite(payload.remoteAt)&&elapsed>=0&&elapsed<=1000&&
-          (!previous||elapsed<=previous.elapsed||lastAt-previous.at>10000)){
-          connection._duelsClockSample={elapsed,at:lastAt,offset:payload.remoteAt-(payload.sentAt+elapsed/2)};
-        }
-      }
-      if(payload.type==='room-leave')lost(payload);
+      if(payload.type==='room-ping')NetworkPayloadCodec.send(connection,{type:'room-pong'});
+      if(payload.type==='room-leave')lost();
     });
     connection.on('close',lost);connection.on('error',lost);
     connection.on('open',observeNative);
@@ -140,14 +130,13 @@ const RoomConnectionService={
     let c;try{c=room.peer.connect(this.peerId(room.code),{reliable:true})}catch(_){onFailure();return}
     room.attachClientConnection(c,{...options,onFailure});
   },
-  migrate(room,rank,epoch,expiresAt=null){
+  migrate(room,rank,epoch){
     const token=this.generation,started=Date.now();this.state='migrating';
     for(const id of this.timers)clearTimeout(id);this.timers.clear();
     // Invalidate the old channel before closing it; all callbacks check ownership.
     const old=room.hostConnection;room.hostConnection=null;try{old?.close()}catch(_){}
     const current=()=>this.valid(room,token)&&room._migrationEpoch===epoch&&this.state==='migrating';
-    const duration=Number.isFinite(expiresAt)?Math.max(0,Math.min(this.migrationMs,expiresAt-started)):this.migrationMs;
-    const deadline=this.later(()=>{if(current())this.fail(room,token,'호스트 승계에 실패했습니다. 새 방에 입장해주세요.','migration')},duration);
+    const deadline=this.later(()=>{if(current())this.fail(room,token,'호스트 승계에 실패했습니다. 새 방에 입장해주세요.','migration')},this.migrationMs);
     const retry=()=>{if(current())this.later(step,700)};
     const accepted=()=>{this.cancel(deadline);this.state='connected'};
     const claim=()=>{
@@ -162,8 +151,7 @@ const RoomConnectionService={
         for(const m of room.members.values())m.host=m.pid===room.localPid;
         const local=room.localMember();if(local){local.connected=true;local.departed=false;local.spectating=false}
         RoomUI.setStatus('현재 방의 호스트입니다.');RoomUI.render();
-        room.reconcileMigratedConnections();
-        if(room.duelPhase!=='playing'&&RoomMatchLifecycleService.reevaluateRemainingPlayers(room))return;
+        if(RoomMatchLifecycleService.reevaluateRemainingPlayers(room))return;
         OnlineDuelService.applyRosterUpdate({mode:room.matchMode,activeMatchPids:room.matchPids(),members:[...room.members.values()],scores:room.scoreObject(),selections:room.selectionObject(),augments:room.augmentObject()});
         room.broadcast();room.resumeDelegatedHostPhase();
       });
@@ -178,10 +166,10 @@ const RoomConnectionService={
     };
     const step=()=>{
       if(!current())return;
-      if(Date.now()-started>=4000*rank+250){claim();return}
+      if(Date.now()-started>=4000*rank+150){claim();return}
       const connect=()=>this.connect(room,token,{migration:true,desiredPid:room.localPid,onAccepted:accepted},retry);
       if(room.peer?.open&&!room.peer.destroyed)connect();else this.clientPeer(room,token,connect,'migration',retry);
     };
-    this.later(step,250);
+    this.later(step,150);
   }
 };

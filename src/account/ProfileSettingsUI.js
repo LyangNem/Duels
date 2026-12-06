@@ -16,9 +16,7 @@ const ProfileSettingsUI=Object.freeze({
     preview.style.setProperty('--profile-tier-glow',tier.glow);
 
     const character=ProfileCharacterService.get(p.mainCharacterId);
-    const avatar=CharacterPortraitService.create(character,'duels-profile-avatar',p.recordPoints,{
-      useDefaultArt:ProfileCharacterImageService.usesDefaultArt(p,p.mainCharacterId)
-    });
+    const avatar=CharacterPortraitService.create(character,'duels-profile-avatar',p.recordPoints);
     const avatarStage=document.createElement('span');
     avatarStage.className='profile-avatar-stage-wrap';
     avatarStage.appendChild(avatar);

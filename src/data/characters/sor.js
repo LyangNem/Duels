@@ -79,6 +79,7 @@
           {type: "projectile.pierce", targets: true, walls: true},
           {
             type: "projectile.impact",
+            attackIds: ["attack.sor.rmb-impact"],
             field: {
               type: "field.area",
               stateKey: "sor-static-field",
@@ -92,8 +93,6 @@
               intervalMode: "per-target",
               triggerOnEnter: false,
               attackId: "attack.sor.field-tick",
-              damageOnPlacement: true,
-              placementAttackId: "attack.sor.rmb-impact",
               damageOnTrigger: true,
               onTrigger: [
                 {

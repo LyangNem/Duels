@@ -12,7 +12,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-field-clear',
   'duel-field-resolved',
   'duel-projectile-impact-confirmed',
-  'duel-direct-projectile-commit',
+  'duel-projectile-path-clear',
   'duel-projectile-relay',
   'duel-projectile-redirect',
   'duel-projectile-guard-resolved',

@@ -48,10 +48,6 @@ const IdeaModuleService=Object.freeze({
   return this.gain(e,config.hitGain,event.now);
  },
  segmentDistance(e,a,b){const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,t=d>0?Math.max(0,Math.min(1,((e.x-a.x)*dx+(e.y-a.y)*dy)/d)):0;return Math.hypot(e.x-a.x-dx*t,e.y-a.y-dy*t);},
- attackKey(source,execution){
-  const sequence=Number(execution?.attackGroupSequence)||Number(execution?.sequence)||0;
-  return sequence>0?`attack:${source.id}:${sequence}`:null;
- },
  observe(e,object,key,now){
   const state=this.state(e,now);if(key){if(state.seen.has(key))return false;state.seen.add(key);}else{if(state.objects.has(object))return false;state.objects.add(object);}
   return this.gain(e,this.config(e).attackGain,now);
@@ -68,7 +64,7 @@ const IdeaModuleService=Object.freeze({
      const angle=event.angle||0,dx=e.x-source.x,dy=e.y-source.y,x=dx*Math.cos(angle)+dy*Math.sin(angle),y=-dx*Math.sin(angle)+dy*Math.cos(angle),range=Number(module.range)||event.attack.range||0;
      near=Math.hypot(x-Math.max(0,Math.min(range,x)),Math.max(0,Math.abs(y)-(Number(module.halfWidth)||0)))<=config.range;
     }else near=AreaGeometryService.overlaps(source,module,event.angle||0,e.x,e.y,config.range);
-    if(near){this.observe(e,event.execution||event,this.attackKey(event.source,event.execution),event.now);break;}
+    if(near){this.observe(e,event.execution||event,`attack:${event.source.id}:${event.execution?.sequence??event.now}`,event.now);break;}
    }
   }
  },
@@ -78,15 +74,15 @@ const IdeaModuleService=Object.freeze({
   const count=this.enemies(e).length;
   if(count)this.gain(e,config.presencePerSecond*dt/1000*(config.presencePerEnemy===true?count:1),now);
   for(const p of ProjectileService.items||[]){
-   if(p.tagPaused||!p.source||!this.allows(config,p.source)||RelationService.relation(e,p.source)!=='enemy')continue;
+   if(!p.source||!this.allows(config,p.source)||RelationService.relation(e,p.source)!=='enemy')continue;
    const a={x:Number(p.prevX??p.x),y:Number(p.prevY??p.y)},b={x:Number(p.x),y:Number(p.y)};
-   if(this.segmentDistance(e,a,b)<=config.range+(Number(p.radius)||0))this.observe(e,p,this.attackKey(p.source,p.volley?.execution)||(p.networkKey?`projectile:${p.networkKey}`:null),now);
+   if(this.segmentDistance(e,a,b)<=config.range+(Number(p.radius)||0))this.observe(e,p,p.networkKey?`projectile:${p.networkKey}`:null,now);
   }
   const excluded=new Set(['pathCarrier','weaponImage','weaponImageEcho','weaponImagePulse','dodge','justdodge','parry','hitImpactRing','text','damage']);
   for(const f of Training.fx||[]){
    const source=EntityService.items.get(String(f.sourceEntityId||''));if(!source||!this.allows(config,source)||excluded.has(f.type)||RelationService.relation(e,source)!=='enemy'||now<Number(f.start)||now>Number(f.start)+Number(f.dur))continue;
    const a={x:Number(f.x)||0,y:Number(f.y)||0},b={x:Number(f.tx??f.x)||0,y:Number(f.ty??f.y)||0},radius=Math.max(0,Number(f.r)||Number(f.range)||0);
-   if(this.segmentDistance(e,a,b)<=config.range+radius)this.observe(e,f,this.attackKey(source,{attackGroupSequence:f.attackGroupSequence,sequence:f.executionSequence})||(f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null),now);
+   if(this.segmentDistance(e,a,b)<=config.range+radius)this.observe(e,f,f.executionSequence?`attack:${source.id}:${f.executionSequence}`:f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null,now);
   }
   this.invent(e,now);
  }

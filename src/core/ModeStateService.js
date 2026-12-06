@@ -139,6 +139,7 @@ const ModeStateService=Object.freeze({
 });
 
 if(typeof CharacterExitActionService!=='undefined'&&typeof CharacterExitActionService.register==='function'){
+  CharacterExitActionService.keepInSlot(ModeStateService.KIND);
   CharacterExitActionService.register(100,(entity,now,reason)=>
     reason!=='tag'&&CharacterExitActionService.removeKinds(entity,ModeStateService.KIND));
 }

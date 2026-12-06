@@ -253,7 +253,7 @@ const TrainingWorldDrawService=Object.freeze({
       ctx.restore();
   },
 
-  sampleEntityBody(runtime,e,now){
+  drawEntity(ctx,runtime,e,label,options,now){
       const squash=EntitySquashPresentationService.sample(e,now);
       const motion=VisualFeedbackService.motion(e,now);
       const attack=VisualFeedbackService.attackState(e,now);
@@ -277,7 +277,7 @@ const TrainingWorldDrawService=Object.freeze({
         BuffService.live(e,'invulnerable',now).length>0;
       const evasionUntargetable=
         ActionStateCombatPolicyService.isEvasionUntargetable(e,now);
-
+      const counterReady=(e.counterReadyUntil||0)>now;
     
       const bodyRotation=
         attack.active
@@ -288,7 +288,7 @@ const TrainingWorldDrawService=Object.freeze({
 
       const specialBuffOpacity=BuffService.presentationOpacity(e,now);
       const stealthVisual=StealthPresentationService.state(runtime.player,e,now);
-
+      if(!stealthVisual.hideWorldUi)TagMatchService.observe(e);
       const bodyAlpha=
         (
           (invincible||evasionUntargetable)
@@ -297,24 +297,12 @@ const TrainingWorldDrawService=Object.freeze({
         )*
         trajectory.alpha;
 
-      return {
-        squash,motion,attack,trajectory,bodyX,bodyY,bodyRotation,bodyAlpha,
-        invincible,evasionUntargetable,stealthVisual
-      };
-  },
-  drawEntityWeapon(ctx,e,body,now){
+      // Van의 거대한 스패너는 본체 회전보다 먼저 그려 방향이 변하지 않는다.
+      // 내구도가 남아 있는 동안 자신/상대 화면 모두에서 캐릭터 뒤에 표시한다.
       ctx.save();
-      ctx.translate(body.bodyX,body.bodyY);
-      ModeGearPresentationService.drawBehind(ctx,e,body.bodyAlpha,now);
+      ctx.translate(bodyX,bodyY);
+      ModeGearPresentationService.drawBehind(ctx,e,bodyAlpha,now);
       ctx.restore();
-  },
-  drawEntity(ctx,runtime,e,label,options,now,body=this.sampleEntityBody(runtime,e,now)){
-      const {
-        squash,motion,attack,trajectory,bodyX,bodyY,bodyRotation,bodyAlpha,
-        invincible,evasionUntargetable,stealthVisual
-      }=body;
-      const counterReady=(e.counterReadyUntil||0)>now;
-      if(!stealthVisual.hideWorldUi)TagMatchService.observe(e);
 
       ctx.save();
       ctx.translate(bodyX,bodyY);
@@ -333,13 +321,10 @@ const TrainingWorldDrawService=Object.freeze({
       }else{
         ctx.beginPath();
         ctx.arc(0,0,e.radius,0,Math.PI*2);
-        const bodyColor=runtime.sessionMode==='online'&&e.kind==='player'&&DisplaySettings.state.teamCharacterColors
-          ?TeamColorPresentationService.colorForEntity(e,e.color)
-          :e.color;
-        ctx.fillStyle=bodyColor;
+        ctx.fillStyle=e.color;
         ctx.fill();
 
-        ctx.strokeStyle=bodyColor;
+        ctx.strokeStyle=e.color;
         ctx.lineWidth=2.5;
         ctx.setLineDash(
           invincible||evasionUntargetable
@@ -658,9 +643,9 @@ const TrainingWorldDrawService=Object.freeze({
         ctx.restore();
       }
 
-      WorldHealthBarSegmentPresentationService.draw(
+      WorldHealthBarSegmentPresentationService.drawValue(
         ctx,
-        e,
+        e.maxHealth,
         bx,
         by,
         bw,
@@ -695,7 +680,7 @@ const TrainingWorldDrawService=Object.freeze({
         e.y-e.radius-(hasWrenchBar?37:30);
       ctx.strokeText(label,e.x,nameY);
 
-      ctx.fillStyle=e.kind==='player'&&TagMatchService.isSwitchLocked(e,now)?'#ff8a8a':'#f4f7fb';
+      ctx.fillStyle='#f4f7fb';
       ctx.fillText(label,e.x,nameY);
       ctx.restore();
 

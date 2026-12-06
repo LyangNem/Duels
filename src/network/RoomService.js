@@ -14,7 +14,6 @@ const RoomService={
   _hostTriedCodes:new Set(),
   _joinSequence:0,
   _migrationEpoch:0,
-  _combatPause:null,_combatPauseSeq:0,_combatPauseTimer:0,_combatResumeTimer:0,
   _migrationTimer:0,
   _migrationReconnectTimer:0,
   _pendingMigrationMatchAbort:false,
@@ -45,7 +44,6 @@ const RoomService={
     try{localStorage.setItem('duels-room-settings-v1',JSON.stringify(data))}catch(_){}
   },
   reset(){
-    this.clearCombatPause();
     RoomConnectionService.dispose(this);this.roomInstance='';
     this.members.clear();this.localPid=null;this.code='';this.isHost=false;this.serverMatchId='';
     this.settings=this.savedRoomSettings();
@@ -426,7 +424,6 @@ const RoomService={
     return true;
   },
   sendGameplay(payload){
-    if(DuelSimulationClock.pausedAt!==null&&payload.type!=='duel-combat-pause-ready'&&ROOM_GAMEPLAY_PACKET_TYPES.has(payload.type))return false;
     const packet={
       ...payload,
       sourcePid:this.localPid
@@ -706,7 +703,6 @@ const RoomService={
   resetMatchRuntimeForSelection({
     participants=null
   }={}){
-    this.clearCombatPause();
     this.duelSelections.clear();this.tagRosters.clear();
     this.characterReady.clear();
     this.startAugmentChoices.clear();
@@ -1264,7 +1260,6 @@ const RoomService={
         :[];
 
     this.resolvedRoundTokens.add(token);
-    this.clearCombatPause();
     this.duelPhase='round-result';
 
     const resolvedWinnerTeam=
@@ -1332,25 +1327,6 @@ const RoomService={
         simultaneousDeath===true
     };
 
-    clearTimeout(this._roundResolveTimer);
-    if(matchOver){
-      this.duelPhase='match-result';
-      this._roundResolveTimer=setTimeout(()=>{
-        if(!this.isHost||this.duelPhase!=='match-result')return;
-
-        // Arm the return before doing any presentation work.
-        this._roundResolveTimer=setTimeout(()=>this.finishMatchToRoom(),2000);
-        this.sendToPeers({type:'duel-match-ending'});
-        OnlineDuelService.showMatchEnding();
-      },3000);
-    }else{
-      this._roundResolveTimer=setTimeout(()=>{
-        if(this.isHost&&this.duelPhase==='round-result'){
-          this.beginBetween(winnerPid,losers);
-        }
-      },3000);
-    }
-
     this.sendToPeers(packet);
     OnlineDuelService.handleRoundResult(packet);
 
@@ -1363,6 +1339,23 @@ const RoomService={
       }
     },220);
 
+    if(matchOver){
+      this.duelPhase='match-result';
+      return true;
+    }
+
+    clearTimeout(this._roundResolveTimer);
+    this._roundResolveTimer=setTimeout(()=>{
+      if(
+        this.isHost&&
+        this.duelPhase==='round-result'
+      ){
+        this.beginBetween(
+          winnerPid,
+          losers
+        );
+      }
+    },3000);
     return true;
   },
   beginBetween(winnerPid,loserPids){
@@ -1800,7 +1793,6 @@ const RoomService={
   abortLocalMatchToRoom(
     reason='플레이어 이탈로 매치가 종료되었습니다.'
   ){
-    this.clearCombatPause();
     clearTimeout(this._startCountdownTimer);
     clearTimeout(this._betweenCountdownTimer);
     clearTimeout(this._roundResolveTimer);
@@ -1941,7 +1933,6 @@ const RoomService={
   },
   receiveGameplay(pid,payload){
     if(!payload||typeof payload!=='object')return false;
-    if(payload.type==='duel-combat-pause-ready')return this.receiveCombatPauseReady(pid,payload);
 
     if(
       payload.type===
@@ -2053,15 +2044,11 @@ const RoomService={
           points;
       }
 
-      const characterIds=Array.isArray(payload.aceArtCharacterIds)
-        ?payload.aceArtCharacterIds.filter(id=>typeof id==='string'&&ProfileCharacterService.has(id))
-        :[];
       GameEvents.emit(
         'character-record-changed',
         {
           pid,
           characterId,
-          characterIds,
           points,
           stats:
             payload.stats||null,
@@ -2106,16 +2093,7 @@ const RoomService={
       return true;
     }
 
-    if(payload.type==='duel-direct-projectile-commit'&&pid!==String(payload.projectileOwnerPid||''))return false;
-    if(this.isHost&&payload.type==='duel-direct-projectile-commit'){
-      const sample=this.connections.get(pid)?._duelsClockSample;
-      if(sample&&Date.now()-sample.at<=12000&&Number.isFinite(payload.sentAt)){
-        payload={...payload,hostContactSentAt:payload.sentAt-sample.offset};
-      }
-    }
-
     if(ROOM_GAMEPLAY_PACKET_TYPES.has(payload.type)){
-      if(DuelSimulationClock.pausedAt!==null)return false;
       OnlineDuelService.receive(pid,payload);
       if(this.isHost){
         this.sendToPeers(
@@ -2227,16 +2205,10 @@ const RoomService={
                   type:'room-assign',
                   pid,
                   migration:true,
-                  hostAt:Date.now(),
                   state:this.snapshot()
                 }
               );
 
-              if(this._combatPause){
-                NetworkPayloadCodec.send(connection,this._combatPause.packet);
-                if(this._combatPause.outcome)NetworkPayloadCodec.send(connection,this._combatPause.outcome);
-              }
-              this.reconcileMigratedConnections();
               this.broadcast();
               return;
             }
@@ -2537,18 +2509,6 @@ const RoomService={
       return true;
     }
 
-    if(payload.type==='duel-combat-pause'){
-      if(this.duelPhase!=='playing'||payload.roundToken!==this.roundToken)return false;
-      if(this._combatPause?.packet.id===payload.id)return true;
-      clearTimeout(this._combatResumeTimer);
-      this._combatResumeTimer=0;
-      this._combatPause={packet:payload};
-      this.freezeCombat();
-      this.sendGameplay({type:'duel-combat-pause-ready',id:payload.id,roundToken:payload.roundToken});
-      return true;
-    }
-    if(payload.type==='duel-combat-resume'||payload.type==='duel-combat-abort')return this.scheduleCombatOutcome(payload);
-
     if(payload.type==='duel-member-left'){
       const pid=String(payload.pid||'');
       const member=this.members.get(pid);
@@ -2636,13 +2596,11 @@ const RoomService={
     }
 
     if(payload.type==='duel-match-abort'){
-      const alreadyReturned=this.duelPhase==='room';
-      this.clearCombatPause();
       if(payload.state){
         this.acceptState(payload.state);
       }
       this.duelPhase='room';
-      if(!alreadyReturned)OnlineDuelService.returnToRoomAfterMatch();
+      OnlineDuelService.returnToRoomAfterMatch();
       RoomUI.setStatus(
         payload.reason||
         '플레이어 이탈로 매치가 종료되었습니다.'
@@ -2796,7 +2754,6 @@ const RoomService={
       payload.type===
         'duel-spectator-start'
     ){
-      this.clearCombatPause();
       this.duelPhase='playing';
       this.currentRound=Math.max(
         1,
@@ -2841,7 +2798,6 @@ const RoomService={
       payload.type===
         'duel-round-result'
     ){
-      this.clearCombatPause();
       this.duelPhase=
         payload.matchOver
           ?'match-result'
@@ -2949,17 +2905,6 @@ const RoomService={
       return true;
     }
 
-    if(payload.type==='room-closed'){
-      OnlineDuelService.stop({
-        returnToRoom:false
-      });
-      this.reset();
-      RoomUI.showLobby(
-        '방이 종료되었습니다.'
-      );
-      return true;
-    }
-
     if(
       ROOM_GAMEPLAY_PACKET_TYPES.has(payload.type)||
       ROOM_CHAT_PACKET_TYPES.has(payload.type)
@@ -2976,6 +2921,16 @@ const RoomService={
       return true;
     }
 
+    if(payload.type==='room-closed'){
+      OnlineDuelService.stop({
+        returnToRoom:false
+      });
+      this.reset();
+      RoomUI.showLobby(
+        '방이 종료되었습니다.'
+      );
+      return true;
+    }
 
     return false;
   },
@@ -2990,13 +2945,8 @@ const RoomService={
       try{connection.close()}catch(_){}
       if(onFailure)onFailure();else RoomConnectionService.fail(this,token,message||'방 연결이 종료되었습니다.','join');
     };
-    const deadline=RoomConnectionService.later(()=>fail('방 연결 시간이 초과되었습니다.'),migration?RoomConnectionService.migrationHandshakeMs:RoomConnectionService.handshakeMs);
-    let helloAt=null;
-    connection.on('open',()=>{
-      if(!current())return;
-      helloAt=Date.now();
-      NetworkPayloadCodec.send(connection,this.helloPacket({migration,desiredPid}));
-    });
+    const deadline=RoomConnectionService.later(()=>fail('방 연결 시간이 초과되었습니다.'),RoomConnectionService.handshakeMs);
+    connection.on('open',()=>{if(current())NetworkPayloadCodec.send(connection,this.helloPacket({migration,desiredPid}))});
     connection.on('data',raw=>{
       if(!current())return;
       const payload=NetworkPayloadCodec.decode(raw);if(!payload||typeof payload!=='object')return;
@@ -3009,10 +2959,6 @@ const RoomService={
         const state=payload.state;
         if(assigned||!state||state.protocol!==RoomConnectionService.protocol||state.code!==this.code||!state.roomInstance||!Array.isArray(state.members)||!state.members.some(m=>m.pid===payload.pid&&m.sessionKey===this.localSessionKey))return;
         if(migration&&(payload.migration!==true||payload.pid!==desiredPid||state.roomInstance!==this.roomInstance||state.migrationEpoch!==this._migrationEpoch))return;
-        if(migration&&helloAt!==null&&Number.isFinite(payload.hostAt)){
-          const elapsed=Date.now()-helloAt;
-          connection._duelsClockSample={elapsed,at:Date.now(),offset:payload.hostAt-helloAt-elapsed/2};
-        }
         assigned=true;RoomConnectionService.cancel(deadline);this.roomInstance=state.roomInstance;
         RoomConnectionService.state='connected';if(onAccepted)onAccepted();this.handleClientPacket(payload);return;
       }
@@ -3020,21 +2966,14 @@ const RoomService={
       if(payload.type==='room-state'&&(payload.roomInstance!==this.roomInstance||payload.protocol!==RoomConnectionService.protocol))return;
       this.handleClientPacket(payload);
     });
-    const disconnected=notice=>{
+    const disconnected=()=>{
       if(!current())return;
       if(!assigned){fail();return}
       finished=true;RoomConnectionService.cancel(deadline);this.hostConnection=null;
       try{connection.close()}catch(_){}
-      if(this.duelPhase==='room'){
-        this.handleClientPacket({type:'room-closed'});
-        return;
-      }
-      const offset=connection._duelsClockSample?.offset;
-      const expiresAt=notice?.type==='room-leave'&&Number.isFinite(notice.migrationEndsAt)&&Number.isFinite(offset)
-        ?notice.migrationEndsAt-offset:null;
-      this.beginHostMigration(expiresAt);
+      this.beginHostMigration();
     };
-    RoomConnectionService.watchChannel(connection,current,disconnected,()=>assigned);
+    RoomConnectionService.watchChannel(connection,current,disconnected,()=>this.duelPhase==='playing');
     return true;
   },
   join(code){
@@ -3059,87 +2998,7 @@ const RoomService={
         a.pid.localeCompare(b.pid)
       );
   },
-  freezeCombat(){
-    DuelSimulationClock.pause();
-    Training.keys.clear();
-    PointerHoldInputService.releaseAll();
-  },
-  clearCombatPause(){
-    clearTimeout(this._combatPauseTimer);
-    clearTimeout(this._combatResumeTimer);
-    this._combatPauseTimer=0;
-    this._combatResumeTimer=0;
-    this._combatPause=null;
-    DuelSimulationClock.resume();
-  },
-  beginCombatPause(){
-    if(!this.isHost||this.duelPhase!=='playing')return false;
-    clearTimeout(this._combatPauseTimer);
-    clearTimeout(this._combatResumeTimer);
-    this._combatResumeTimer=0;
-    const packet={type:'duel-combat-pause',id:`${this._migrationEpoch}:${++this._combatPauseSeq}`,roundToken:this.roundToken};
-    this._combatPause={packet,ready:new Set([this.localPid]),outcome:null};
-    this.freezeCombat();
-    this.sendToPeers(packet);
-    this._combatPauseTimer=setTimeout(()=>{
-      if(this._combatPause?.packet.id===packet.id&&this.isHost){
-        this.sendCombatOutcome('duel-combat-abort');
-      }
-    },16000);
-    return true;
-  },
-  receiveCombatPauseReady(pid,payload){
-    const pause=this._combatPause;
-    if(!this.isHost||!pause||pause.packet.id!==payload.id||
-      pause.packet.roundToken!==payload.roundToken||!this.matchPids().includes(pid))return false;
-    pause.ready.add(pid);
-    this.checkCombatPauseReady();
-    return true;
-  },
-  checkCombatPauseReady(){
-    const pause=this._combatPause;
-    if(!this.isHost||!pause||pause.outcome)return;
-    const participants=[...this.activeMatchPids].filter(pid=>{
-      const member=this.members.get(pid);
-      return member&&member.connected!==false&&!member.departed&&!member.spectator;
-    });
-    if(participants.every(pid=>pause.ready.has(pid)))this.sendCombatOutcome('duel-combat-resume');
-  },
-  sendCombatOutcome(type){
-    const pause=this._combatPause;
-    if(!pause||pause.outcome)return;
-    clearTimeout(this._combatPauseTimer);
-    this._combatPauseTimer=0;
-    const packet={...pause.packet,type,sentAt:Date.now()};
-    packet.at=packet.sentAt+750;
-    pause.outcome=packet;
-    this.sendToPeers(packet);
-    this.scheduleCombatOutcome(packet);
-  },
-  scheduleCombatOutcome(packet){
-    if(this._combatPause?.packet.id!==packet.id||
-      this._combatPause.packet.roundToken!==packet.roundToken)return false;
-    const sample=this.hostConnection?._duelsClockSample;
-    const offset=this.isHost?0:sample?.offset;
-    if(!Number.isFinite(packet.at))return false;
-    const delay=Number.isFinite(offset)?Math.max(0,Math.min(1000,packet.at-offset-Date.now())):750;
-    clearTimeout(this._combatResumeTimer);
-    this._combatResumeTimer=setTimeout(()=>{
-      if(this._combatPause?.packet.id!==packet.id)return;
-      this.clearCombatPause();
-      if(packet.type==='duel-combat-abort'){
-        const reason='참가자 동기화가 지연되어 진행 중인 경기를 중단했습니다.';
-        if(this.isHost)this.abortMatchToRoom(reason);
-        else this.handleClientPacket({type:'duel-match-abort',reason});
-        return;
-      }
-      Training.keys.clear();
-      if(Training.player)Training.player.combatSnapshotDirty=true;
-      if(this.isHost)RoomMatchLifecycleService.reevaluateRemainingPlayers(this);
-    },delay);
-    return true;
-  },
-  beginHostMigration(expiresAt=null){
+  beginHostMigration(){
     if(this.isHost||!this.localPid)return false;
 
     const oldHost=[
@@ -3174,12 +3033,6 @@ const RoomService={
         oldHost.pid
       );
 
-    if(this.duelPhase==='playing'){
-      clearTimeout(this._combatResumeTimer);
-      this._combatResumeTimer=0;
-      this._combatPause=null;
-      this.freezeCombat();
-    }
     if(oldHostWasPlaying){
       oldHost.departed=true;
       this.departedMatchPids.add(
@@ -3233,40 +3086,21 @@ const RoomService={
       return false;
     }
 
-    RoomConnectionService.migrate(this,rank,epoch,expiresAt);
+    RoomConnectionService.migrate(this,rank,epoch);
     return true;
-  },
-  reconcileMigratedConnections(){
-    if(!this.isHost)return;
-    const missing=()=>[...this.members.values()].filter(member=>
-      member.pid!==this.localPid&&!member.departed&&member.connected!==false&&
-      !this.connections.get(member.pid)?.open);
-    if(!missing().length){
-      clearTimeout(this._migrationReconnectTimer);
-      this._migrationReconnectTimer=0;
-      return;
-    }
-    if(this._migrationReconnectTimer)return;
-    const epoch=this._migrationEpoch;
-    this._migrationReconnectTimer=setTimeout(()=>{
-      this._migrationReconnectTimer=0;
-      if(!this.isHost||this._migrationEpoch!==epoch)return;
-      for(const member of missing()){
-        RoomMatchLifecycleService.onHostMemberDisconnected(this,member.pid);
-      }
-      this.checkCombatPauseReady();
-      this.broadcast();
-    },12000);
   },
   resumeDelegatedHostPhase(){
     if(!this.isHost)return false;
 
-    if(this.duelPhase==='playing'){
-      this.beginCombatPause();
-      this.checkCombatPauseReady();
+    const pids=this.matchPids();
+    if(
+      RoomMatchLifecycleService
+        .reevaluateRemainingPlayers(
+          this
+        )
+    ){
       return true;
     }
-    if(RoomMatchLifecycleService.reevaluateRemainingPlayers(this))return true;
 
     if(this.duelPhase==='select'){
       const packet={
@@ -3311,6 +3145,15 @@ const RoomService={
       ){
         this.beginStartCountdown();
       }
+      return true;
+    }
+
+    if(this.duelPhase==='playing'){
+      OnlineDuelService.active=true;
+      OnlineDuelService.roundResolving=false;
+      OnlineDuelService.evaluateRoundSurvivors(
+        this.roundToken
+      );
       return true;
     }
 
@@ -3464,22 +3307,7 @@ const RoomService={
   },
   leave({silent=false}={}){
     if(!this.isHost&&this.hostConnection?.open)NetworkPayloadCodec.send(this.hostConnection,{type:'room-leave'});
-    const lobbyClosed=this.isHost&&this.duelPhase==='room';
-    if(this.isHost){
-      const peer=this.peer;
-      const connections=[...this.connections.values()];
-      const notice=lobbyClosed
-        ?{type:'room-closed'}
-        :{type:'room-leave',migrationEndsAt:Date.now()+RoomConnectionService.migrationMs};
-      for(const connection of connections)NetworkPayloadCodec.send(connection,notice);
-      this.peer=null;
-      this.connections.clear();
-      // Let queued packets leave the old data channels without delaying local exit.
-      setTimeout(()=>{
-        for(const connection of connections){try{connection.close()}catch(_){}}
-        try{peer?.destroy()}catch(_){}
-      },200);
-    }
+    if(this.isHost)for(const connection of this.connections.values())NetworkPayloadCodec.send(connection,{type:'room-leave'});
     if(!silent){
       CharacterRecordProgressionService
         .applyDeparturePenalty();
@@ -3489,6 +3317,33 @@ const RoomService={
       returnToRoom:false
     });
 
+    const canDelegate=
+      this.isHost&&
+      [...this.members.values()].some(
+        member=>
+          member.pid!==this.localPid&&
+          member.connected!==false&&
+          !member.departed
+      );
+
+    if(
+      this.isHost&&
+      !silent&&
+      !canDelegate
+    ){
+      for(
+        const connection of
+        this.connections.values()
+      ){
+        NetworkPayloadCodec.send(
+          connection,
+          {type:'room-closed'}
+        );
+      }
+    }
+
+    // 다른 플레이어가 남아 있으면 room-closed를 보내지 않는다.
+    // 연결 close 자체가 모든 클라이언트의 동일 host migration 경로를 시작시킨다.
     this.reset();
     return true;
   }

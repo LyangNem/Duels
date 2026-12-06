@@ -138,6 +138,7 @@
         {
           "type": "projectile.impact",
           "attackIds": [
+            "attack.tadta.vine-tick",
             "attack.tadta.vine-slow-field"
           ],
           "field": {
@@ -154,7 +155,6 @@
             "interval": 1000,
             "intervalMode": "per-target",
             "triggerOnEnter": false,
-            "damageOnPlacement": true,
             "attackId": "attack.tadta.vine-tick",
             "damageOnTrigger": true
           }

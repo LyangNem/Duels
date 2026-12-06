@@ -770,7 +770,7 @@ const CounterModuleService=Object.freeze({
           :[]
     };
   },
-  finish(source,angle=null,{executionSequence,networkAttackAdjustments}={}){
+  finish(source,angle=null){
     const windup=source?.counterWindup;
     if(!windup||!source.alive)return false;
 
@@ -856,7 +856,6 @@ const CounterModuleService=Object.freeze({
     source.counterWindup=null;
     source.attackPreview=null;
 
-    const attackResult={};
     const executed=AttackService.execute(
       source,
       chargedAttack,
@@ -865,9 +864,6 @@ const CounterModuleService=Object.freeze({
         completedWindup:true,
         targetEntityId:windup.targetEntityId,
         networkReplay:windup.networkReplay===true,
-        executionSequence,
-        networkAttackAdjustments,
-        attackResult,
         extraModules:resolvedCounterCc?[resolvedCounterCc]:[],
         targetPoint:
           windup.targetPoint&&
@@ -938,8 +934,7 @@ const CounterModuleService=Object.freeze({
     GameEvents.emit('ability-finished',{
       source,
       attack:chargedAttack,
-      angle:windup.angle,
-      attackResult
+      angle:windup.angle
     });
     return true;
   },

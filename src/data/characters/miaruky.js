@@ -186,7 +186,7 @@
             resource: "health",
             recipient: "target",
             targetRelations: ["self", "ally"],
-            amount: 150
+            amount: 200
           },
 
         ],
@@ -210,7 +210,8 @@
             shape: "circle",
             range: characterValue("attacks.counter.range"),
             targetRelations: ["self", "ally"],
-            applyHitEffects: true
+            applyHitEffects: true,
+            predictiveConsumeOnContact: true
           },
           {
             type: "resource.restore",
@@ -218,7 +219,7 @@
             resource: "health",
             recipient: "target",
             targetRelations: ["self", "ally"],
-            amount: 150
+            amountRef: {type: "summon-field-modifier", stateKey: "toolbox", stat: "regeneration", multiplier: 5}
           },
 {"type": "effect.spawn", "when": "after-attack", "renderType": "weaponImageEcho", "position": "source", "target": "source", "duration": 650, "expansion": 0.55, "imageAlpha": 1, "oncePerExecution": true, "imageConfig": {"renderType": "weaponImage", "style": "toolbox", "scale": 1.65}}
 ],

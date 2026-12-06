@@ -1591,13 +1591,12 @@ const CharacterDescriptionService=Object.freeze({
     return String(text??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   },
   effectColor(type){
-    if(type==='stealth')return '245,245,255';
     const buffStyle={regen:'regeneration',immunity:'statusImmunity',attackRate:'attackRate',staminaCost:'staminaCost'}[type];
     return buffStyle?BuffStatusPresentation.styles[buffStyle]?.rgb:StatusPresentation.cc[type]?.rgb;
   },
-  highlight(character,text,usedCc){
+  highlight(character,text){
     const words=(character.tooltipKeywords||[]).filter(Boolean).sort((a,b)=>b.length-a.length);
-    const statuses={'무력화 넉백':'neutralize',넉백:'knockback',무력화:'neutralize',기절:'stun',속박:'bind',빙결:'freeze',감속:'slow',감전:'zap',방전:'discharge',화염:'burn',독:'poison',출혈:'bleed',수면:'sleep',침묵:'silence',부활:'revive',은신:'stealth',재생:'regen','CC 면역':'immunity'};
+    const statuses={무력화:'neutralize',기절:'stun',속박:'bind',빙결:'freeze',감속:'slow',감전:'zap',방전:'discharge',화염:'burn',독:'poison',출혈:'bleed',수면:'sleep',침묵:'silence',부활:'revive',재생:'regen','CC 면역':'immunity'};
     const terms=[...new Set([...words,...Object.keys(statuses)])].sort((a,b)=>b.length-a.length);
     const escaped=terms.map(word=>word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
     const pattern=new RegExp(`(^|[^가-힣A-Za-z0-9])(${escaped.join('|')})(?=$|[^가-힣A-Za-z0-9]|(?:을|를|이|가|과|와|에|로|은|는|의|도|만|마다|부터|까지)(?:$|[^가-힣A-Za-z0-9]))`,'gu');
@@ -1610,12 +1609,10 @@ const CharacterDescriptionService=Object.freeze({
         end=m.index+m[0].length;
         continue;
       }
-      const type=statuses[m[2]];
-      if(type)usedCc?.add(type);
-      const rgb=this.effectColor(type);
+      const rgb=this.effectColor(statuses[m[2]]);
       output+=rgb
         ?`<span style="color:rgb(${rgb})">${this.escape(m[2])}</span>`
-        :type==='knockback'&&!words.includes(m[2])?this.escape(m[2]):`<span class="duels-tip-unique">${this.escape(m[2])}</span>`;
+        :`<span class="duels-tip-unique">${this.escape(m[2])}</span>`;
       end=m.index+m[0].length;
     }
     return output+this.escape(String(text??'').slice(end));
@@ -1698,24 +1695,20 @@ const CharacterDescriptionService=Object.freeze({
     }else combatRows.push({values:extra});
     return combatRows;
   },
-  effectRows(character,skill,rows,usedCc){
+  effectRows(character,skill,rows){
     return rows.map(row=>{
       const resolve=text=>this.interpolate(character,{...skill,text});
       const tokens=(row.values||[]).map(value=>{
-        if(value.type)usedCc?.add(value.type);
-        const resolved=resolve(value.text);
-        const highlighted=this.highlight(character,resolved,usedCc);
         const rgb=this.effectColor(value.type);
         const color=rgb&&/^[0-9,]+$/.test(rgb)?` style="color:rgb(${rgb})"`:'';
         const type=['damage','heal','stamina','unique'].includes(value.type)?value.type:'neutral';
-        return `<span class="duels-tip-token duels-tip-${type}"${color}>${value.type==='unique'||rgb?this.escape(resolved):highlighted}</span>`;
+        return `<span class="duels-tip-token duels-tip-${type}"${color}>${value.type==='unique'||rgb?this.escape(resolve(value.text)):this.highlight(character,resolve(value.text))}</span>`;
       }).join('');
-      return tokens?`<div class="duels-tip-effects">${row.label?`<span>${this.highlight(character,resolve(row.label),usedCc)}</span>`:''}${tokens}</div>`:'';
+      return tokens?`<div class="duels-tip-effects">${row.label?`<span>${this.highlight(character,resolve(row.label))}</span>`:''}${tokens}</div>`:'';
     }).join('');
   },
   html(character,options={}){
     if(!character)return '';
-    const usedCc=new Set();
     const includeCosts=options.includeCosts!==false;
     const recordPoints=Number(options.recordPoints);
     const recordHtml=Number.isFinite(recordPoints)
@@ -1768,7 +1761,7 @@ const CharacterDescriptionService=Object.freeze({
           ?[{type:'neutral',text:stageText},...(row.values||[])]
           :row.values
       })):[{label,values:[{type:'neutral',text:stageText}]}];
-      return description||stage.effects?.length?this.effectRows(character,stage,rows,usedCc):'';
+      return description||stage.effects?.length?this.effectRows(character,stage,rows):'';
     }).join('');
     const renderSkill=skill=>{
       if(Array.isArray(skill.inlineStages))return skill.inlineStages.map(renderSkill).join('');
@@ -1793,9 +1786,9 @@ const CharacterDescriptionService=Object.freeze({
         :'';
       if(!skill.name&&!description&&!rows.length)return '';
       return `<section class="duels-tip-skill"><div class="duels-tip-skill-head"><strong class="duels-skill-key">[${esc(skill.key)}]</strong>${skill.name?`<b>${esc(skill.name)}</b>`:''}</div>`+
-        (skill.condition?`<div class="duels-tip-condition">${this.highlight(character,resolve(skill.condition),usedCc)}</div>`:'')+
-        (description?`<div class="duels-tip-body">${this.highlight(character,description,usedCc)}</div>`:'')+
-        this.effectRows(character,skill,this.completeEffectRows(character,skill,attack,rows,body),usedCc)+
+        (skill.condition?`<div class="duels-tip-condition">${this.highlight(character,resolve(skill.condition))}</div>`:'')+
+        (description?`<div class="duels-tip-body">${this.highlight(character,description)}</div>`:'')+
+        this.effectRows(character,skill,this.completeEffectRows(character,skill,attack,rows,body))+
         renderStages(skill.key)+
         (costs?`<div class="duels-tip-cost">${esc(costs)}</div>`:'')+
         '</section>';
@@ -1828,29 +1821,11 @@ const CharacterDescriptionService=Object.freeze({
         return `<div class="duels-tip-summon">`+
           `<strong class="duels-skill-key">[SUMMON] ${esc(summon.name||spec.name||'소환수')}</strong>`+
           (stats.length?`<div class="duels-tip-summon-details">${stats.join('')}</div>`:'')+
-          (effects.length?`<div class="duels-tip-summon-effect">${this.highlight(character,effects.join('. '),usedCc)}</div>`:'')+
+          (effects.length?`<div class="duels-tip-summon-effect">${this.highlight(character,effects.join('. '))}</div>`:'')+
           '</div>';
       })
       .join('');
 
-
-    const helpEffects=new Map(
-      [...document.querySelectorAll('#duels-help-panel [data-card-status]')]
-        .map(row=>[row.dataset.cardStatus,row])
-    );
-    const ccLines=[...usedCc].map(type=>{
-      const row=helpEffects.get(type);
-      if(!row)return '';
-      const label=row.querySelector('b')?.firstChild?.textContent?.trim();
-      const description=row.querySelector('span > small')?.textContent?.trim();
-      if(!label||!description)return '';
-      const rgb=this.effectColor(type);
-      const color=rgb&&/^[0-9,]+$/.test(rgb)?` style="color:rgb(${rgb})"`:'';
-      return `<div class="duels-tip-cc-line"><b${color}>${esc(label)}</b> ${esc(description)}</div>`;
-    }).join('');
-    const ccHtml=ccLines
-      ?`<section class="duels-tip-summon duels-tip-cc" aria-label="상태 효과">${ccLines}</section>`
-      :'';
 
     const englishName=this.englishName(character);
     const titleColor=/^#[0-9a-f]{3,8}$/i.test(character.color)?character.color:'#dbe7ef';
@@ -1869,6 +1844,6 @@ const CharacterDescriptionService=Object.freeze({
       recordHtml+
       skillsHtml+
       extraSkillsHtml+
-      summonHtml+ccHtml+'</div>';
+      summonHtml+'</div>';
   }
 });

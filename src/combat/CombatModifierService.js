@@ -31,27 +31,34 @@ const CombatModifierService=Object.freeze({
       canUseDodge:true
     };
   },
-  immobilizingStatus(type){
-    return type==='stun'||type==='revive'||type==='neutralize'||
-      type==='freeze'||type==='sleep'||type==='bind';
-  },
   applyStatus(stats,type,data={}){
-    // CCService.add에서 기본값과 입력값을 병합한다.
+    // CCService.add에서 이미 기본값과 입력값을 병합해 저장한다.
+    // 스탯 조회 때 같은 데이터를 다시 spread 하지 않는다.
     const params=data||{};
 
-    if(this.immobilizingStatus(type)){
+    if(
+      type==='stun'||
+      type==='revive'||
+      type==='neutralize'||
+      type==='freeze'||
+      type==='sleep'
+    ){
       stats.canMove=false;
+      stats.canAct=false;
+      stats.canUseDodge=false;
       stats.speedMult=0;
-      if(type!=='bind'){
-        stats.canAct=false;
-        stats.canUseDodge=false;
-      }
       return;
     }
 
     if(type==='silence'){
       stats.canAct=false;
       stats.canUseDodge=false;
+      return;
+    }
+
+    if(type==='bind'){
+      stats.canMove=false;
+      stats.speedMult=0;
       return;
     }
 

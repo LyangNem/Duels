@@ -34,7 +34,7 @@ const WorldHealthBarSegmentPresentationService=Object.freeze({
     return true;
   },
   draw(ctx,entity,bx,by,bw,bh){
-    if(!entity||Number(entity.maxHealth)>=3000)return false;
+    if(!entity)return false;
     return this.drawValue(
       ctx,
       entity.maxHealth,

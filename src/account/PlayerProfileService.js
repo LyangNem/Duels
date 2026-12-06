@@ -88,11 +88,6 @@ const PlayerProfileService=Object.freeze({
       color:character?.color||'#8292a0',
       image:ProfileCharacterImageService.source(mainCharacterId),
       recordPoints,
-      aceDefaultArt:Object.fromEntries(
-        ProfileCharacterService.all()
-          .filter(({id})=>!ProfileCharacterImageService.usesDefaultArt(account,id))
-          .map(({id})=>[id,false])
-      ),
       characterRecords:Object.fromEntries(
         ProfileCharacterService.all().map(character=>[
           character.id,

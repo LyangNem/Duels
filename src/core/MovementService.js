@@ -545,7 +545,6 @@ const MovementService=Object.freeze({
       return false;
     }
 
-    if(typeof ProjectileRideService!=='undefined')ProjectileRideService.interrupt(entity);
     ForcedMovementWindupInterruptService.interrupt(
       entity,
       'pull'
@@ -579,7 +578,6 @@ const MovementService=Object.freeze({
       );
 
     if(forcedDistance>.001){
-      if(typeof ProjectileRideService!=='undefined')ProjectileRideService.interrupt(entity);
       ForcedMovementWindupInterruptService.interrupt(
         entity,
         'knockback'

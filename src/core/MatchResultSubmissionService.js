@@ -186,24 +186,6 @@ const MatchResultSubmissionService=Object.freeze({
         }
         if(attempt+1<this.maxAttempts)await this.sleep(Math.min(30000,500*2**Math.min(6,attempt)));
       }
-      // A response can be lost after the atomic score commit. Confirm the
-      // signed-in player's saved receipt without submitting the round again.
-      if(String(AccountState.current?.accountId||'')===accountId&&
-         String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')===uid){
-        try{
-          const receipt=await this.request('/match/receipt',{
-            submission:snapshot
-          });
-          if(String(AccountState.current?.accountId||'')===accountId&&
-             String(globalThis.DuelsFirebase?.currentUser?.()?.uid||'')===uid&&
-             receipt?.finalized===true&&receipt.progress&&receipt.result)return receipt;
-        }catch(receiptError){
-          console.warn('[Duels] record receipt lookup failed',{
-            roundToken:snapshot.roundToken,status:Number(receiptError?.status)||0,
-            code:String(receiptError?.code||'')
-          });
-        }
-      }
       const error=new Error('레코드 서버에서 경기 결과를 확인하지 못했습니다.');
       error.code='settlement-unconfirmed';
       error.cause=finalError;

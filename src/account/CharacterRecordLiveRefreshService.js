@@ -113,11 +113,10 @@ const CharacterRecordLiveRefreshService=Object.freeze({
   refresh({
     pid=null,
     characterId=null,
-    characterIds=[],
     profile=null
   }={}){
-    const ids=new Set([characterId,...characterIds].filter(Boolean).map(String));
-    if(!ids.size)return false;
+    const id=String(characterId||'');
+    if(!id)return false;
 
     const resolvedPid=
       String(pid||RoomService.localPid||'');
@@ -136,57 +135,55 @@ const CharacterRecordLiveRefreshService=Object.freeze({
 
     if(!resolvedProfile)return false;
 
-    for(const id of ids){
-      // 이미 존재하는 모든 캐릭터 카드: 선택창/시작 증강/라운드 준비 포함.
-      for(
-        const card of
-        document.querySelectorAll(
-          `.char-card[data-id="${CSS.escape(id)}"]`
-        )
-      ){
-        if(
-          !this.matchesOwner(
-            card,
-            resolvedPid,
-            isLocal
-          )
-        )continue;
-
-        this.updateCard(
+    // 이미 존재하는 모든 캐릭터 카드: 선택창/시작 증강/라운드 준비 포함.
+    for(
+      const card of
+      document.querySelectorAll(
+        `.char-card[data-id="${CSS.escape(id)}"]`
+      )
+    ){
+      if(
+        !this.matchesOwner(
           card,
-          id,
-          resolvedProfile
-        );
-      }
-
-      // 카드가 아닌 캐릭터 버튼/HUD 아이콘/훈련장 캐릭터 툴팁.
-      for(
-        const node of
-        document.querySelectorAll(
-          `[data-char-tooltip="true"][data-id="${CSS.escape(id)}"]`
+          resolvedPid,
+          isLocal
         )
-      ){
-        if(node.classList.contains('char-card'))continue;
+      )continue;
 
-        if(
-          !this.matchesOwner(
-            node,
-            resolvedPid,
-            isLocal
-          )
-        )continue;
+      this.updateCard(
+        card,
+        id,
+        resolvedProfile
+      );
+    }
 
-        CharacterRecordService.applyHudIconStyle(
+    // 카드가 아닌 캐릭터 버튼/HUD 아이콘/훈련장 캐릭터 툴팁.
+    for(
+      const node of
+      document.querySelectorAll(
+        `[data-char-tooltip="true"][data-id="${CSS.escape(id)}"]`
+      )
+    ){
+      if(node.classList.contains('char-card'))continue;
+
+      if(
+        !this.matchesOwner(
           node,
-          id,
-          resolvedProfile
-        );
-        this.updateTooltip(
-          node,
-          id,
-          resolvedProfile
-        );
-      }
+          resolvedPid,
+          isLocal
+        )
+      )continue;
+
+      CharacterRecordService.applyHudIconStyle(
+        node,
+        id,
+        resolvedProfile
+      );
+      this.updateTooltip(
+        node,
+        id,
+        resolvedProfile
+      );
     }
 
     // 로컬 프로필은 메인 캐릭터 레코드/등급/칭호가 즉시 다시 계산되어야 한다.

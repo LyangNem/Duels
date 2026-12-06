@@ -434,15 +434,6 @@ const NetworkHitAuthorityService={
       String(
         payload.impactMeta?.projectileKey||''
       );
-    if(sourceEntity&&confirmedProjectileKey&&confirmedAmount>0&&
-      payload.impactType==='projectile'&&!EntitySimulationAuthorityService.isLocal(sourceEntity)){
-      const replica=ProjectileService.findByNetworkKey(sourceEntity,confirmedProjectileKey);
-      if(replica&&replica.behavior?.collisionPolicy?.passEnemies!==true&&
-        replica.behavior?.pierce?.targets!==true&&!replica.behavior?.returning&&
-        !replica.behavior?.impact&&!TargetPointProjectileService.arrival(replica)?.linger?.atTarget){
-        ProjectileStateService.remove(replica);
-      }
-    }
     let ownerConfirmedProjectile=null;
 
     if(
@@ -964,8 +955,7 @@ const NetworkHitAuthorityService={
               적 관통 투사체는 확정 적중 후에도 현재 경로를 계속 유지한다.
             */
             if(
-              collisionPolicy.passEnemies!==true&&
-              projectile.behavior?.impact?.authoritativeTerminal!==true
+              collisionPolicy.passEnemies!==true
             ){
               const targetArrival=
                 TargetPointProjectileService.arrival(
@@ -1005,6 +995,7 @@ const NetworkHitAuthorityService={
               );
 
               if(lingerOnTarget){
+                projectile.predictedContactConsumeOnly=false;
 
                 if(!projectile.stationaryArrival){
                   TargetPointProjectileService.beginLinger(
@@ -1050,7 +1041,6 @@ const NetworkHitAuthorityService={
 
             if(
               impactConfig&&
-              impactConfig.authoritativeTerminal!==true&&
               impactPoint&&
               !AttackExecutionService.hasEffect(
                 execution,

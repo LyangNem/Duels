@@ -499,7 +499,7 @@ const TargetPointProjectileService=Object.freeze({
 
     for(const projectile of ProjectileService.items){
       const state=projectile?.stationaryArrival;
-      if(!state||projectile.tagPaused||state.pickupRestoreClaimed===true)continue;
+      if(!state||state.pickupRestoreClaimed===true)continue;
       const source=projectile?.source;
       if(!this.sourcePickupReady(projectile))continue;
 
@@ -533,7 +533,7 @@ const TargetPointProjectileService=Object.freeze({
 
     const candidates=ProjectileService.items.filter(
       projectile=>
-        projectile?.source===source&&!projectile.tagPaused&&
+        projectile?.source===source&&
         !!projectile.stationaryArrival&&
         this.sourcePickupReady(projectile)
     );

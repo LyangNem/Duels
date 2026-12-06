@@ -271,7 +271,6 @@ const EffectSpawnService=Object.freeze({
       sourceEntityId,
       attackId:r.attackId||context.attack?.id||null,
       executionSequence:r.executionSequence??context.execution?.sequence??null,
-      attackGroupSequence:r.attackGroupSequence??context.execution?.attackGroupSequence??null,
       abilityUseId:r.abilityUseId||context.abilityUseId||null,
       followSourceX:
         r.followSource===true
