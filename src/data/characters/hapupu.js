@@ -13,7 +13,7 @@
     "role": 6
   },
   "stats": {
-    "maxHealth": 1000,
+    "maxHealth": 1200,
     "speed": 4.5,
     "radius": 20,
     "baseDamage": 100,
@@ -46,7 +46,7 @@
     "lmb": {
       "id": "attack.hapupu.lmb",
       "damageRatio": 1,
-      "cost": 200,
+      "cost": 150,
       "cd": 500 / 1.2,
       "range": 90,
       "presentation": {

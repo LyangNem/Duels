@@ -11,7 +11,7 @@
    control 기본값은 fixed이며 input은 마지막 유효 이동 입력 방향을 계속 유지한다. */
 
 /* input.drag-path: 포인터 드래그 경로를 수집해 release 단계의 Attack/Movement 모듈에 전달한다.
-   거리 기반 지속 스테미나 소모, 진행도 상태, 이동 잠금, 경로 프리뷰를 같은 범용 입력 상태로 관리한다. */
+   거리 기반 발동 비용, 진행도 상태, 이동 잠금, 경로 프리뷰를 같은 범용 입력 상태로 관리한다. */
 const DragPathInputService=Object.freeze({
   KIND:'drag-path-state',
   MAX_POINTS:1024,
@@ -107,8 +107,6 @@ const DragPathInputService=Object.freeze({
       lastSampleAt:now,
       totalDistance:0,
       rewindOffset:0,
-      spent:0,
-      frozen:false,
       lockMovement:module.lockMovement===true,
       pathOrigin:String(module.pathOrigin||'pointer'),
       previewPath:module.previewPath===true,
@@ -190,8 +188,6 @@ const DragPathInputService=Object.freeze({
       segmentDistances:[],
       pathBreaks:[],
       totalDistance:0,
-      spent:0,
-      frozen:false,
       previewPath:module.previewPath===true,
       previewRole:'rewind',
       previewColor:String(module.previewColor||'255,215,0'),
@@ -211,168 +207,45 @@ const DragPathInputService=Object.freeze({
     return true;
   },
 
-  desiredCost(state,segmentDistance){
-    const distance=Math.max(0,Number(segmentDistance)||0);
-    if(distance<=0)return 0;
-
-    if(state.cost.perDistance>0){
-      return distance*state.cost.perDistance;
-    }
-
-    const min=state.cost.min;
-    const max=Math.max(min,state.cost.max);
-    if(max<=0||state.maxDistance<=state.threshold)return 0;
-
-    const before=Math.max(
-      0,
-      (Number(state.totalDistance)||0)-(Number(state.rewindOffset)||0)
-    );
-    const after=Math.min(
-      state.maxDistance,
-      before+distance
-    );
-    let desired=0;
-
-    if(before<state.threshold&&after>=state.threshold){
-      desired+=min;
-    }
-
-    const scalableStart=Math.max(
-      state.threshold,
-      before
-    );
-    const scalableEnd=Math.max(
-      state.threshold,
-      after
-    );
-    if(scalableEnd>scalableStart&&max>min){
-      desired+=
-        (scalableEnd-scalableStart)*
-        (max-min)/
-        Math.max(.001,state.maxDistance-state.threshold);
-    }
-
-    // 이미 지불한 총액으로 다시 그리기 비용을 상쇄하지 않는다.
-    // 덧칠로 유효 드래그 길이가 감소한 뒤 같은 구간을 다시 늘리면 그 구간 비용을 다시 지불한다.
-    return Math.max(0,desired);
+  affordableDistance(source,state,now=performance.now()){
+    const drawn=Math.max(0,state.totalDistance-(state.rewindOffset||0));
+    const budget=StaminaService.nominalBudget(source,now);
+    if(state.cost.perDistance>0)return Math.min(drawn,budget/state.cost.perDistance);
+    const {min,max}=state.cost;
+    if(budget<min)return 0;
+    if(max<=min)return drawn;
+    const cap=state.threshold+(state.maxDistance-state.threshold)*(budget-min)/(max-min);
+    return Math.min(drawn,cap);
   },
 
-  spend(source,state,amount,now){
-    const value=Math.max(0,Number(amount)||0);
-    if(value<=0)return true;
-    if(!StaminaService.spend(source,value,now)){
-      state.frozen=true;
-      return false;
-    }
-    state.spent+=value;
-    ResourceValueService.normalizeStamina(source);
-    if(StaminaService.nominalBudget(source,now)<=.001){
-      state.frozen=true;
-    }
-    return true;
+  progress(state,distance){
+    if(!Number.isFinite(state.maxDistance)||distance<=state.threshold)return 0;
+    return Math.min(1,(distance-state.threshold)/Math.max(.001,state.maxDistance-state.threshold));
   },
 
-  // spendSegment: 드래그 한 구간의 비용을 지불하고 실제로 기록 가능한 거리까지 반환한다.
-  // 스테미나가 부족하면 남은 스테미나를 가능한 거리만큼 정확히 소모하고 frozen 상태로 전환한다.
-  spendSegment(source,state,distance,now){
-    const requested=Math.max(0,Number(distance)||0);
-    if(requested<=0)return 0;
-
-    const desired=this.desiredCost(state,requested);
-    if(desired<=0)return requested;
-
-    ResourceValueService.normalizeStamina(source);
-    const available=StaminaService.nominalBudget(source,now);
-    if(available>=desired){
-      if(!this.spend(source,state,desired,now))return 0;
-      return requested;
-    }
-
-    if(available<=0){
-      state.frozen=true;
-      return 0;
-    }
-
-    // 거리당 비용은 남은 스테미나에 정확히 대응하는 거리까지만 기록한다.
-    if(state.cost.perDistance>0){
-      const accepted=Math.max(
-        0,
-        Math.min(
-          requested,
-          available/state.cost.perDistance
-        )
-      );
-      const cost=accepted*state.cost.perDistance;
-      if(cost>0&&StaminaService.spend(source,cost,now)){
-        state.spent+=cost;
+  affordablePath(state,distance){
+    if(state.cost.perDistance<=0)return state.path;
+    const path=state.path.slice(0,1);
+    let remaining=distance;
+    for(let index=1;index<state.path.length&&remaining>.001;index++){
+      const segment=state.segmentDistances[index-1]||0;
+      const point=state.path[index];
+      if(segment>remaining){
+        const from=state.path[index-1];
+        const ratio=remaining/segment;
+        path.push({x:from.x+(point.x-from.x)*ratio,y:from.y+(point.y-from.y)*ratio});
+        break;
       }
-      ResourceValueService.normalizeStamina(source);
-      state.frozen=true;
-      return accepted;
+      path.push(point);
+      remaining-=segment;
     }
-
-    // 최소 비용/구간 비례 비용은 현재 남은 스테미나로 지불 가능한 최대 거리를 찾는다.
-    let low=0;
-    let high=requested;
-    for(let index=0;index<18;index++){
-      const middle=(low+high)/2;
-      if(this.desiredCost(state,middle)<=available){
-        low=middle;
-      }else{
-        high=middle;
-      }
-    }
-
-    let accepted=low;
-    let cost=this.desiredCost(state,accepted);
-    if(accepted>.001&&cost>0){
-      if(StaminaService.spend(source,cost,now)){
-        state.spent+=cost;
-      }else{
-        accepted=0;
-        cost=0;
-      }
-    }
-
-    // 최소 비용 경계를 넘기 직전처럼 거리는 더 기록할 수 없지만 남은 스테미나는
-    // 다음 동일 드래그를 이어 그릴 때 사용할 선지불분으로 보존한다.
-    if(accepted<=.001){
-      const prepaid=Math.min(
-        available,
-        Math.max(0,this.desiredCost(state,requested))
-      );
-      if(prepaid>0&&StaminaService.spend(source,prepaid,now)){
-        state.spent+=prepaid;
-      }
-    }
-
-    state.frozen=true;
-    return accepted;
+    return path;
   },
 
-  setProgress(source,state){
+  setProgress(source,state,now=performance.now()){
     if(!state.progressStateKey)return;
-    const denominator=
-      Number.isFinite(state.maxDistance)&&state.maxDistance>0
-        ?Math.max(
-          .001,
-          state.maxDistance-state.threshold
-        )
-        :1;
-    const effectiveDistance=Math.max(
-      0,
-      (Number(state.totalDistance)||0)-(Number(state.rewindOffset)||0)
-    );
-    const progress=
-      effectiveDistance<state.threshold
-        ?0
-        :Math.max(
-          0,
-          Math.min(
-            1,
-            (effectiveDistance-state.threshold)/denominator
-          )
-        );
+    const progress=this.progress(state,this.affordableDistance(source,state,now));
+    if(ProgressStateService.state(source,state.progressStateKey)?.value===progress)return;
 
     ProgressStateService.apply(
       source,
@@ -460,21 +333,15 @@ const DragPathInputService=Object.freeze({
     return Math.max(0,state.rewindOffset-before);
   },
 
-  sample(now=performance.now()){
-    if(
-      typeof Training==='undefined'||
-      !Training.active||
-      !Training.player?.actionState
-    )return false;
-
-    const source=Training.player;
+  sample(now=performance.now(),force=false,source=Training.player){
+    if(!Training.active||!source?.actionState)return false;
     let changed=false;
 
     for(const state of source.actionState.values()){
       if(state?.kind!==this.KIND)continue;
 
       if(state.mode==='rewind'){
-        if(now-state.lastSampleAt<state.sampleInterval)continue;
+        if(!force&&now-state.lastSampleAt<state.sampleInterval)continue;
         const target=this.state(source,state.targetStateKey);
         if(!target)continue;
         const world=this.pointerWorld();
@@ -504,16 +371,8 @@ const DragPathInputService=Object.freeze({
       if(state.suspendedBy&&this.state(source,state.suspendedBy))continue;
       if(state.suspendedBy)state.suspendedBy='';
 
-      // 스테미나 부족으로 멈춘 드래그는 입력 자체를 끝내지 않는다.
-      // 외부 회복/디버그 등으로 스테미나가 다시 생기면 같은 드래그 상태에서 즉시 이어 그린다.
-      if(state.frozen){
-        ResourceValueService.normalizeStamina(source);
-        if(StaminaService.nominalBudget(source,now)<=.001)continue;
-        state.frozen=false;
-        state.lastSampleAt=now-state.sampleInterval;
-      }
-
-      if(now-state.lastSampleAt<state.sampleInterval)continue;
+      this.setProgress(source,state,now);
+      if(!force&&now-state.lastSampleAt<state.sampleInterval)continue;
 
       const world=this.pointerWorld();
       if(!world)continue;
@@ -538,8 +397,7 @@ const DragPathInputService=Object.freeze({
       }
 
       // maxDistance는 '유효 드래그 길이(totalDistance-rewindOffset)'의 상한이다.
-      // 덧칠로 길이를 줄였다면 다시 그리는 구간은 rewindOffset을 먼저 되돌리며,
-      // 그 구간에도 정상적으로 스테미나 비용이 다시 발생한다.
+      // 다시 그리는 구간은 덧칠로 줄인 유효 길이부터 복구한다.
       const bounded=Number.isFinite(state.maxDistance);
       const effectiveBefore=Math.max(
         0,
@@ -555,13 +413,7 @@ const DragPathInputService=Object.freeze({
         this.setProgress(source,state);
         continue;
       }
-      const requestedDistance=bounded?Math.min(rawDistance,remaining):rawDistance;
-      const accepted=this.spendSegment(
-        source,
-        state,
-        requestedDistance,
-        now
-      );
+      const accepted=bounded?Math.min(rawDistance,remaining):rawDistance;
       if(accepted<=.001)continue;
 
       const ratio=accepted/rawDistance;
@@ -602,56 +454,14 @@ const DragPathInputService=Object.freeze({
     const state=this.state(entity,module.stateKey);
     if(!state)return null;
 
-    const progressState=state.progressStateKey
-      ?ProgressStateService.state(entity,state.progressStateKey)
-      :null;
-
+    this.sample(performance.now(),true,entity);
+    const distance=this.affordableDistance(entity,state);
     return {
       dragStateKey:state.stateKey,
-      dragDistance:Math.max(0,Number(state.totalDistance)||0),
-      dragProgress:progressState
-        ?Math.max(0,Math.min(1,Number(progressState.value)||0))
-        :0,
-      dragPath:state.path.map(point=>({
-        x:Number(point.x)||0,
-        y:Number(point.y)||0
-      }))
+      dragDistance:distance,
+      dragProgress:this.progress(state,distance),
+      dragPath:this.affordablePath(state,distance).map(point=>({x:point.x,y:point.y}))
     };
-  },
-
-  capturePointer(source,state,now=performance.now()){
-    if(!source||!state||state.distanceMode!=='world')return true;
-    // 이미 스테미나 부족으로 동결된 경로는 마지막으로 확정된 유효 지점까지만 사용한다.
-    if(state.frozen===true)return true;
-    const world=this.pointerWorld();
-    if(!world)return true;
-    const rawDistance=Math.hypot(
-      world.x-state.lastWorld.x,
-      world.y-state.lastWorld.y
-    );
-    if(rawDistance<=.001){
-      // 단순 우클릭도 source → 현재 포인터 경로를 갖도록 보장한다.
-      if(state.path.length===1&&state.pathOrigin==='source'){
-        this.appendPoint(state,world,{x:Number(Training?.mouse?.x)||0,y:Number(Training?.mouse?.y)||0},rawDistance);
-      }
-      return true;
-    }
-    // Use the live sampling budget for the last segment too. Insufficient stamina
-    // shortens this segment while preserving the already paid route for release.
-    const effective=Math.max(0,(Number(state.totalDistance)||0)-(Number(state.rewindOffset)||0));
-    const requested=Number.isFinite(state.maxDistance)?Math.min(rawDistance,Math.max(0,state.maxDistance-effective)):rawDistance;
-    const accepted=this.spendSegment(source,state,requested,now);
-    if(accepted<=.001)return true;
-    const ratio=accepted/rawDistance;
-    const point={x:state.lastWorld.x+(world.x-state.lastWorld.x)*ratio,y:state.lastWorld.y+(world.y-state.lastWorld.y)*ratio};
-    const screen={x:state.lastScreen.x+((Number(Training?.mouse?.x)||0)-state.lastScreen.x)*ratio,y:state.lastScreen.y+((Number(Training?.mouse?.y)||0)-state.lastScreen.y)*ratio};
-    state.totalDistance+=accepted;
-    state.lastWorld=point;
-    state.lastScreen=screen;
-    state.lastSampleAt=now;
-    this.appendPoint(state,point,screen,accepted);
-    this.setProgress(source,state);
-    return true;
   },
 
   release(context,module){
@@ -660,6 +470,7 @@ const DragPathInputService=Object.freeze({
     let path=null;
     let distance=0;
     let progress=0;
+    let hasRoute=true;
 
     if(context.network===true){
       path=Array.isArray(context.dragPath)
@@ -693,33 +504,18 @@ const DragPathInputService=Object.freeze({
         context.handled=true;
         return false;
       }
-      if(
-        module.capturePointer===true&&
-        !this.capturePointer(source,state,Number(context.now)||performance.now())
-      ){
-        context.handled=true;
-        return false;
-      }
-      if(
-        module.allowClick===true&&
-        state.totalDistance<Math.max(0,Number(module.threshold)||0)&&
-        String(module.clickCost||'')==='min'&&
-        state.spent<=0&&
-        state.cost.min>0
-      ){
-        if(!this.spend(source,state,state.cost.min,Number(context.now)||performance.now())){
-          context.handled=true;
-          return false;
-        }
-      }
-      path=state.path.map(point=>({x:point.x,y:point.y}));
-      distance=Math.max(0,Number(state.totalDistance)||0);
-      const progressState=state.progressStateKey
-        ?ProgressStateService.state(source,state.progressStateKey)
-        :null;
-      progress=progressState
-        ?Math.max(0,Math.min(1,Number(progressState.value)||0))
-        :0;
+      const now=Number(context.now)||performance.now();
+      if(!Array.isArray(context.dragPath))this.sample(now,true,source);
+      distance=this.affordableDistance(source,state,now);
+      progress=this.progress(state,distance);
+      path=this.affordablePath(state,distance).map(point=>({x:point.x,y:point.y}));
+      hasRoute=state.cost.perDistance<=0||path.length>=2;
+      const cost=state.cost.perDistance>0
+        ?distance*state.cost.perDistance
+        :state.cost.min+progress*(Math.max(state.cost.min,state.cost.max)-state.cost.min);
+      const budget=StaminaService.nominalBudget(source,now);
+      context.releaseStaminaCost=budget>=state.cost.min?Math.min(cost,budget):cost;
+      this.setProgress(source,state,now);
       context.resourceConditionSnapshot=
         state.resourceConditionSnapshot||
         null;
@@ -728,8 +524,11 @@ const DragPathInputService=Object.freeze({
     const threshold=Math.max(0,Number(module.threshold)||0);
     const minimumPoints=Math.max(0,Math.floor(Number(module.minimumPoints)||0));
     const ready=
+      hasRoute&&
       (distance>=threshold||module.allowClick===true)&&
-      (path.length>=minimumPoints||module.allowClick===true);
+      (path.length>=minimumPoints||module.allowClick===true)&&
+      (!Number.isFinite(context.releaseStaminaCost)||
+        StaminaService.nominalBudget(source,Number(context.now)||performance.now())>=context.releaseStaminaCost);
 
     context.dragPath=path;
     context.dragDistance=distance;
@@ -817,14 +616,6 @@ const DragPathInputService=Object.freeze({
     return false;
   },
 
-  blocksStaminaRegen(entity){
-    if(!entity?.actionState)return false;
-    for(const state of entity.actionState.values()){
-      if(state?.kind===this.KIND)return true;
-    }
-    return false;
-  },
-
   draw(ctx,entity,now=performance.now()){
     if(!ctx||!entity?.actionState)return false;
     let drawn=false;
@@ -861,40 +652,25 @@ const DragPathInputService=Object.freeze({
       ctx.beginPath();
       ctx.moveTo(state.path[0].x,state.path[0].y);
       const pathBreaks=new Set(Array.isArray(state.pathBreaks)?state.pathBreaks:[]);
-      for(let index=1;index<state.path.length;index++){
-        if(pathBreaks.has(index)){
-          ctx.moveTo(state.path[index].x,state.path[index].y);
-        }else{
-          ctx.lineTo(state.path[index].x,state.path[index].y);
-        }
+      const distance=state.mode==='rewind'?state.totalDistance:this.affordableDistance(entity,state,now);
+      const visiblePath=state.mode==='rewind'?state.path:this.affordablePath(state,distance);
+      for(let index=1;index<visiblePath.length;index++){
+        const point=visiblePath[index];
+        if(pathBreaks.has(index))ctx.moveTo(point.x,point.y);
+        else ctx.lineTo(point.x,point.y);
       }
 
       const liveWorld=this.pointerWorld();
       const suspended=!!(state.suspendedBy&&this.state(entity,state.suspendedBy));
-      const staminaEmpty=
-        state.mode!=='rewind'&&
-        StaminaService.nominalBudget(entity,now)<=.001&&
-        (state.cost?.perDistance>0||state.cost?.min>0||state.cost?.max>0);
-      const atDistanceCap=
-        state.mode!=='rewind'&&
-        Number.isFinite(state.maxDistance)&&
-        state.totalDistance>=state.maxDistance-.001;
-      if(
-        liveWorld&&
-        state.frozen!==true&&
-        !staminaEmpty&&
-        !suspended&&
-        !atDistanceCap&&
-        (state.distanceMode==='screen'||state.previewLivePointer===true)
-      ){
-        ctx.lineTo(liveWorld.x,liveWorld.y);
-      }
+      const exactlyDrawn=state.mode==='rewind'||distance>=state.totalDistance-(state.rewindOffset||0)-.001;
+      const atDistanceCap=state.mode!=='rewind'&&distance>=state.maxDistance-.001;
+      const showLive=liveWorld&&exactlyDrawn&&!suspended&&!atDistanceCap&&
+        (state.distanceMode==='screen'||state.previewLivePointer===true);
+      if(showLive)ctx.lineTo(liveWorld.x,liveWorld.y);
 
       const thresholdReached=state.mode==='rewind'
         ?state.totalDistance>0
-        :state.totalDistance>=state.threshold;
-      // 스테미나 부족으로 frozen 되어도 프리뷰의 시각 스타일은 바꾸지 않는다.
-      // frozen은 경로 샘플링/끝점만 멈추는 입력 상태이며, 색/알파/점선은 기존 상태를 그대로 유지한다.
+        :distance>=state.threshold;
       const pathAlpha=thresholdReached
         ?state.previewAlphaActive
         :state.previewAlphaBeforeThreshold;
@@ -912,10 +688,7 @@ const DragPathInputService=Object.freeze({
         ctx.fill();
       };
       drawPoint(state.path[0],state.previewStartPoint);
-      const endPoint=(state.frozen===true||staminaEmpty||suspended)
-        ?state.path[state.path.length-1]
-        :(liveWorld||state.path[state.path.length-1]);
-      drawPoint(endPoint,state.previewEndPoint);
+      drawPoint(showLive?liveWorld:visiblePath[visiblePath.length-1],state.previewEndPoint);
 
       ctx.restore();
       drawn=true;

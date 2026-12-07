@@ -1837,9 +1837,12 @@ const OnlineDuelService={
           Training.player
         ),
       resolvedChargeProgress:
-        Number.isFinite(Number(releaseData?.resolvedChargeProgress))
-          ?Number(releaseData.resolvedChargeProgress)
+        Number.isFinite(result?.resolvedChargeProgress)
+          ?result.resolvedChargeProgress
+          :Number.isFinite(Number(releaseData?.resolvedChargeProgress))
+            ?Number(releaseData.resolvedChargeProgress)
           :null,
+      targetPoint:releaseData?.targetPoint||null,
       deferredWhileMovement:releaseData?.deferredWhileMovement===true,
       dragStateKey:String(releaseData?.dragStateKey||''),
       dragDistance:
@@ -3480,6 +3483,9 @@ const OnlineDuelService={
               ability.attackId
             )
             :null;
+        const targetPoint=Number.isFinite(payload.targetPoint?.x)&&Number.isFinite(payload.targetPoint?.y)
+          ?{x:payload.targetPoint.x,y:payload.targetPoint.y}
+          :null;
         const chargeStateKey=String(
           (ability.releaseTrigger.modules||[]).find(
             module=>AttackModuleService.type(module)==='charge.attack.release'
@@ -3505,6 +3511,7 @@ const OnlineDuelService={
             Number(payload.angle)||0,
             {
               networkReplay:true,
+              targetPoint,
               freeAttack:true,
               executionSequence:
                 Number.isFinite(Number(payload.executionSequence))
@@ -3546,6 +3553,7 @@ const OnlineDuelService={
                 ?{...payload.networkAttackAdjustments}
                 :null,
             resolvedChargeProgress,
+            targetPoint,
             deferredWhileMovement:payload.deferredWhileMovement===true,
             dragStateKey:String(payload.dragStateKey||''),
             dragDistance:

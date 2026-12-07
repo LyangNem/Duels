@@ -626,8 +626,7 @@
             "type": "input.drag-path",
             "operation": "release",
             "stateKey": "drag:geopin:rmb",
-            "minimumPoints": 2,
-            "capturePointer": true
+            "minimumPoints": 2
           },
           {
             "type": "action.attack"
@@ -635,7 +634,7 @@
           {
             "type": "movement.path-carrier",
             "pathSource": "drag-path",
-            "speed": 1800,
+            "speed": 1260,
             "radius": 25,
             "pickupRange": 45,
             "targetRelations": [

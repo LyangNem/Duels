@@ -31,7 +31,7 @@
     attacks: {
       lmb: {
         id: "attack.nanamnang.lmb",
-        damageRatio: 1,
+        damageRatio: 0.75,
         cost: 200,
         cd: 384.6153846153846,
         range: 110,
@@ -45,7 +45,7 @@
           fullCost: 250,
           costTiming: "release",
           fullSpec: {
-            damageRatio: 1.25,
+            damageRatio: 1,
             cd: 692.3076923076923,
             range: 600,
             modules: [
@@ -143,7 +143,7 @@
             type: "resource.restore",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.8,
+            missingResourceRatio: 0.7,
             presentation: "none"
           },
           {

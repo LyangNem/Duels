@@ -60,8 +60,7 @@
         "maxProgress": 2,
         "costMin": 100,
         "costMax": 750,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false,
+        "costTiming": "release",
         "damageRatio": {
           "from": {
             "$ref": "attacks.lmb.damageRatio"

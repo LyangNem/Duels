@@ -233,6 +233,7 @@ const AbilityService=Object.freeze({
         runtime.deferredExecution===true;
       context.result.skipAttackWindup=
         runtime.skipAttackWindup===true;
+      context.result.resolvedChargeProgress=runtime.resolvedChargeProgress;
       context.result.attackId=
         runtime.resolvedAttackId||
         attack.id;

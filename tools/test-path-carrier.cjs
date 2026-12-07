@@ -7,7 +7,7 @@ for(const n of ['characterValue','characterCount','characterSum','characterProdu
 c.CHARACTER_DATA={geopin:vm.runInContext('('+fs.readFileSync(path.join(root,'src/data/characters/geopin.js'),'utf8')+')',c)};load('src/data/CharacterDataService.js','CharacterDataService');const ch=c.CharacterDataService.compile('geopin');
 c.EntityService={items:new Map(),create(spec){const e={...spec,health:spec.maxHealth,alive:true,actionState:new Map(),cooldowns:new Map(),statuses:new Map(),buffs:new Map()};this.items.set(e.id,e);return e}};c.EntitySimulationAuthorityService={isLocal:e=>e.local!==false};c.RelationService={relation:(a,b)=>a===b?'self':a.teamId===b.teamId?'ally':'enemy'};c.NetworkCollisionPositionService={point:e=>e};c.WorldBoundsService={width:()=>1000,height:()=>1000};c.DebugMapService={movementWalls:()=>walls,walls:()=>walls};c.DynamicWallService={all:()=>[]};c.InstalledAreaFieldService={containmentTravelDistance:(e,a,d)=>d,clear:()=>false};
 c.Training={active:true,sessionMode:'training',fx:[],mouse:{x:400,y:100},mouseWorld:()=>pointer};c.OnlinePresentationSyncService={shouldSend:()=>true,send:(...args)=>sent.push(args)};c.AugmentService={attackCostMultiplier:()=>1,captureResourceConditionSnapshot:()=>null,syncConstantBuffs(){},syncVitals(){}};c.MovementAbilityService={clear:e=>{e.cleared=true}};
-c.StaminaService={nominalBudget:e=>e.stamina,spend(e,n){if(e.stamina<n)return false;e.stamina-=n;return true}};c.EntityCharacterDeathResetService={reset(){}};c.AugmentEffectModuleService={runTrigger(){}};c.AugmentCooldownService={initializeEntity(){}};c.NaturalHealthRegenActivityService={mark(){}};c.NetworkCombatSnapshotService={serialize:()=>null,apply(){}};c.COMBAT_BUFF_DEFS={wallPass:{toggleOnly:true}};
+c.StaminaService={nominalBudget:e=>e.stamina,spend(e,n){if(e.stamina<n)return false;e.stamina-=n;return true}};c.TagMatchService={replaceDefeat:()=>false};c.EntityCharacterDeathResetService={reset(){}};c.AugmentEffectModuleService={runTrigger(){}};c.AugmentCooldownService={initializeEntity(){}};c.NaturalHealthRegenActivityService={mark(){}};c.NetworkCombatSnapshotService={serialize:()=>null,apply(){}};c.COMBAT_BUFF_DEFS={wallPass:{toggleOnly:true}};
 for(const [p,n] of [['src/world/WorldGeometryService.js','WorldGeometryService'],['src/core/MovementService.js','MovementService'],['src/core/CollisionPolicyService.js','CollisionPolicyService'],['src/core/ColorService.js','ColorService'],['src/render/EffectSpawnService.js','EffectSpawnService'],['src/input/DragPathInputService.js','DragPathInputService'],['src/core/ModeStateService.js','ModeStateService'],['src/summons/SummonDeployService.js','SummonDeployService'],['src/core/ResourceValueService.js','ResourceValueService'],['src/core/BuffService.js','BuffService'],['src/combat/HealthService.js','HealthService'],['src/abilities/PathCarrierService.js','PathCarrierService'],['src/abilities/AbilityModuleService.js','AbilityModuleService']])load(p,n);
 function actor(id,x=100,y=100,extra={}){const e={id,x,y,radius:20,kind:'player',alive:true,local:true,teamId:'A',color:ch.color,character:ch,actionState:new Map(),buffs:new Map(),maxHealth:1100,health:1100,stamina:1000,maxStamina:1000,...extra};c.EntityService.items.set(id,e);return e}
 function reset(){c.EffectSpawnService.clearAll();c.EntityService.items.clear();now=1000;walls=[];sent=[];return actor('g')}
@@ -72,14 +72,33 @@ test('actual projectile hit redirects only non-piercing single shots to live car
  c.ProjectileImpactService={resolve(){}};const incoming=shot();incoming.travel=100;const pipeline={...service,items:[incoming],contactOrder:()=>[rider],finish(){}};assert.equal(pipeline.processTargets(incoming,0,1100),true);assert.equal(pipeline.items.length,0);assert.equal(hits.at(-1),robot);assert.equal(robot.health,250);assert.equal(rider.health,800);
  robot.alive=false;assert.equal(c.PathCarrierService.projectileTarget(shot(),rider),rider);robot.alive=true;c.PathCarrierService.applyRemote(remote,null);assert.equal(c.PathCarrierService.projectileTarget(shot(),remote),remote);
 });
-test('live drag spends0.7 per distance, idle is free, release has no second charge and no distance cap',()=>{
- const e=reset();c.Training.player=e;pointer={x:100,y:100};const ability=ch.abilities.rmb,press={source:e,ability,now};c.DragPathInputService.start(press,ability.trigger.modules[0]);
- pointer={x:400,y:100};now=1010;c.DragPathInputService.sample(now);assert.equal(e.stamina,790);const state=c.DragPathInputService.state(e,'drag:geopin:rmb');assert.equal(state.totalDistance,300);assert.equal(state.maxDistance,Infinity);
- now=1020;c.DragPathInputService.sample(now);assert.equal(e.stamina,790);pointer={x:900,y:100};now=1030;c.DragPathInputService.sample(now);assert.equal(e.stamina,440);pointer={x:900,y:500};now=1040;c.DragPathInputService.sample(now);assert.equal(e.stamina,160);assert.equal(state.totalDistance,1200);
- const release={source:e,ability,now};assert.equal(c.DragPathInputService.release(release,ability.releaseTrigger.modules[0]),true);assert.equal(release.dragReady,true);assert.equal(e.stamina,160);assert.equal(release.dragDistance,1200);c.Training.player=null;
+test('drag records the whole route, caps the usable part to recovered stamina, and quotes a release cost',()=>{
+ const e=reset();c.Training.player=e;e.stamina=0;pointer={x:100,y:100};const ability=ch.abilities.rmb;
+ c.DragPathInputService.start({source:e,ability,now},ability.trigger.modules[0]);
+ pointer={x:400,y:100};now=1010;c.DragPathInputService.sample(now);
+ assert.equal(e.stamina,0);
+ const state=c.DragPathInputService.state(e,'drag:geopin:rmb');
+ assert.equal(state.totalDistance,300);
+ assert.equal(c.DragPathInputService.releaseData(e,ability).dragDistance,0);
+ e.stamina=70;
+ const partial=c.DragPathInputService.releaseData(e,ability);
+ assert.equal(partial.dragDistance,100);assert.equal(partial.dragPath.at(-1).x,200);
+ e.stamina=280;
+ const release={source:e,ability,now};
+ assert.equal(c.DragPathInputService.release(release,ability.releaseTrigger.modules[0]),true);
+ assert.equal(release.dragDistance,300);assert.equal(release.releaseStaminaCost,210);assert.equal(e.stamina,280);
+ c.Training.player=null;
 });
-test('last release segment uses remaining stamina proportionally and launches paid path at zero stamina',()=>{
- const e=reset();c.Training.player=e;e.stamina=70;pointer={x:100,y:100};const ability=ch.abilities.rmb,press={source:e,ability,now};c.DragPathInputService.start(press,ability.trigger.modules[0]);pointer={x:300,y:100};const release={source:e,ability,now:1010};assert.equal(c.DragPathInputService.release(release,ability.releaseTrigger.modules[0]),true);assert.equal(e.stamina,0);assert.equal(release.dragDistance,100);assert.equal(release.dragPath.at(-1).x,200);assert.equal(release.dragReady,true);
- release.executed=true;c.AbilityModuleService.handlers['movement.path-carrier'](release,()=>{},carrierModule);assert.equal(c.SummonDeployService.entity(e,'butter').health,400);assert.equal(c.Training.fx.at(-1).total,100);assert.equal(c.Training.fx.at(-1).speed,1800);c.Training.player=null;
+test('last unsampled release segment uses the affordable portion of the route',()=>{
+ const e=reset();c.Training.player=e;e.stamina=70;pointer={x:100,y:100};const ability=ch.abilities.rmb;
+ c.DragPathInputService.start({source:e,ability,now},ability.trigger.modules[0]);
+ pointer={x:300,y:100};const release={source:e,ability,now:1010};
+ assert.equal(c.DragPathInputService.release(release,ability.releaseTrigger.modules[0]),true);
+ assert.equal(e.stamina,70);assert.equal(release.releaseStaminaCost,70);assert.equal(release.dragDistance,100);
+ assert.equal(release.dragPath.at(-1).x,200);assert.equal(release.dragReady,true);
+ release.executed=true;c.AbilityModuleService.handlers['movement.path-carrier'](release,()=>{},carrierModule);
+ assert.equal(c.SummonDeployService.entity(e,'butter').health,400);
+ assert.equal(c.Training.fx.at(-1).total,100);assert.equal(c.Training.fx.at(-1).speed,carrierModule.speed);
+ c.Training.player=null;
 });
 console.log('PASS '+count+' path carrier groups');

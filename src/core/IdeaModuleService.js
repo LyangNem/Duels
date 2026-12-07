@@ -72,6 +72,18 @@ const IdeaModuleService=Object.freeze({
    }
   }
  },
+ projectileImpact(event){
+  const {source,geometryOrigin,module,angle,execution,now}=event;
+  if(!execution?.ideaProjectileKey||!source)return;
+  for(const e of EntityService.items.values()){
+   const config=this.config(e);
+   if(!config||!e.alive||!this.allows(config,source)||!EntitySimulationAuthorityService.isLocal(e)||RelationService.relation(e,source)!=='enemy')continue;
+   if(!AreaGeometryService.overlaps(geometryOrigin,module,angle,e.x,e.y,config.range))continue;
+   const state=this.state(e,now),castKey=this.attackKey(source,execution);
+   if(castKey)state.seen.add(castKey);
+   this.observe(e,event,`impact:${source.id}:${execution.ideaProjectileKey}`,now);
+  }
+ },
  update(e,now=performance.now()){
   const config=this.config(e);if(!config||!e.alive||!EntitySimulationAuthorityService.isLocal(e))return;
   const state=this.state(e,now),dt=Math.max(0,Math.min(250,now-state.lastAt));state.lastAt=now;
@@ -80,13 +92,23 @@ const IdeaModuleService=Object.freeze({
   for(const p of ProjectileService.items||[]){
    if(p.tagPaused||!p.source||!this.allows(config,p.source)||RelationService.relation(e,p.source)!=='enemy')continue;
    const a={x:Number(p.prevX??p.x),y:Number(p.prevY??p.y)},b={x:Number(p.x),y:Number(p.y)};
-   if(this.segmentDistance(e,a,b)<=config.range+(Number(p.radius)||0))this.observe(e,p,this.attackKey(p.source,p.volley?.execution)||(p.networkKey?`projectile:${p.networkKey}`:null),now);
+   if(this.segmentDistance(e,a,b)>config.range+(Number(p.radius)||0))continue;
+   const attackKey=this.attackKey(p.source,p.volley?.execution);
+   if(attackKey)state.seen.add(attackKey);
+   this.observe(e,p,p.networkKey?`projectile:${p.source.id}:${p.networkKey}`:null,now);
   }
   const excluded=new Set(['pathCarrier','weaponImage','weaponImageEcho','weaponImagePulse','dodge','justdodge','parry','hitImpactRing','text','damage']);
   for(const f of Training.fx||[]){
    const source=EntityService.items.get(String(f.sourceEntityId||''));if(!source||!this.allows(config,source)||excluded.has(f.type)||RelationService.relation(e,source)!=='enemy'||now<Number(f.start)||now>Number(f.start)+Number(f.dur))continue;
    const a={x:Number(f.x)||0,y:Number(f.y)||0},b={x:Number(f.tx??f.x)||0,y:Number(f.ty??f.y)||0},radius=Math.max(0,Number(f.r)||Number(f.range)||0);
-   if(this.segmentDistance(e,a,b)<=config.range+radius)this.observe(e,f,this.attackKey(source,{attackGroupSequence:f.attackGroupSequence,sequence:f.executionSequence})||(f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null),now);
+   if(this.segmentDistance(e,a,b)>config.range+radius)continue;
+   const key=f.ideaProjectileKey
+    ?`impact:${source.id}:${f.ideaProjectileKey}`
+    :f.installedFieldInstanceId
+    ?`field:${source.id}:${f.installedFieldInstanceId}`
+    :this.attackKey(source,{attackGroupSequence:f.attackGroupSequence,sequence:f.executionSequence})||
+      (f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null);
+   this.observe(e,f,key,now);
   }
   this.invent(e,now);
  }

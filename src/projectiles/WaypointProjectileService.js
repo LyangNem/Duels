@@ -42,12 +42,12 @@ const WaypointProjectileService=Object.freeze({
     if(!source?.actionState)return false;
     return source.actionState.delete(String(key||''));
   },
-  applySegment(projectile,attackId,point,kind='lmb'){
+  applySegment(projectile,attackId,point,kind='lmb',preparedAttack=null){
     const source=projectile?.source;
     if(!source||!point)return false;
-    const base=AbilityService.attackById(source.character,String(attackId||''));
+    const base=preparedAttack||AbilityService.attackById(source.character,String(attackId||''));
     if(!base)return false;
-    const attack=AugmentService.prepareAttack(source,base,performance.now());
+    const attack=preparedAttack||AugmentService.prepareAttack(source,base,performance.now());
     const delivery=AttackModuleService.projectile(attack);
     if(!delivery)return false;
     const cfg=ProjectileModuleService.config(attack);
@@ -96,6 +96,13 @@ const WaypointProjectileService=Object.freeze({
     }
     return true;
   },
+  enqueue(projectile,waypoint,entry){
+    if(waypoint.stopped||!projectile.targetPoint){
+      this.applySegment(projectile,entry.attackId,entry,entry.kind,entry.preparedAttack);
+    }else{
+      waypoint.queue.push(entry);
+    }
+  },
   append(context,module){
     const source=context?.source;
     const projectile=this.projectile(source,module.stateKey);
@@ -117,11 +124,7 @@ const WaypointProjectileService=Object.freeze({
       kind:String(module.commandKind||'lmb')
     };
     waypoint.commandReadyAt[commandKey]=now+Math.max(0,Number(module.commandDelay)||0);
-    if(waypoint.stopped||!projectile.targetPoint){
-      this.applySegment(projectile,entry.attackId,entry,entry.kind);
-    }else{
-      waypoint.queue.push(entry);
-    }
+    this.enqueue(projectile,waypoint,entry);
     source.lastAttackTime=now;
     NaturalHealthRegenActivityService.mark(source,now);
     return true;
@@ -159,7 +162,7 @@ const WaypointProjectileService=Object.freeze({
     if(!waypoint)return false;
     if(waypoint.queue.length){
       const next=waypoint.queue.shift();
-      this.applySegment(projectile,next.attackId,next,next.kind);
+      this.applySegment(projectile,next.attackId,next,next.kind,next.preparedAttack);
     }else{
       waypoint.stopped=true;
       projectile.targetPoint=null;
@@ -250,27 +253,36 @@ const WaypointProjectileService=Object.freeze({
     if(!projectile)return false;
     return projectile.behavior?.waypoint?.presentation?.suppressOwnerAimLine===true;
   },
+  chargeColor(rgb,attack){
+    if(!attack?.charge)return rgb;
+    const progress=Math.max(0,Math.min(1,
+      (Number(attack.resolvedChargeProgress)||0)/ChargedAttackService.maxProgress(attack)
+    ));
+    return rgb.split(',').map(channel=>Math.round(Number(channel)+(255-Number(channel))*progress)).join(',');
+  },
   drawPath(ctx,entity){
     if(!ctx||!entity||Training.player!==entity)return false;
     const projectile=this.activeProjectile(entity);
-    if(!projectile||projectile.behavior?.returning?.phase==='returning')return false;
+    if(projectile?.behavior?.returning?.phase==='returning')return false;
+    if(!projectile)return false;
     const waypoint=this.config(projectile);
     const presentation=waypoint?.presentation||{};
     const points=[];
-    if(projectile.targetPoint){
-      points.push({x:Number(projectile.targetPoint.x)||0,y:Number(projectile.targetPoint.y)||0,kind:waypoint.currentKind||'lmb'});
+    if(projectile?.targetPoint){
+      points.push({x:Number(projectile.targetPoint.x)||0,y:Number(projectile.targetPoint.y)||0,kind:waypoint.currentKind||'lmb',preparedAttack:projectile.attack});
     }
     for(const item of waypoint?.queue||[])points.push(item);
 
     ctx.save();
-    let sx=Number(projectile.x)||0,sy=Number(projectile.y)||0;
+    let sx=projectile?.x??entity.x,sy=projectile?.y??entity.y;
     for(let index=0;index<points.length;index++){
       const point=points[index];
       const isRmb=String(point.kind||'lmb')==='rmb';
-      const color=ColorService.rgbString(
+      const baseColor=ColorService.rgbString(
         isRmb?(presentation.rmbColor||'230,190,50'):(presentation.lmbColor||entity.color),
         isRmb?'230,190,50':'166,59,70'
       );
+      const color=presentation.chargeColor?this.chargeColor(baseColor,point.preparedAttack):baseColor;
       ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(point.x,point.y);
       ctx.setLineDash([6,5]);
       if(index===0){
@@ -283,7 +295,7 @@ const WaypointProjectileService=Object.freeze({
       }
       ctx.strokeStyle=`rgba(${color},${isRmb ? .9 : .8})`;ctx.lineWidth=2.5;ctx.stroke();
       ctx.setLineDash([]);ctx.lineDashOffset=0;
-      const marker=ColorService.rgbString(
+      const marker=presentation.chargeColor?color:ColorService.rgbString(
         isRmb?(presentation.waypointRmbColor||'255,220,80'):(presentation.waypointLmbColor||entity.color),
         isRmb?'255,220,80':'166,59,70'
       );
@@ -294,8 +306,8 @@ const WaypointProjectileService=Object.freeze({
       sx=point.x;sy=point.y;
     }
     const aim=this.targetPoint({source:entity});
-    if(aim){
-      ctx.beginPath();ctx.moveTo(points.length?sx:Number(projectile.x)||0,points.length?sy:Number(projectile.y)||0);ctx.lineTo(aim.x,aim.y);
+    if(aim&&!ChargedAttackService.state(entity)){
+      ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(aim.x,aim.y);
       ctx.strokeStyle='rgba(255,80,80,.2)';ctx.lineWidth=1.5;ctx.stroke();
     }
     ctx.restore();

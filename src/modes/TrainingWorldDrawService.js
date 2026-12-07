@@ -374,74 +374,6 @@ const TrainingWorldDrawService=Object.freeze({
       ctx.translate(worldUiOffsetX,worldUiOffsetY);
 
       {
-        const directionalArc=
-          EntityRingLayoutService
-            .directionalArcIndicatorState(e);
-
-        if(directionalArc.visible){
-          const config=directionalArc.config||{};
-          const radius=
-            EntityRingLayoutService.chargeRadius(e);
-          const lineWidth=
-            Math.max(
-              .5,
-              Number(config.lineWidth)||
-              EntityRingLayoutService.WIDTHS.gauge
-            );
-          const gap=
-            Math.max(
-              0,
-              Math.min(
-                Math.PI/3,
-                Number(config.gap)||0
-              )
-            );
-          const span=
-            Math.max(
-              .05,
-              Math.PI/2-gap
-            );
-
-          for(
-            const direction of
-            CardinalDirectionService.order
-          ){
-            const center=
-              CardinalDirectionService
-                .centerAngle(direction);
-
-            ArcGaugePresentationService.render(
-              ctx,
-              e,
-              1,
-              {
-                radius,
-                startAngle:center-span/2,
-                span,
-                color:
-                  direction===directionalArc.direction
-                    ?String(
-                      config.color||
-                      e.color||
-                      '#ffffff'
-                    )
-                    :String(
-                      config.inactiveColor||
-                      'rgba(255,255,255,.14)'
-                    ),
-                lineWidth,
-                lineCap:String(
-                  config.lineCap||
-                  'butt'
-                ),
-                maxChargeFlash:false
-              }
-            );
-          }
-        }
-      }
-
-      {
         const characterHoldGauge=
           EntityRingLayoutService.characterHoldGaugeState(
             e,
@@ -543,6 +475,7 @@ const TrainingWorldDrawService=Object.freeze({
         // 탭/홀드 입력 게이지는 기존 호 게이지가 모두 그려진 뒤 마지막에 덮어쓴다.
         // 사이엔 절격 홀드는 holdGaugeRequireAvailable로 격 최대 상태에서만 여기까지 온다.
         if(e===runtime.player){
+          RuliRulerPresentationService.drawDistanceGuide(ctx,e);
           PointerHoldInputService.drawHoldGauge(
             ctx,
             e,

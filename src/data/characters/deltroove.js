@@ -82,7 +82,7 @@
       },
       rmb: {
         id: "attack.deltroove.rmb",
-        damageRatio: 2,
+        damageRatio: 1.5,
         cost: 500,
         cd: 1200,
         range: 500,

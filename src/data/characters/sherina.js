@@ -63,8 +63,7 @@
         "duration": 700,
         "costMin": 100,
         "costMax": 200,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false,
+        "costTiming": "release",
         "range": {
           "from": 159.6,
           "to": 798

@@ -38,6 +38,14 @@ const CharacterDataService=Object.freeze({
         if(!Array.isArray(list))throw new Error(`배열이 아닌 개수 참조: ${id}.${path}`);
         return value.$types?list.filter(item=>value.$types.includes(item?.type)).length:list.length;
       }
+      if(Object.prototype.hasOwnProperty.call(value,'$divide')){
+        const numerator=resolvePath(`${path}.$divide.0`);
+        const denominator=resolvePath(`${path}.$divide.1`);
+        if(!Number.isFinite(numerator)||!Number.isFinite(denominator)||denominator===0){
+          throw new Error(`잘못된 나눗셈 참조: ${id}.${path}`);
+        }
+        return numerator/denominator;
+      }
       for(const operation of ['$sum','$product']){
         if(Object.prototype.hasOwnProperty.call(value,operation)){
           const values=value[operation].map((_,index)=>resolvePath(`${path}.${operation}.${index}`));

@@ -757,6 +757,17 @@ const AttackModuleService=Object.freeze({
               source,
               projectile.stateKey
             );
+            const waypoint=this.module(spec,'projectile.waypoint-path');
+            if(previous&&waypoint?.appendExisting===true){
+              const active=WaypointProjectileService.config(previous);
+              if(active&&previous.behavior?.returning?.phase!=='returning'){
+                WaypointProjectileService.enqueue(previous,active,{
+                  x:rawTarget.x,y:rawTarget.y,attackId:spec.id,
+                  kind:waypoint.segmentKind,preparedAttack:spec
+                });
+              }
+              continue;
+            }
             if(previous){
               ProjectileStateService.remove(previous);
             }
@@ -1156,6 +1167,12 @@ const AttackModuleService=Object.freeze({
               areaModule.sweepDirection=String(
                 module.repeatSweepDirections[Math.min(repeatIndex,module.repeatSweepDirections.length-1)]||module.sweepDirection||'clockwise'
               );
+            }
+
+            if(module.centerMode==='projectile'){
+              const projectile=ProjectileStateService.get(source,module.projectileStateKey);
+              if(!projectile)return;
+              areaModule.centerPoint={x:projectile.x,y:projectile.y};
             }
 
             if(String(module.centerMode||'')==='live-aim-point'){
@@ -2287,6 +2304,12 @@ const AttackModuleService=Object.freeze({
           module,
           performance.now()
         );
+        return;
+      }
+
+      if(type==='projectile.waypoint-recall'&&module.when==='after-attack'){
+        const projectile=ProjectileStateService.get(source,module.stateKey);
+        if(projectile)WaypointProjectileService.recall(source,projectile);
         return;
       }
 

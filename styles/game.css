@@ -5836,6 +5836,7 @@ button.ally-character-pick-name:is(:hover,:focus-visible){
 
 /* Keep ban proposal actions visible while the character cards scroll. */
 #scr-character-ban {
+  --ban-dock-overlap:80px;
   overflow:hidden!important;
   padding-bottom:12px!important;
 }
@@ -5851,13 +5852,32 @@ button.ally-character-pick-name:is(:hover,:focus-visible){
   width:100%;
   position:relative;
   z-index:10;
-  margin-top:-80px;
+  margin-top:calc(-1 * var(--ban-dock-overlap));
   min-height:80px;
   box-sizing:border-box;
   padding:10px 0;
   background:#0b1119b8;
   backdrop-filter:blur(10px);
   text-align:center;
+}
+
+/* Keep the scroll track above the action dock while the cards scroll behind it. */
+@supports selector(::-webkit-scrollbar){
+  :is(#scr-select,#scr-start-aug,#scr-room)::-webkit-scrollbar-track:vertical{
+    margin-bottom:var(--ready-dock-space);
+  }
+  #character-ban-screen-grid::-webkit-scrollbar-track:vertical{
+    margin-bottom:var(--ban-dock-overlap);
+  }
+}
+@supports not selector(::-webkit-scrollbar){
+  /* Engines without scroll-track margins end the scrollport above the dock. */
+  :is(#scr-select,#scr-start-aug,#scr-room){
+    bottom:calc(var(--tip-footer-space) + var(--ready-dock-space))!important;
+    padding-bottom:16px!important;
+  }
+  #scr-character-ban{--ban-dock-overlap:0px}
+  #scr-character-ban #character-ban-screen-grid{padding-bottom:12px!important}
 }
 
 #scr-room .room-mode-settings #room-respawn-row[hidden] {
@@ -6112,3 +6132,13 @@ button.ally-character-pick-name:is(:hover,:focus-visible){
   opacity:0;
   background:linear-gradient(180deg,#f2fbff 0%,#f2fbff 52%,transparent 100%);
 }
+
+#cardinal-drag-menu {
+  position:fixed;
+  z-index:150;
+  width:96px;
+  height:96px;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+#cardinal-drag-menu[hidden]{display:none}

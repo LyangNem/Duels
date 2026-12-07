@@ -10,7 +10,6 @@
     classification: {style: 3, range: 0, role: 1},
     stats: {maxHealth: 1100, speed: 4, radius: 20, baseDamage: 100, difficulty: 4},
     desc: "스킬의 사용 방향에 따라 여러가지 마법진을 구사하는 화염 술사 캐릭터",
-    directionalArcIndicator: {color: "#910101", inactiveColor: "rgba(145,1,1,.18)", lineWidth: 3, lineCap: "butt", gap: 0.12},
     tooltipSkills: [
       {key: "ALWAYS", name: "타오르는 불꽃", attack: "lmbExplosion", showCost: false, text: "지속시간 내에 다시 맞히면 화염 피해 중첩"},
       {
@@ -21,28 +20,28 @@
         text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB UP",
+        key: "RMB 드래그 ↑",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
         text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB LEFT",
+        key: "RMB 드래그 ←",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
         text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB DOWN",
+        key: "RMB 드래그 ↓",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
         text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB RIGHT",
+        key: "RMB 드래그 →",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
@@ -374,7 +373,7 @@
         id: "ability.kines.rmb",
         input: "rmb",
         attackId: "attack.kines.protection",
-        inputPolicy: {repeatWhileHeld: false},
+        inputPolicy: {repeatWhileHeld: false, cardinalDragThreshold: 12},
         trigger: {
           type: "trigger",
           event: "input.press",

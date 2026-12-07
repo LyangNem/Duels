@@ -54,3 +54,14 @@ assert.doesNotMatch(row('tinya','RMB DRAG'),/선딜/);
 console.log('PASS counter windup omitted, timed attacks show configured seconds');
 assert.match(row('kanon','STOPPED SPACE/LMB'),/짧게 전진하며 두 번 연속 타격/);
 assert.doesNotMatch(row('kanon','STOPPED SPACE/LMB'),/선딜/);
+
+for(const [id,{html}] of Object.entries(result)){
+  const main=html.split('<section class="duels-tip-group"')[0];
+  const inputKeys=[...main.matchAll(/class="duels-skill-key">\[(?:STOPPED SPACE\/)?(ALWAYS|LMB|RMB|L-Shift)(?=[\s/\]])/g)].map(match=>match[1]);
+  const order=['ALWAYS','LMB','RMB','L-Shift'];
+  assert.deepEqual(inputKeys,[...inputKeys].sort((a,b)=>order.indexOf(a)-order.indexOf(b)),id);
+}
+console.log('PASS all character cards use the same basic input order');
+
+assert.match(plain('raise'),/피해 67~800/);
+assert.match(plain('raise'),/피해 50~600/);

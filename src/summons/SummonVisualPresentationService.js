@@ -176,9 +176,17 @@ const SummonVisualPresentationService=Object.freeze({
       entity.summonSpec?.ownerRangePresentation;
     const owner=EntityService.owner(entity);
 
+    const rangeAnchor=ownerRange?.anchorTarget==='command-anchor'
+      ?EntityService.items.get(SummonAIService.state(entity)?.commandAnchorId)
+      :owner;
+
     if(
       ownerRange&&
-      owner&&
+      rangeAnchor?.alive&&
+      (ownerRange.anchorTarget!=='command-anchor'||
+        TriggerModuleService.matches({type:'trigger',event:'presentation.draw',conditions:[
+          {type:'summon.recipient-is-enemy',stateKey:entity.summonStateKey,invert:true}
+        ]},'presentation.draw',{source:owner,now}))&&
       this.visibleToLocal(
         entity,
         ownerRange
@@ -206,8 +214,8 @@ const SummonVisualPresentationService=Object.freeze({
         ctx.save();
         ctx.beginPath();
         ctx.arc(
-          owner.x,
-          owner.y,
+          rangeAnchor.x,
+          rangeAnchor.y,
           radius,
           0,
           Math.PI*2

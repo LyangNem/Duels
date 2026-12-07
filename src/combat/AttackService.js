@@ -64,6 +64,9 @@ const AttackService=Object.freeze({
     const now=performance.now();
     if(!source?.alive||!spec)return false;
     if(spec.formationCost&&EntitySimulationAuthorityService.isLocal(source)&&CircleFormationService.circleCount(source)<=0)return false;
+    const waypoint=spec.modules?.find(module=>module.type==='projectile.waypoint-path'&&module.appendExisting===true);
+    if(waypoint&&
+      ProjectileStateService.get(source,waypoint.stateKey)?.behavior?.returning?.phase==='returning')return false;
     const stats=CombatStatsService.current(source,now);
     if(
       (!stats.canAct&&(!completedWindup||(typeof AttackWindupService!=='undefined'&&AttackWindupService.hasInterruptingStatus?.(source,now))))||
@@ -190,7 +193,7 @@ const AttackService=Object.freeze({
       ?scaledBaseSpec
       :AttackFeatureTransformService.prepare(source,scaledBaseSpec,now);
     const networkAttackAdjustments={};
-    const spec=options.preparedSpec===true
+    const prepared=options.preparedSpec===true
       ?featurePreparedSpec
       :AugmentService.prepareAttack(
         source,
@@ -207,6 +210,9 @@ const AttackService=Object.freeze({
             null
         }
       );
+    const spec=Number.isFinite(options.releaseStaminaCost)
+      ?{...prepared,cost:options.releaseStaminaCost}
+      :prepared;
     if(
       options.attackResult&&
       typeof options.attackResult==='object'

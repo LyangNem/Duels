@@ -59,7 +59,7 @@
     "lmb": {
       "id": "attack.tadta.lmb",
       "damageRatio": 1,
-      "cost": 350,
+      "cost": 300,
       "cd": 800,
       "range": 480,
       "presentation": {
@@ -145,7 +145,7 @@
             "stateKey": "tadta-vine-damage-zone",
             "anchorMode": "point",
             "shape": "circle",
-            "range": 180,
+            "range": 144,
             "wallPolicy": "block",
             "duration": 4500,
             "targetRelations": [
@@ -170,7 +170,7 @@
       "damageRatio": 2,
       "cost": 0,
       "cd": 0,
-      "range": 180,
+      "range": 144,
       "modules": [
         {
           "type": "delivery.area",
@@ -191,7 +191,7 @@
       "damageRatio": 0,
       "cost": 0,
       "cd": 0,
-      "range": 180,
+      "range": 144,
       "effectsOnly": true,
       "modules": [
         {

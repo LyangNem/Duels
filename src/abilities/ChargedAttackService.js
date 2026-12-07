@@ -2,7 +2,7 @@
 
 
 
-// ChargedAttackService: 홀드 시간·지속 스테미나 소모·릴리스 수치를 하나의 범용 차징 공격 상태로 관리한다.
+// ChargedAttackService: 홀드 시간·공격 발동 비용·릴리스 수치를 하나의 범용 차징 공격 상태로 관리한다.
 const ChargedAttackService=Object.freeze({
   KIND:'charged-attack-state',
   state(entity,stateKey='charge:primary'){
@@ -26,41 +26,34 @@ const ChargedAttackService=Object.freeze({
   resourceProgressCap(entity,state,attack,now=performance.now()){
     const maxProgress=this.maxProgress(attack);
     const charge=attack?.charge||{};
-    const configuredFullCost=Number(charge.fullCost);
+    if(!entity||state?.freeAttack===true)return maxProgress;
 
-    if(
-      !entity||
-      state?.freeAttack===true||
-      !Number.isFinite(configuredFullCost)||
-      configuredFullCost<=0||
-      String(charge.costTiming||'release')==='during-charge'
-    ){
-      return maxProgress;
+    const multiplier=AugmentService.attackAdjustmentTotals(entity,attack,now,{
+      resourceConditionSnapshot:state?.resourceConditionSnapshot
+    }).costMultiplier;
+    if(multiplier<=0)return maxProgress;
+
+    const budget=StaminaService.nominalBudget(entity,now)/multiplier;
+    const minimum=Math.max(0,Number(charge.costMin??attack.cost??0));
+    const maximum=Math.max(minimum,Number(charge.costMax??minimum));
+    const fullCost=Number(charge.fullCost);
+    const stages=charge.costStages||[];
+    const clamp=progress=>Math.max(0,Math.min(maxProgress,progress));
+
+    if(!stages.length&&!Number.isFinite(fullCost)&&maximum>minimum){
+      return clamp((budget-minimum)/(maximum-minimum)*maxProgress);
     }
 
-    const multiplier=
-      AugmentService.attackCostMultiplier(
-        entity,
-        attack,
-        now
-      );
-    const fullCost=Math.max(
-      0,
-      configuredFullCost*multiplier
-    );
-    if(fullCost<=0)return maxProgress;
-
-    const availableBudget=
-      Math.max(0,Number(state?.drained)||0)+
-      StaminaService.nominalBudget(entity,now);
-
-    return Math.max(
-      0,
-      Math.min(
-        maxProgress,
-        availableBudget/fullCost*maxProgress
-      )
-    );
+    const targetCost=Math.max(maximum,Number.isFinite(fullCost)?fullCost:0,
+      ...stages.map(stage=>Number(stage.cost)||0));
+    let cap=targetCost>0?clamp(budget/targetCost*maxProgress):maxProgress;
+    for(const stage of stages){
+      const threshold=Number(stage.progress);
+      if(threshold>0&&Number(stage.cost)>budget+1e-6){
+        cap=Math.min(cap,threshold-1e-6);
+      }
+    }
+    return cap;
   },
   progress(state,attack,now=performance.now()){
     const maxProgress=this.maxProgress(attack);
@@ -215,12 +208,22 @@ const ChargedAttackService=Object.freeze({
     }
 
     const dynamic=this.dynamicSpec(attack,progress);
+    let previewOptions=null;
+    if(attack.previewProjectilePaths===true&&attack.charge.targetPoint===true&&entity===Training.player){
+      const waypoint=attack.modules.find(module=>module.type==='projectile.waypoint-path'&&module.appendExisting===true);
+      const projectile=waypoint&&ProjectileStateService.get(entity,waypoint.stateKey);
+      const projectileOrigin=projectile
+        ?projectile.behavior?.waypoint?.queue?.at(-1)||projectile.targetPoint||projectile
+        :entity;
+      previewOptions={targetPoint:Training.mouseWorld(),projectileOrigin};
+    }
     entity.attackPreview=AttackPreviewService.fromAttack(
       entity,
       dynamic,
       Number.isFinite(state.angle)?state.angle:0,
       now+Math.max(50,GAME_DATA.frameMs*2),
-      entity.attackPreview
+      entity.attackPreview,
+      previewOptions
     );
     return true;
   },
@@ -232,50 +235,18 @@ const ChargedAttackService=Object.freeze({
     if(this.state(source,stateKey))return false;
 
     const now=Number(context.now)||performance.now();
-    const costMultiplier=
-      AugmentService.attackCostMultiplier(
-        source,
-        attack,
-        now
-      );
-    const minimum=
-      Math.max(
-        0,
-        Number(attack.charge.costMin??attack.cost??0)
-      )*costMultiplier;
-    if(
-      context.network!==true&&
-      context.freeAttack!==true
-    ){
+    if(context.network!==true&&context.freeAttack!==true){
       AugmentService.update(source,now);
-      if(!AttackService.canUse(source,{...attack,cost:minimum})){
-        return false;
-      }
+      // Check action availability now and the stamina cost on release.
+      if(!AttackService.canUse(source,attack,{resourcePrepaid:true}))return false;
     }
 
-    const costTiming=String(attack.charge.costTiming||'release');
-    const resourceConditionSnapshot=
-      AugmentService.captureResourceConditionSnapshot(
-        source
-      );
-    let initiallyDrained=0;
-    if(
-      context.network!==true&&
-      context.freeAttack!==true&&
-      costTiming==='during-charge'&&
-      minimum>0
-    ){
-      if(!StaminaService.spend(source,minimum,now))return false;
-      initiallyDrained=minimum;
-    }
-
+    const resourceConditionSnapshot=AugmentService.captureResourceConditionSnapshot(source);
     source.actionState.set(stateKey,{
       kind:this.KIND,
       stateKey,
       attackId:attack.id,
       startedAt:now,
-      lastUpdatedAt:now,
-      drained:initiallyDrained,
       resourceConditionSnapshot,
       freeAttack:context.freeAttack===true,
       frozenProgress:null,
@@ -349,59 +320,6 @@ const ChargedAttackService=Object.freeze({
           );
       }
 
-      if(
-        EntitySimulationAuthorityService.isLocal(entity)&&
-        state.freeAttack!==true&&
-        !Number.isFinite(state.frozenProgress)
-      ){
-        const duration=Math.max(1,Number(charge.duration)||1);
-        const chargeEnd=state.startedAt+duration;
-        const previous=Math.min(state.lastUpdatedAt,chargeEnd);
-        const current=Math.min(now,chargeEnd);
-        const elapsed=Math.max(0,current-previous);
-        state.lastUpdatedAt=now;
-        const costMultiplier=
-          AugmentService.attackCostMultiplier(
-            entity,
-            attack,
-            now
-          );
-        const configuredRate=
-          Math.max(0,Number(charge.drainRate)||0)*
-          costMultiplier;
-        const minCost=
-          Math.max(0,Number(charge.costMin)||0)*
-          costMultiplier;
-        const maxCost=Math.max(
-          minCost,
-          Number(charge.costMax??charge.costMin??0)*
-            costMultiplier
-        );
-        const rate=String(charge.costTiming||'release')==='during-charge'
-          ?Math.max(0,(maxCost-minCost)/(duration/1000))
-          :configuredRate;
-        const request=rate*elapsed/1000;
-        if(request>0){
-          const available=StaminaService.nominalBudget(entity,now);
-          const spend=Math.min(request,available);
-          if(spend>0){
-            StaminaService.spend(entity,spend,now);
-            state.drained+=spend;
-          }
-          if(spend+1e-6<request||StaminaService.nominalBudget(entity,now)<=1e-6){
-            const depletionAt=
-              previous+
-              (rate>0?spend/rate*1000:0);
-            state.frozenProgress=Math.max(
-              0,
-              Math.min(
-                this.maxProgress(attack),
-                (depletionAt-state.startedAt)/duration*this.maxProgress(attack)
-              )
-            );
-          }
-        }
-      }
       this.syncPreview(entity,state,attack,state.angle,now);
       changed=true;
     }
@@ -418,6 +336,7 @@ const ChargedAttackService=Object.freeze({
         module=>AttackModuleService.type(module)==='charge.attack.release'
       )||null;
       return {
+        ...(attack.charge.targetPoint===true?{targetPoint:{...Training.mouseWorld()}}:{}),
         resolvedChargeProgress:this.progress(state,attack,now),
         deferredWhileMovement:
           releaseModule?.deferWhileMovement===true&&
@@ -461,92 +380,26 @@ const ChargedAttackService=Object.freeze({
       :this.progress(state,attack,now);
 
     let resolvedProgress=progress;
-    const costTiming=String(attack.charge.costTiming||'release');
-    if(
-      context.network!==true&&
-      context.freeAttack!==true&&
-      state.freeAttack!==true&&
-      costTiming!=='during-charge'&&
-      !Number.isFinite(state.frozenProgress)
-    ){
-      const costMultiplier=
-        AugmentService.attackCostMultiplier(
-          source,
-          attack,
-          now
-        );
-      const minCost=
-        Math.max(
-          0,
-          Number(attack.charge.costMin??attack.cost??0)
-        )*costMultiplier;
-      const maxCost=Math.max(
-        minCost,
-        (Number(attack.charge.costMax)||Number(attack.charge.costMin??attack.cost??0))*
-          costMultiplier
-      );
-      const availableBudget=Math.max(0,Number(state.drained)||0)+StaminaService.nominalBudget(source,now);
-      const normalizedProgress=maxProgress>0?resolvedProgress/maxProgress:0;
-      const configuredFullCost=Number(attack.charge.fullCost);
-      const stageCost=this.stageCost(attack.charge,resolvedProgress);
-      const hasDiscreteCost=stageCost!==null||Number.isFinite(configuredFullCost);
-      const fullCost=
-        Number.isFinite(configuredFullCost)
-          ?Math.max(minCost,configuredFullCost*costMultiplier)
-          :maxCost;
-      const requestedCost=
-        hasDiscreteCost
-          ?(stageCost!==null?stageCost*costMultiplier:(resolvedProgress>=1?fullCost:minCost))
-          :minCost+(maxCost-minCost)*normalizedProgress;
-
-      // costStages는 단계별 발사 비용, fullCost는 기존 단일 최대 차징 비용이다.
-      // 선택된 단계 비용이 부족하면 하위 공격으로 자동 강등하지 않고
-      // 해당 릴리스를 실패 처리한다. 기존 연속 비용형 차징만 종전처럼
-      // 현재 예산에 맞춰 진행률을 낮춘다.
-      if(
-        hasDiscreteCost&&
-        requestedCost>availableBudget+1e-6
-      ){
-        source.actionState.delete(stateKey);
-        const failedSelfStatus=attack.charge.selfStatus;
-        if(failedSelfStatus?.type){
-          CCService.removeSource(
-            source,
-            String(failedSelfStatus.type),
-            `charge:${stateKey}:self-status`
-          );
-        }
-        source.attackPreview=null;
-        context.handled=true;
-        return false;
-      }
-      if(
-        !hasDiscreteCost&&
-        requestedCost>availableBudget+1e-6&&
-        maxCost>minCost
-      ){
-        resolvedProgress=Math.max(
-          0,
-          Math.min(
-            maxProgress,
-            (availableBudget-minCost)/(maxCost-minCost)*maxProgress
-          )
-        );
-      }
-
-      const resolvedCost=
-        hasDiscreteCost
-          ?(stageCost!==null?stageCost*costMultiplier:(resolvedProgress>=1?fullCost:minCost))
-          :minCost+(maxCost-minCost)*(maxProgress>0?resolvedProgress/maxProgress:0);
-      const remaining=Math.max(0,resolvedCost-state.drained);
-      if(remaining>0){
-        StaminaService.spend(
-          source,
-          remaining,
-          now
-        );
+    const freeAttack=context.freeAttack===true||state.freeAttack===true;
+    const charge=attack.charge;
+    const minCost=Math.max(0,Number(charge.costMin??attack.cost??0));
+    const maxCost=Math.max(minCost,Number(charge.costMax??minCost));
+    const stageCost=this.stageCost(charge,resolvedProgress);
+    const fullCost=Number(charge.fullCost);
+    const discreteCost=stageCost!==null||Number.isFinite(fullCost);
+    if(context.network!==true&&!freeAttack&&!discreteCost&&maxCost>minCost){
+      const multiplier=AugmentService.attackAdjustmentTotals(source,attack,now,{
+        resourceConditionSnapshot:state.resourceConditionSnapshot
+      }).costMultiplier;
+      if(multiplier>0){
+        const budget=StaminaService.nominalBudget(source,now)/multiplier;
+        resolvedProgress=Math.min(resolvedProgress,
+          Math.max(0,(budget-minCost)/(maxCost-minCost)*maxProgress));
       }
     }
+    const cost=discreteCost
+      ?(stageCost??(resolvedProgress>=1?Math.max(minCost,fullCost):minCost))
+      :minCost+(maxCost-minCost)*resolvedProgress/maxProgress;
 
     source.actionState.delete(stateKey);
     const selfStatus=attack.charge.selfStatus;
@@ -558,7 +411,7 @@ const ChargedAttackService=Object.freeze({
       );
     }
     source.attackPreview=null;
-    const spec=this.dynamicSpec(attack,resolvedProgress);
+    const spec={...this.dynamicSpec(attack,resolvedProgress),cost};
     const result=AttackService.execute(
       source,
       spec,
@@ -582,6 +435,7 @@ const ChargedAttackService=Object.freeze({
       context.handled=true;
       context.executed=true;
       context.resolvedAttackId=spec.id;
+      context.resolvedChargeProgress=resolvedProgress;
       if(context.usageTags instanceof Set){
         for(const tag of TagService.attackTags(spec)){
           context.usageTags.add(tag);
@@ -650,15 +504,6 @@ const ChargedAttackService=Object.freeze({
   },
   blocksMovement(entity){
     return false;
-  },
-  allowsStaminaRegen(entity){
-    for(const state of this.states(entity)){
-      const attack=this.attack(entity,state);
-      if(attack?.charge?.staminaRegenDuringCharge===false){
-        return false;
-      }
-    }
-    return true;
   },
   hasGauge(entity){
     for(const state of this.states(entity)){

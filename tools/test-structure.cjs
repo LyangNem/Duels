@@ -145,38 +145,14 @@ test('분할 전 원본 무선 이동11개·하츠하츠 표시 제외 유지',(
  for(const [id,path]of entries){let module=chars[id];for(const key of path.split('.').filter(Boolean))module=module[key];assert.equal(module.presentation,false,id+path);}
  assert.equal(chars.hatsuhats.abilities.rmb.releaseTrigger.modules.find(m=>m.type==='movement.move').presentation,false);
 });
-test('엘린 홀드 게이지 명시 비용0 보존 / 소환750·모드150 분리',()=>{
- const chargeContext=vm.createContext({performance:{now:()=>1000},AbilityService:c.AbilityService,COMBAT_STATUS_DEFS:c.COMBAT_STATUS_DEFS});
- vm.runInContext(fs.readFileSync(path.join(root,'src/abilities/ChargedAttackService.js'),'utf8')+';globalThis.ChargedAttackService=ChargedAttackService;',chargeContext);
- const e=entity();e.character=chars.elin;e.cooldowns=new Map();
- const attack=e.character.attacks.rmb;assert.equal(attack.cost,750);
- assert.equal(e.character.abilities.rmb.holdTrigger.modules[0].amount,150);
- chargeContext.AugmentService={attackCostMultiplier:()=>1,update(){},captureResourceConditionSnapshot:()=>({})};
- chargeContext.AttackService={canUse:(source,spec)=>source.stamina>=spec.cost};
- const service={...chargeContext.ChargedAttackService,syncPreview:()=>true};
- for(const stamina of [0,149,150,200,749,750]){
-  e.stamina=stamina;e.actionState.clear();
-  assert.equal(service.start({source:e,attack,now:1000,angle:0},{stateKey:'hold'}),true,`stamina=${stamina}`);
-  assert.equal(e.stamina,stamina);assert.equal(service.state(e,'hold').drained,0);
- }
- chargeContext.Training={player:e,aimAngle:()=>0,mouseWorld:()=>({x:0,y:0}),use:()=>false};
- chargeContext.CircleFormationService={handlesInput:()=>false,update(){}};
- chargeContext.EntitySimulationAuthorityService={isLocal:()=>false};
- vm.runInContext(fs.readFileSync(path.join(root,'src/input/PointerHoldInputService.js'),'utf8')+';globalThis.PointerHoldInputService=PointerHoldInputService;',chargeContext);
- const pointer={...chargeContext.PointerHoldInputService,holdAvailable:()=>true};
- chargeContext.AbilityService={...c.AbilityService,eventAttack:()=>attack};
- for(const stamina of [150,200,749]){
-  e.stamina=stamina;e.actionState.clear();pointer.state.rmb.held=false;
-  assert.equal(pointer.press('rmb'),true);assert.equal(pointer.state.rmb.held,true);
-  assert.equal(e.stamina,stamina);assert.ok(service.state(e,'charge:elin-rmb-mode'));
- }
- e.stamina=749;e.actionState.clear();
- const omitted={...attack,charge:{duration:200}};
- assert.equal(service.start({source:e,attack:omitted,now:1000},{}),false);
- e.stamina=99;e.actionState.clear();
- assert.equal(service.start({source:e,attack:{...attack,charge:{duration:200,costMin:100}},now:1000},{}),false);
- e.stamina=100;e.actionState.clear();
- assert.equal(service.start({source:e,attack:{...attack,charge:{duration:200,costMin:100}},now:1000},{}),true);
+test('엘린 유령 수동 소환과 우클릭 대상 지정 데이터',()=>{
+ const elin=chars.elin;
+ assert.equal(elin.maxHealth,1200);
+ assert.equal(elin.summons.spirit.maxHealth,1200);
+ assert.equal(elin.attacks.rmb.cost,750);
+ assert.equal(elin.summons.spirit.passWalls,true);
+ assert.equal(elin.abilities.rmb.holdTrigger,undefined);
+ assert.deepEqual(Array.from(elin.abilities.rmb.trigger.modules[0].preferRelations),['ally','self','enemy']);
 });
 load('src/projectiles/ProjectileService.js','ProjectileService');c.MatchModeService={DUEL:'duel'};load('src/network/OnlineDuelService.js','OnlineDuelService');
 test('시아넬리 3종 원격 착탄:시계차±60초/보정20ms·실제 정지 update·표시 alpha·null좌표',()=>{

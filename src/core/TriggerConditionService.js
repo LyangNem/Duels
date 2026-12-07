@@ -761,6 +761,13 @@ const TriggerConditionService=Object.freeze({
       return !state||
         Number(state.destroyedUntil)<=performance.now();
     }
+    if(condition.type==='summon.recipient-is-enemy'){
+      const state=SummonDeployService.state(source,String(condition.stateKey||''),false);
+      const recipient=EntityTargetReferenceService.resolve(state?.recipientEntityId);
+      const isEnemy=source?.alive===true&&state?.active===true&&recipient?.alive===true&&
+        !recipient.hidden&&RelationService.relation(source,recipient)==='enemy';
+      return isEnemy!==(condition.invert===true);
+    }
     if(condition.type==='summon.active'){
       const state=
         SummonDeployService.state(

@@ -8,6 +8,7 @@
     classification: {style: 5, range: 0, role: 6},
     stats: {maxHealth: 1300, speed: 4.25, radius: 20, baseDamage: 100, difficulty: 6},
     desc: "{v:descriptionValues.comboHits}번의 평타를 모두 적중시키며 채운 스킬로 한방에 적을 처형하는 캐릭터",
+    killRewardProgress: {stateKey: "cyien-gyeok", operation: "set-max", max: characterValue("attacks.lmb.modules.1.max")},
     tagPersistentActionStateKeys: ["cyien-gyeok"],
     conditionalTargetLinks: [
       {
@@ -46,7 +47,7 @@
 ],
     "tooltipKeywords": ["절격", "격"],
   tooltipSkills: [
-      {key: "ALWAYS", name: "격의 차이", attack: "rmbCharged", showCost: false, text: "격이 가득 차면 절격 활성화"},
+      {key: "ALWAYS", name: "격의 차이", attack: "rmbCharged", showCost: false, text: "격이 가득 차면 절격 활성화", effects: [{values: [{type: "neutral", text: "적 처치 시 격 최대 충전"}]}]},
       {
         key: "LMB",
         name: "양손 단검",

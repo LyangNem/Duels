@@ -76,52 +76,6 @@ const EntityRingLayoutService=Object.freeze({
     return config&&typeof config==='object'?config:null;
   },
 
-  directionalArcIndicatorConfig(entity){
-    const config=
-      entity?.character?.directionalArcIndicator;
-    return config&&typeof config==='object'
-      ?config
-      :null;
-  },
-
-  directionalArcIndicatorState(entity){
-    if(
-      !this.canViewPrivateGauge(entity)||
-      entity!==Training.player||
-      !entity?.alive||
-      entity.hidden
-    ){
-      return {
-        visible:false,
-        direction:'right',
-        centerAngle:0
-      };
-    }
-
-    const config=
-      this.directionalArcIndicatorConfig(entity);
-    if(!config){
-      return {
-        visible:false,
-        direction:'right',
-        centerAngle:0
-      };
-    }
-
-    const direction=
-      CardinalDirectionService.resolve(
-        Training.aimAngle()
-      );
-
-    return {
-      visible:true,
-      direction,
-      centerAngle:
-        CardinalDirectionService.centerAngle(direction),
-      config
-    };
-  },
-
   characterHoldGaugeState(entity,now=performance.now()){
     if(!this.canViewPrivateGauge(entity)){
       return {visible:false,ratio:0,full:false};
@@ -362,7 +316,6 @@ const EntityRingLayoutService=Object.freeze({
           ChannelAttackService.hasGauge(entity)||
           ProgressStateService.hasGauge(entity)||
           this.characterHoldGaugeVisible(entity,now)||
-          this.directionalArcIndicatorState(entity).visible||
           (
             typeof CircleFormationService!=='undefined'&&
             CircleFormationService

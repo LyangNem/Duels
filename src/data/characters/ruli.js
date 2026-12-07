@@ -8,8 +8,6 @@
     stats: {maxHealth: 1100, speed: 4, radius: 20, baseDamage: 500, difficulty: 4},
     desc: "정확한 거리를 가늠하며 전투하는 캐릭터",
     tagPersistentActionStateKeys: ["ruli-range-stage"],
-    adjustClickRadius: 220,
-    worldGaugeModules: [{type:"range.circle",range:characterValue("adjustClickRadius"),visibility:"owner",color:characterValue("color"),alpha:0.48,lineWidth:1.5,dash:[5,5]}],
     worldEffectModules: [
   {
     "type": "effect.spawn",
@@ -26,9 +24,8 @@
   }
 ],
     tooltipSkills: [
-      {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB NEAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 감소"},
-      {key: "RMB FAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 증가"},
+      {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격. 가까울수록 빠르게 도달", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "RMB", name: "줄자 조절", attack: "rangeAdjust", text: "홀드 중 커서를 멀리 옮기면 사거리 증가, 가까이 옮기면 감소", costText: "스테미나 {v:attacks.rangeAdjust.cost}/단계"},
       {
         key: "L-Shift",
         name: "되감기",
@@ -60,6 +57,18 @@
               to: characterSum(characterValue("rulerPresentation.originDistance"), characterValue("rulerPresentation.stageDistance", 6))
             },
             {
+              type: "delivery.area",
+              property: "travelDelay",
+              from: characterProduct(characterValue("rulerPresentation.strikeDurationMin"), characterValue("rulerPresentation.travelFraction")),
+              to: characterProduct(characterValue("rulerPresentation.strikeDurationMax"), characterValue("rulerPresentation.travelFraction"))
+            },
+            {
+              type: "effect.spawn",
+              property: "duration",
+              from: characterValue("rulerPresentation.strikeDurationMin"),
+              to: characterValue("rulerPresentation.strikeDurationMax")
+            },
+            {
               type: "effect.spawn",
               property: "stage",
               from: characterValue("rulerPresentation.minStage"),
@@ -77,7 +86,7 @@
             centerDistance: characterValue("rulerPresentation.originDistance"),
             rectCenterMode: "center",
             wallPolicy: "block",
-            travelDelay: characterProduct(characterValue("rulerPresentation.strikeDuration"), characterValue("rulerPresentation.travelFraction")),
+            travelDelay: characterProduct(characterValue("rulerPresentation.strikeDurationMin"), characterValue("rulerPresentation.travelFraction")),
             geometryOriginMode: "cast-source",
             visual: false
           },
@@ -92,7 +101,7 @@
             strikeLength: characterValue("rulerPresentation.halfWidth", 2),
             strikeWidth: characterValue("rulerPresentation.depth"),
             color: "230,221,133",
-            duration: characterValue("rulerPresentation.strikeDuration"),
+            duration: characterValue("rulerPresentation.strikeDurationMin"),
             travelFraction: characterValue("rulerPresentation.travelFraction"),
             targetFromAreaCenter: true,
             syncAreaRectGeometry: true,
@@ -104,7 +113,7 @@
       rangeAdjust: {
         id: "attack.ruli.range-adjust",
         damageRatio: 0,
-        cost: 0,
+        cost: 40,
         cd: 10,
         range: 0,
         presentation: {suppressAttackFeedback: true},
@@ -175,7 +184,7 @@
         id: "ability.ruli.rmb",
         input: "rmb",
         attackId: "attack.ruli.range-adjust",
-        inputPolicy: {repeatWhileHeld: false},
+        inputPolicy: {repeatWhileHeld: false, distanceDragStep: characterValue("rulerPresentation.stageDistance")},
         trigger: {
           type: "trigger",
           event: "input.press",
@@ -188,28 +197,14 @@
           modules: [
             {
               type: "state.progress",
-              onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
+              inputStep: true,
+              spendAttackCost: true,
+              onChangeModes: [{type: "mode.toggle", stateKey: "ruli-measure-motion", values: ["a", "b"], step: 1}],
               stateKey: "ruli-range-stage",
-              operation: "subtract",
-              conditions: [{type: "aim.point-distance-lte", value: characterValue("adjustClickRadius")},
-                {type: "state.progress-gte", stateKey: "ruli-range-stage", value: characterSum(characterValue("rulerPresentation.minStage"), 1)}],
-              amount: 1,
               initial: characterValue("rulerPresentation.minStage"),
-              max: characterValue("rulerPresentation.maxStage"),
-              blocksStaminaRegen: false
-            },
-            {
-              type: "state.progress",
-              onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
-              stateKey: "ruli-range-stage",
-              operation: "add",
-              conditions: [{type: "aim.point-distance-gt", value: characterValue("adjustClickRadius")}],
-              amount: 1,
-              initial: characterValue("rulerPresentation.minStage"),
-              max: characterValue("rulerPresentation.maxStage"),
-              blocksStaminaRegen: false
-            },
-            {type: "action.attack"}
+              min: characterValue("rulerPresentation.minStage"),
+              max: characterValue("rulerPresentation.maxStage")
+            }
           ]
         }
       },
@@ -247,7 +242,8 @@
       }
     },
     rulerPresentation: {
-      strikeDuration: 300,
+      strikeDurationMin: 140,
+      strikeDurationMax: 300,
       travelFraction: 0.45,
       stateKey: "ruli-range-stage",
       stageAttackId: "attack.ruli.lmb",

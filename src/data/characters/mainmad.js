@@ -50,20 +50,19 @@
         "duration": 1000,
         "costMin": 150,
         "costMax": 400,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false,
+        "costTiming": "release",
         "damageRatio": {
           "from": {
             "$ref": "attacks.lmb.damageRatio"
           },
-          "to": 6,
+          "to": 8,
           "step": 0.5
         },
         "range": {
           "from": {
             "$ref": "attacks.lmb.range"
           },
-          "to": 200
+          "to": 240
         },
         "gauge": true,
         "preview": {

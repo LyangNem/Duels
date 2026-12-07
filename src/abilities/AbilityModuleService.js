@@ -2,10 +2,11 @@
 
 const AbilityModuleService=Object.freeze({
   targetEligible(source,target,attack,module){
-    return !!(target?.alive&&target!==source&&
+    return !!(target?.alive&&!target.hidden&&(target!==source||module.includeSource===true)&&
       (module.targetRelations||['ally']).includes(RelationService.relation(source,target))&&
       (!Array.isArray(module.targetKinds)||module.targetKinds.includes(target.kind))&&
-      Math.hypot(target.x-source.x,target.y-source.y)<=Math.max(0,Number(attack?.range)||0)&&
+      (module.unlimitedRange===true||Math.hypot(target.x-source.x,target.y-source.y)<=Math.max(0,Number(attack?.range)||0))&&
+      (module.friendlyRequiresResource!=='stamina'||RelationService.relation(source,target)==='enemy'||target.maxStamina>0)&&
       (module.requireClearPath!==true||!WorldGeometryService.segmentBlocked(source.x,source.y,target.x,target.y,Math.max(0,Number(source.radius)||0))));
   },
   targetPointerRadius(target,module){
@@ -39,7 +40,8 @@ const AbilityModuleService=Object.freeze({
         if(!chosen){context.handled=true;return;}
       }else{
         for(const target of EntityService.items.values()){
-          if(!AbilityModuleService.targetEligible(source,target,context.attack,module))continue;
+          if(!AbilityModuleService.targetEligible(source,target,context.attack,module)||
+            StealthPresentationService.state(source,target).hideWorldUi)continue;
           const distance=Math.hypot(target.x-point.x,target.y-point.y);
           if(distance>AbilityModuleService.targetPointerRadius(target,module))continue;
           const priorities=module.preferRelations||[];const rank=t=>{const i=priorities.indexOf(RelationService.relation(source,t));return i<0?priorities.length:i;};
@@ -1614,6 +1616,25 @@ const AbilityModuleService=Object.freeze({
         return;
       }
 
+      if(module.inputStep===true){
+        const source=context.source;
+        const current=ProgressStateService.state(source,module.stateKey)?.value??module.initial;
+        const step=Number(context.modeStep)<0?-1:1;
+        const value=Math.max(module.min,Math.min(module.max,current+step));
+        if(value!==current){
+          if(module.spendAttackCost===true&&context.network!==true){
+            const attack=AugmentService.prepareAttack(source,context.attack,context.now);
+            if(!attack||!StaminaService.spend(source,attack.cost,context.now)){
+              next();
+              return;
+            }
+          }
+          context.executed=ProgressStateService.apply(source,{...module,operation:'set',value});
+        }
+        next();
+        return;
+      }
+
       const applied=
         ProgressStateService.apply(
           context.source,
@@ -1745,6 +1766,11 @@ const AbilityModuleService=Object.freeze({
     },
 
     'movement.move'(context,next,module){
+      if(module.pathSource==='drag-path'&&context.executed!==true){
+        next();
+        return;
+      }
+
       const target=module.target||null;
       let targetObject=null;
       let runtimeDistance=null;

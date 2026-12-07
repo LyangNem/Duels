@@ -457,8 +457,8 @@ const AttackPreviewService=Object.freeze({
       Number.isFinite(Number(options.targetPoint.x))&&
       Number.isFinite(Number(options.targetPoint.y))
     ){
-      const sx=Number(source.x)||0;
-      const sy=Number(source.y)||0;
+      const sx=Number((options.projectileOrigin||source).x)||0;
+      const sy=Number((options.projectileOrigin||source).y)||0;
       let tx=Number(options.targetPoint.x);
       let ty=Number(options.targetPoint.y);
       let dx=tx-sx;
@@ -469,7 +469,7 @@ const AttackPreviewService=Object.freeze({
         Number(preparedAttack?.range)||0
       );
 
-      if(maxRange>0&&targetDistance>maxRange){
+      if(projectileModule.targetPointClampToAttackRange!==false&&maxRange>0&&targetDistance>maxRange){
         const ratio=maxRange/Math.max(.001,targetDistance);
         tx=sx+dx*ratio;
         ty=sy+dy*ratio;
@@ -547,6 +547,8 @@ const AttackPreviewService=Object.freeze({
 
       preview.parts.push({
         type:'projectile-path',
+        anchorX:sx,
+        anchorY:sy,
         angle:mainAngle,
         range:mainRange,
         halfWidth:projectileRadius,

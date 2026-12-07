@@ -124,8 +124,8 @@
       "id": "attack.shello.rmb",
       "damageRatio": 0,
       "cost": 200,
-      "cd": 650,
-      "range": 92,
+      "cd": 433.3333333333333,
+      "range": 147.2,
       "effectsOnly": true,
       "modules": [
         {
@@ -272,7 +272,7 @@
       "modules": [
         {
           "type": "delivery.range-projectile",
-          "speed": 19.64,
+          "speed": 26.514,
           "radius": 48,
           "wallCollisionMode": "center"
         },

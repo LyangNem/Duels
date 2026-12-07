@@ -1,6 +1,6 @@
 // One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:40, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
+  protocol:55, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},

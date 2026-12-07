@@ -227,7 +227,89 @@ const PointerHoldInputService=Object.freeze({
       current.holdRepeatTimer=null;
     }
   },
-  press(slot){
+  relativePointer(source){
+    const point=Training.mouseWorld();
+    return {x:point.x-source.x,y:point.y-source.y};
+  },
+  updateDistanceDrag(source,ability,current,slot){
+    const drag=current.distanceDrag;
+    if(!drag||!source?.alive||drag.source!==source||drag.ability!==ability)return;
+    const point=this.relativePointer(source);
+    const stepDistance=ability.inputPolicy.distanceDragStep;
+    let distance=Math.hypot(point.x,point.y);
+
+    if(!drag.axis&&drag.radialOffset===undefined){
+      const previous=drag.previous;
+      const dx=point.x-previous.x,dy=point.y-previous.y;
+      const travel=Math.hypot(dx,dy);
+      const inward=-(previous.x*dx+previous.y*dy);
+      if(travel>0&&inward>0){
+        const fraction=Math.min(1,inward/(travel*travel));
+        const closest=Math.hypot(previous.x+fraction*dx,previous.y+fraction*dy);
+        if(closest<=stepDistance){
+          // Continue along the incoming drag through the character, even between samples.
+          const x=-dx/travel,y=-dy/travel;
+          const offset=Math.hypot(previous.x,previous.y)-(previous.x*x+previous.y*y);
+          drag.axis={x,y,offset};
+        }
+      }
+    }
+    if(drag.axis){
+      const projection=point.x*drag.axis.x+point.y*drag.axis.y;
+      if(projection<=-stepDistance){
+        // Past the crossing, follow the live aim again without jumping in distance.
+        const previousProjection=drag.previous.x*drag.axis.x+drag.previous.y*drag.axis.y;
+        const fraction=(previousProjection+stepDistance)/(previousProjection-projection);
+        const crossingX=drag.previous.x+(point.x-drag.previous.x)*fraction;
+        const crossingY=drag.previous.y+(point.y-drag.previous.y)*fraction;
+        drag.radialOffset=drag.axis.offset-stepDistance+Math.hypot(crossingX,crossingY);
+        drag.axis=null;
+      }else{
+        distance=projection+drag.axis.offset;
+      }
+    }
+    if(drag.radialOffset!==undefined){
+      distance=drag.radialOffset-Math.hypot(point.x,point.y);
+    }
+    drag.previous=point;
+
+    const steps=Math.trunc((distance-drag.anchor)/stepDistance);
+    if(!steps)return;
+    drag.anchor+=steps*stepDistance;
+    const modeStep=Math.sign(steps);
+    for(let count=0;count<Math.abs(steps);count++){
+      if(!Training.use(slot,null,{modeStep,requireExecution:true})){
+        drag.anchor=distance;
+        break;
+      }
+    }
+  },
+  cardinalDragAngle(source,slot,pointer=null){
+    const drag=this.state[slot]?.cardinalDrag;
+    if(!drag||!source?.alive||drag.source!==source||
+      drag.ability!==source.character?.abilities?.[slot])return null;
+    const dx=(pointer?.clientX??Training.mouse.x)-drag.x;
+    const dy=(pointer?.clientY??Training.mouse.y)-drag.y;
+    return Math.hypot(dx,dy)>=drag.threshold?Math.atan2(dy,dx):null;
+  },
+  updateCardinalDragMenu(source){
+    const menu=document.getElementById('cardinal-drag-menu');
+    if(!menu)return;
+    const drag=this.state.rmb.cardinalDrag;
+    const visible=source?.alive&&drag?.source===source&&drag.ability===source.character?.abilities?.rmb;
+    menu.hidden=!visible;
+    if(!visible)return;
+    const angle=this.cardinalDragAngle(source,'rmb');
+    menu.style.left=`${drag.x}px`;
+    menu.style.top=`${drag.y}px`;
+    const direction=angle===null?'':CardinalDirectionService.resolve(angle);
+    menu.dataset.direction=direction;
+    if(drag.drawnDirection!==direction){
+      AreaCircleEffectPresentationService.drawDirectionalGuide(menu,source.character.color,direction);
+      drag.drawnDirection=direction;
+    }
+  },
+  press(slot,pointer=null){
     const current=this.state[slot];
     const source=Training.player;
     const ability=source?.character?.abilities?.[slot];
@@ -275,6 +357,23 @@ const PointerHoldInputService=Object.freeze({
       source,
       ability
     );
+
+    if(ability.inputPolicy?.cardinalDragThreshold>0){
+      current.cardinalDrag={
+        source,ability,
+        x:pointer?.clientX??Training.mouse.x,
+        y:pointer?.clientY??Training.mouse.y,
+        threshold:ability.inputPolicy.cardinalDragThreshold
+      };
+      this.updateCardinalDragMenu(source);
+      return true;
+    }
+
+    if(ability.inputPolicy?.distanceDragStep>0){
+      const previous=this.relativePointer(source);
+      current.distanceDrag={source,ability,previous,anchor:Math.hypot(previous.x,previous.y)};
+      return true;
+    }
 
     if(ability.inputPolicy?.deferTapUntilRelease===true){
       this.startHoldRepeatProgress(source,ability,current);
@@ -327,13 +426,25 @@ const PointerHoldInputService=Object.freeze({
 
     return Training.use(slot);
   },
-  release(slot,triggerRelease=true){
+  release(slot,triggerRelease=true,pointer=null){
     const current=this.state[slot];
     if(!current)return false;
 
     const wasHeld=current.held;
     const source=Training.player;
     const ability=source?.character?.abilities?.[slot];
+
+    const cardinalDrag=current.cardinalDrag;
+    const cardinalAngle=cardinalDrag&&triggerRelease
+      ?this.cardinalDragAngle(source,slot,pointer)
+      :null;
+    current.cardinalDrag=null;
+    if(cardinalDrag)this.updateCardinalDragMenu(source);
+
+    if(current.distanceDrag){
+      if(triggerRelease)this.updateDistanceDrag(source,ability,current,slot);
+      current.distanceDrag=null;
+    }
 
     if(
       source&&
@@ -371,6 +482,9 @@ const PointerHoldInputService=Object.freeze({
       performance.now()-Number(current.pressedAt)>=Math.max(1,Number(ability.inputPolicy.holdThresholdMs)||300)&&
       this.holdAvailable(source,ability)
     );
+    if(wasHeld&&tapHoldSplit&&ability.inputPolicy.holdPreviewOnComplete===true&&holdConsumed){
+      source.attackPreview=null;
+    }
     const wheelConsumed=current.wheelConsumed===true;
     const holdRepeatTicks=Number(current.holdRepeatTicks)||0;
     this.clearHoldRepeatProgress(current);
@@ -382,6 +496,10 @@ const PointerHoldInputService=Object.freeze({
     current.wheelConsumed=false;
     current.holdRepeatTicks=0;
     current.holdRepeatLastStepAt=0;
+
+    if(cardinalDrag){
+      return cardinalAngle===null||Training.use(slot,cardinalAngle,{requireExecution:true});
+    }
 
     if(wasHeld&&wheelConsumed){
       this.clearHoldGauge(source,ability);
@@ -461,9 +579,11 @@ const PointerHoldInputService=Object.freeze({
   },
   holdGaugePresentationState(source,now=performance.now()){
     if(!source)return {visible:false,ratio:0,full:false};
-    const current=this.state.rmb;
-    const ability=
-      source.character?.abilities?.rmb;
+    const slot=source.character?.abilities?.lmb?.inputPolicy?.holdGauge===true&&this.state.lmb.held
+      ?'lmb'
+      :'rmb';
+    const current=this.state[slot];
+    const ability=source.character?.abilities?.[slot];
 
     const retained=now<Number(current?.gaugeRetainUntil||0);
     if(
@@ -532,6 +652,7 @@ const PointerHoldInputService=Object.freeze({
   },
   update(now=performance.now()){
     const source=Training.player;
+    if(this.state.rmb.cardinalDrag)this.updateCardinalDragMenu(source);
     if(!source?.alive)return;
 
     CircleFormationService.update(
@@ -555,6 +676,11 @@ const PointerHoldInputService=Object.freeze({
       const ability=
         source.character
           ?.abilities?.[slot];
+
+      if(current.distanceDrag){
+        this.updateDistanceDrag(source,ability,current,slot);
+        continue;
+      }
 
       // A press can create a repeat-blocking state itself (alternate skill).
       // Latch it until release so expiry cannot turn that click into a primary.

@@ -43,7 +43,7 @@
   "attacks": {
     "lmb": {
       "id": "attack.dazbin.lmb",
-      "damageRatio": 1,
+      "damageRatio": 0.8333333333333334,
       "cost": 250,
       "cd": 380,
       "range": 650,
@@ -120,7 +120,7 @@
     },
     "counter": {
       "id": "attack.dazbin.counter",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.3333333333333333,
       "cost": 0,
       "cd": 300,
       "range": 4000,

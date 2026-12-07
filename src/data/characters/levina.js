@@ -19,39 +19,68 @@
   "desc": "악마의 삼지창을 조종해 적을 공격하는 캐릭터",
   "tooltipSkills": [
     {
-      "key": "LMB",
+      "key": "LMB HOLD",
       "name": "삼지창",
       "attack": "lmb",
-      "text": "창이 이동할 경로 지정. 창은 벽과 적을 통과", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "창의 경로 지정. 최대 0.5초 홀드로 창 이동속도 최대 100% 증가",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "RMB",
       "name": "악마의 거래",
       "attack": "rmb",
-      "text": "창의 경로를 지정해 탄속과 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
+      "text": "창 주변을 즉시 공격하고 창 회수",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "L-Shift",
       "name": "영혼의 계약",
       "attack": "counter",
-      "text": "창 위치로 순간이동. 출발점과 도착점에서 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "창 위치로 순간이동. 출발점과 도착점에서 공격. 창 회수",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "attacks": {
     "lmb": {
       "id": "attack.levina.lmb",
-      "damageRatio": 1,
+      "previewProjectilePaths": true,
+      "damageRatio": 1.5,
       "cost": 100,
-      "cd": 300,
+      "cd": 100,
       "range": 700,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 13.248,
+          "speed": 19.32,
           "radius": 12,
-          "hitRadius": {
-            "$ref": "attacks.lmb.modules.0.radius"
-          },
+          "hitRadius": 18,
           "targetPoint": true,
           "targetPointClampToAttackRange": false,
           "stateKey": "levina-spear"
@@ -72,16 +101,17 @@
           "type": "projectile.waypoint-path",
           "stateKey": "levina-spear",
           "segmentKind": "lmb",
-          "holdStateKey": "levina-spear-recall-hold",
           "returnLockAttackId": "attack.levina.lmb",
-          "returnLockDuration": 300,
+          "returnLockDuration": {"$ref": "attacks.lmb.cd"},
           "presentation": {
             "lmbColor": "166,59,70",
+            "chargeColor": true,
             "rmbColor": "230,190,50",
             "waypointLmbColor": "166,59,70",
             "waypointRmbColor": "255,220,80",
             "suppressOwnerAimLine": true
-          }
+          },
+          "appendExisting": true
         },
         {
           "type": "projectile.presentation",
@@ -105,171 +135,40 @@
       ],
       "tags": [
         "평타"
-      ]
+      ],
+      "charge": {
+        "duration": 500,
+        "preview": true,
+        "gauge": true,
+        "costMin": 100,
+        "costMax": 200,
+        "projectileSpeed": {
+          "from": 19.32,
+          "to": 38.64
+        },
+        "targetPoint": true
+      }
     },
     "rmb": {
       "id": "attack.levina.rmb",
       "damageRatio": 2.5,
-      "cost": 200,
+      "cost": 600,
       "cd": 300,
-      "range": 700,
+      "range": 120,
       "modules": [
         {
-          "type": "delivery.projectile",
-          "speed": 19.32,
-          "radius": 12,
-          "hitRadius": 18,
-          "targetPoint": true,
-          "targetPointClampToAttackRange": false,
+          "type": "delivery.area",
+          "shape": "circle",
+          "range": 120,
+          "centerMode": "projectile",
+          "projectileStateKey": "levina-spear",
+          "wallPolicy": "block",
+          "color": "166,59,70"
+        },
+        {
+          "type": "projectile.waypoint-recall",
+          "when": "after-attack",
           "stateKey": "levina-spear"
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.return",
-          "stateKey": "levina-spear",
-          "returnAttackId": "attack.levina.return-rmb",
-          "speed": 23,
-          "damageOnReturn": true
-        },
-        {
-          "type": "projectile.waypoint-path",
-          "stateKey": "levina-spear",
-          "segmentKind": "rmb",
-          "holdStateKey": "levina-spear-recall-hold",
-          "returnLockAttackId": "attack.levina.lmb",
-          "returnLockDuration": 300,
-          "presentation": {
-            "lmbColor": "166,59,70",
-            "rmbColor": "230,190,50",
-            "waypointLmbColor": "166,59,70",
-            "waypointRmbColor": "255,220,80",
-            "suppressOwnerAimLine": true
-          }
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 26,
-          "speed": 10,
-          "oncePerExecution": false
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
-        }
-      ],
-      "tags": [
-        "스킬"
-      ]
-    },
-    "lmbPath": {
-      "id": "attack.levina.lmb-path",
-      "damageRatio": 1,
-      "cost": 0,
-      "cd": 0,
-      "range": 700,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "speed": 13.248,
-          "radius": 12,
-          "hitRadius": {
-            "$ref": "attacks.lmbPath.modules.0.radius"
-          }
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
-        }
-      ],
-      "tags": [
-        "평타"
-      ]
-    },
-    "rmbPath": {
-      "id": "attack.levina.rmb-path",
-      "damageRatio": 2.5,
-      "cost": 0,
-      "cd": 0,
-      "range": 700,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "speed": 19.32,
-          "radius": 12,
-          "hitRadius": 18
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 26,
-          "speed": 10,
-          "oncePerExecution": false
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
         }
       ],
       "tags": [
@@ -278,7 +177,7 @@
     },
     "returnLmb": {
       "id": "attack.levina.return-lmb",
-      "damageRatio": 1,
+      "damageRatio": 1.5,
       "cost": 0,
       "cd": 0,
       "range": 700,
@@ -288,9 +187,7 @@
           "phase": "returning",
           "speed": 23,
           "radius": 12,
-          "hitRadius": {
-            "$ref": "attacks.returnLmb.modules.0.radius"
-          }
+          "hitRadius": 18
         },
         {
           "type": "projectile.pierce",
@@ -319,57 +216,6 @@
       ],
       "tags": [
         "평타"
-      ]
-    },
-    "returnRmb": {
-      "id": "attack.levina.return-rmb",
-      "damageRatio": 1,
-      "cost": 0,
-      "cd": 0,
-      "range": 700,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "phase": "returning",
-          "speed": 23,
-          "radius": 12,
-          "hitRadius": 18
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 26,
-          "speed": 10,
-          "oncePerExecution": false
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
-        }
-      ],
-      "tags": [
-        "스킬"
       ]
     },
     "counter": {
@@ -385,27 +231,8 @@
           "range": {
             "$ref": "attacks.counter.range"
           },
-          "wallPolicy": "block"
-        },
-        {
-          "type": "effect.spawn",
-          "when": "after-attack",
-          "renderType": "areaCircle",
-          "position": "source",
-          "range": {
-            "$ref": "attacks.counter.range"
-          },
-          "r": {
-            "$ref": "attacks.counter.range"
-          },
-          "color": "166,59,70",
-          "fillAlpha": 0.1,
-          "strokeAlpha": 0.95,
-          "lineWidth": 2.5,
-          "durationFrames": 14,
-          "animation": true,
-          "clipToAttackArea": true,
-          "replaceAutoAreaEffect": true
+          "wallPolicy": "block",
+          "color": "166,59,70"
         },
         {
           "type": "movement.move",
@@ -426,6 +253,11 @@
             "attack.levina.counter-arrival"
           ],
           "presentation": false
+        },
+        {
+          "type": "projectile.waypoint-recall",
+          "when": "after-attack",
+          "stateKey": "levina-spear"
         }
       ],
       "tags": [
@@ -445,7 +277,8 @@
           "range": {
             "$ref": "attacks.counterArrival.range"
           },
-          "wallPolicy": "block"
+          "wallPolicy": "block",
+          "color": "166,59,70"
         },
         {
           "type": "movement.neutralize-knockback",
@@ -454,26 +287,6 @@
           "distance": 84,
           "speed": 10,
           "oncePerExecution": true
-        },
-        {
-          "type": "effect.spawn",
-          "when": "after-attack",
-          "renderType": "areaCircle",
-          "position": "source",
-          "range": {
-            "$ref": "attacks.counterArrival.range"
-          },
-          "r": {
-            "$ref": "attacks.counterArrival.range"
-          },
-          "color": "166,59,70",
-          "fillAlpha": 0.1,
-          "strokeAlpha": 0.95,
-          "lineWidth": 2.5,
-          "durationFrames": 14,
-          "animation": true,
-          "clipToAttackArea": true,
-          "replaceAutoAreaEffect": true
         }
       ],
       "tags": [
@@ -503,20 +316,8 @@
         ],
         "modules": [
           {
-            "type": "projectile.waypoint-path",
-            "action": "hold-start",
-            "stateKey": "levina-spear",
-            "holdStateKey": "levina-spear-recall-hold",
-            "threshold": 300,
-            "blockFallbackWhenExists": true,
-            "automaticCommandAttackId": "attack.levina.lmb-path",
-            "automaticCommandKind": "lmb",
-            "automaticCommandCost": 0,
-            "automaticCommandDelay": 300,
-            "automaticCommandKey": "lmb"
-          },
-          {
-            "type": "action.attack"
+            "type": "charge.attack.start",
+            "stateKey": "charge:primary"
           }
         ]
       },
@@ -534,17 +335,13 @@
         ],
         "modules": [
           {
-            "type": "projectile.waypoint-path",
-            "action": "hold-release",
-            "stateKey": "levina-spear",
-            "holdStateKey": "levina-spear-recall-hold",
-            "threshold": 300,
-            "commandAttackId": "attack.levina.lmb-path",
-            "commandKind": "lmb",
-            "commandCost": 100,
-            "commandDelay": 300
+            "type": "charge.attack.release",
+            "stateKey": "charge:primary"
           }
         ]
+      },
+      "inputPolicy": {
+        "repeatWhileHeld": false
       }
     },
     "rmb": {
@@ -567,19 +364,13 @@
           },
           {
             "type": "combat.can-act"
+          },
+          {
+            "type": "projectile.exists",
+            "stateKey": "levina-spear"
           }
         ],
         "modules": [
-          {
-            "type": "projectile.waypoint-path",
-            "action": "append-or-fallback",
-            "stateKey": "levina-spear",
-            "commandAttackId": "attack.levina.rmb-path",
-            "commandKind": "rmb",
-            "commandCost": 200,
-            "commandDelay": 300,
-            "commandKey": "rmb"
-          },
           {
             "type": "action.attack"
           }

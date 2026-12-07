@@ -22,7 +22,7 @@
       "stat": "staminaCostScale",
       "sourceId": "character-passive:huri:predator",
       "valueRef": {
-        "value": 0.5
+        "value": 0.65
       },
       "duration": 2000,
       "retainOnConditionLost": true,
@@ -46,7 +46,7 @@
       "key": "ALWAYS",
       "name": "포식자",
       "showCost": false,
-      "text": "주변에서 자신보다 체력 비율이 낮은 적을 피식자로 지정. 피식자와 사이에 벽이 없으면 효과 활성화. 조건이 끊겨도 2초간 유지", "effects": [{"values": [{"type": "stamina", "text": "스테미나 소모 50% 감소"}, {"type": "heal", "text": "적중 시 최대 체력 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"}]}]
+      "text": "주변에서 자신보다 체력 비율이 낮은 적을 피식자로 지정. 피식자와 사이에 벽이 없으면 효과 활성화. 조건이 끊겨도 2초간 유지", "effects": [{"values": [{"type": "stamina", "text": "스테미나 소모 35% 감소"}, {"type": "heal", "text": "적중 시 최대 체력 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"}]}]
     },
     {
       "key": "LMB",
@@ -715,7 +715,7 @@
           {
             "type": "modifier.set",
             "stat": "staminaCostScale",
-            "value": 0.5,
+            "value": 0.65,
             "sourceId": "character-passive:huri:predator",
             "duration": 2000,
             "requireExecuted": true

@@ -21,6 +21,51 @@ const RuliRulerPresentationService=Object.freeze({
     if(Number.isFinite(Number(entity?._remoteAimAngle)))return Number(entity._remoteAimAngle);
     return Number(entity?.angle)||0;
   },
+  drawDistanceGuide(ctx,entity){
+    const config=this.configFor(entity);
+    const drag=PointerHoldInputService.state.rmb.distanceDrag;
+    if(!config||!entity.alive||drag?.source!==entity||drag.ability!==entity.character.abilities.rmb)return;
+
+    const point=PointerHoldInputService.relativePointer(entity);
+    const radius=Math.hypot(point.x,point.y);
+    const angle=radius>0?Math.atan2(point.y,point.x):Training.aimAngle();
+    const increasesAlongAim=drag.radialOffset===undefined&&(!drag.axis||
+      Math.cos(angle)*drag.axis.x+Math.sin(angle)*drag.axis.y>=0);
+    const x=entity.x+point.x,y=entity.y+point.y;
+    const halfLength=80;
+    const stage=this.stage(entity);
+
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    for(const direction of [-1,1]){
+      ctx.save();
+      ctx.scale(direction,1);
+      ctx.globalAlpha*=(
+        (direction>0)===increasesAlongAim?stage<config.maxStage:stage>config.minStage
+      )?1:.42;
+      ctx.beginPath();
+      ctx.moveTo(12,0);
+      ctx.lineTo(halfLength,0);
+      ctx.moveTo(halfLength-9,-5);
+      ctx.lineTo(halfLength,0);
+      ctx.lineTo(halfLength-9,5);
+      for(let tick=24;tick<=72;tick+=12){
+        ctx.moveTo(tick,tick%24===0?-7:-4);
+        ctx.lineTo(tick,0);
+      }
+      ctx.strokeStyle='#1b1914';
+      ctx.lineWidth=5;
+      ctx.stroke();
+      ctx.strokeStyle=`rgb(${config.rgb})`;
+      ctx.lineWidth=1.5;
+      ctx.stroke();
+      ctx.restore();
+
+
+    }
+    ctx.restore();
+  },
   preparedAttack(entity,attackId,now=performance.now()){
     const base=AbilityService.attackById(
       entity?.character,

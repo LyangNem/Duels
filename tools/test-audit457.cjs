@@ -176,7 +176,7 @@ for(const [id,stateKey,duration,angle] of [
 }
 console.log('PASS Siro and Jerry jump arcs land inside the boundary at full duration');
 
-for(const scenario of ['two-bodies','shield-in-front','shield-behind','wall-in-front','delayed-replica','moving-shield','late-immunity','expired-immunity','respawn-before-commit']){
+for(const scenario of ['two-bodies','shield-in-front','shield-behind','wall-in-front','delayed-replica','moving-shield','visible-body','predicted-body','late-immunity','expired-immunity','respawn-before-commit']){
   const [host,front,back]=['P1','P2','P3'].map(pid=>client(pid));
   host.run('RoomService.isHost=true');
   for(const h of [host,front,back])h.run(`RoomService.members.set('P1',{host:true});
@@ -186,7 +186,12 @@ for(const scenario of ['two-bodies','shield-in-front','shield-behind','wall-in-f
     if('${scenario}'==='wall-in-front')DebugMapService.walls=()=>[{x:465,y:440,w:15,h:120}];
     if('${scenario}'!=='delayed-replica'||OnlineDuelService.localPid!=='P2')TriggeredAttackService.execute(source,source.character.attacks.lmb,0,{skipWindup:true});`);
   if(scenario==='moving-shield'){
-    host.run('guard.y=800;guard._networkStateReady=true;guard.netCollisionX=475;guard.netCollisionY=545');
+    host.run('guard.x=475;guard.y=545;guard._networkStateReady=true;guard.netCollisionX=475;guard.netCollisionY=800');
+  }
+  if(scenario==='visible-body'||scenario==='predicted-body'){
+    host.run(`target.y=800;guard._networkStateReady=true;guard.netCollisionX=515;
+      guard.y=${scenario==='visible-body'?500:800};
+      guard.netCollisionY=${scenario==='visible-body'?800:500};`);
   }
   if(scenario==='expired-immunity')host.run('guard.invincibleUntil=2000');
   if(scenario.startsWith('shield')||scenario==='moving-shield'){
@@ -196,7 +201,7 @@ for(const scenario of ['two-bodies','shield-in-front','shield-behind','wall-in-f
   back.run(advance);
   host.run(advance);
   const commit=host.packet('duel-direct-projectile-commit');
-  if(scenario==='wall-in-front'){
+  if(['wall-in-front','predicted-body'].includes(scenario)){
     assert.equal(commit,null);
     continue;
   }
@@ -207,7 +212,7 @@ for(const scenario of ['two-bodies','shield-in-front','shield-behind','wall-in-f
   if(scenario==='respawn-before-commit')front.run('guard.roundRespawns=1');
   for(const h of [front,back]){h.receive('P1',commit);h.receive('P1',commit);}
   if(scenario==='delayed-replica')front.run('TriggeredAttackService.execute(source,source.character.attacks.lmb,0,{skipWindup:true})');
-  assert.equal(front.run('guard.health'),['two-bodies','delayed-replica','late-immunity'].includes(scenario)?900:1000);
+  assert.equal(front.run('guard.health'),['two-bodies','delayed-replica','late-immunity','visible-body'].includes(scenario)?900:1000);
   assert.equal(health(back),scenario==='shield-behind'?900:1000);
   assert.equal(host.run("sent.filter(p=>p.type==='duel-direct-projectile-commit').length"),1);
   assert.equal(host.run("ProjectileService.items.length"),0);

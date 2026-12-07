@@ -7,6 +7,10 @@ const AbilityTargetRangePresentationService=Object.freeze({
       const attack=AbilityService.attackById(source.character,ability.attackId);
       for(const module of ability.trigger?.modules||[]){
         if(module.type!=='target.select'||module.showTargetRange!==true)continue;
+        if(module.conditions?.length&&!TriggerModuleService.matches(
+          {type:'trigger',event:'ability.module',conditions:module.conditions},
+          'ability.module',{source,attack}
+        ))continue;
         for(const target of EntityService.items.values()){
           if(target.hidden||!AbilityModuleService.targetEligible(source,target,attack,module))continue;
           if(StealthPresentationService.state(source,target).hideWorldUi)continue;

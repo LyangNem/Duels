@@ -1948,6 +1948,8 @@ const InstalledAreaFieldService=Object.freeze({
           strokeColorMode:String(presentation.strokeColorMode||'source-team'),
           type:String(presentation.type||'areaCircle'),
           visibility:String(presentation.visibility||'all'),
+          installedFieldInstanceId:resolvedInstanceId,
+          ideaProjectileKey:module.ideaProjectileKey,
           key,
           x,
           y,

@@ -815,7 +815,7 @@ const AugmentService=Object.freeze({
     /*
       온라인에서는 공격자가 AttackSpec 준비 시 확정한 attackAdjustment 결과가
       유일한 권위다. 원격 클라이언트가 자신의 현재 resource 상태로 조건을
-      재평가하면 during-charge처럼 발사 전에 resource가 변하는 공격에서
+      재평가하면 차징 중 자원이 변하는 공격에서
       서로 다른 최종 AttackSpec이 만들어질 수 있다.
     */
     const networkNumber=(key,fallback)=>{

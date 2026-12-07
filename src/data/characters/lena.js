@@ -22,7 +22,7 @@
       "key": "ALWAYS",
       "name": "짜릿할거야!",
       "showCost": false,
-      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(강)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(강)"}, {"type": "zap", "text": "감전 5초"}]}]
+      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(중)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(중)"}, {"type": "zap", "text": "감전 5초"}]}]
     },
     {
       "key": "LMB",
@@ -88,12 +88,12 @@
       "damageRatio": 1,
       "cost": 0,
       "cd": 0,
-      "range": 280,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "circle",
-          "range": 280,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee"
         },
@@ -124,7 +124,7 @@
           "type": "effect.spawn",
           "renderType": "annularDoubleSweep",
           "position": "source",
-          "r": 280,
+          "r": 192,
           "inner": 0,
           "span": 6.283185307179586,
           "sweepCount": 1,
@@ -154,7 +154,7 @@
     "rmb": {
       "id": "attack.lena.rmb",
       "damageRatio": 0.0,
-      "cost": 400,
+      "cost": 450,
       "cd": 500,
       "range": 360,
       "modules": [
@@ -280,7 +280,7 @@
     "rmbBoost": {
       "id": "attack.lena.rmbBoost",
       "damageRatio": 0.0,
-      "cost": 400,
+      "cost": 450,
       "cd": 500,
       "range": 360,
       "modules": [
@@ -399,7 +399,7 @@
           "type": "movement.knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
+          "distance": 120,
           "speed": 16,
           "oncePerExecution": true
         },
@@ -450,7 +450,7 @@
           "type": "movement.knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
+          "distance": 120,
           "speed": 16,
           "oncePerExecution": true
         },
@@ -472,12 +472,12 @@
       "damageRatio": 1,
       "cost": 0,
       "cd": 0,
-      "range": 280,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "circle",
-          "range": 280,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee"
         },
@@ -485,7 +485,7 @@
           "type": "movement.neutralize-knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
+          "distance": 120,
           "speed": 16,
           "oncePerExecution": true
         },
@@ -513,7 +513,7 @@
           "type": "effect.spawn",
           "renderType": "annularDoubleSweep",
           "position": "source",
-          "r": 280,
+          "r": 192,
           "inner": 0,
           "span": 6.283185307179586,
           "sweepCount": 1,

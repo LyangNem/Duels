@@ -2375,7 +2375,7 @@ const SummonAIService=Object.freeze({
         x:Number(anchor.x)+Math.cos(angle)*radius,
         y:Number(anchor.y)+Math.sin(angle)*radius
       };
-      const result=GridPathfindingService.findPath(
+      const result=entity.summonSpec?.passWalls===true?{path:[target]}:GridPathfindingService.findPath(
         entity,
         target,
         {
@@ -3559,13 +3559,41 @@ const SummonAIService=Object.freeze({
         String(spec.modeState?.initial||'guard')
       );
 
-    const nearest=this.nearestEnemy(
-      entity,
-      owner,
-      ai,
-      commandMode
-    );
-    const target=nearest.target;
+    let anchor=owner;
+    let target=null;
+    let distance=Infinity;
+    if(ai.commandedAnchor===true){
+      const deployState=SummonDeployService.state(owner,entity.summonStateKey,false);
+      if(state.ownerWasAlive===false&&owner?.alive&&deployState)deployState.recipientEntityId=null;
+      state.ownerWasAlive=owner?.alive===true;
+      if(owner?.alive){
+        const commanded=EntityTargetReferenceService.resolve(deployState?.recipientEntityId);
+        if(commanded?.alive&&!commanded.hidden){
+          if(RelationService.relation(entity,commanded)==='enemy'){
+            if(this.canPerceiveEnemy(entity,commanded,now))target=commanded;
+          }else anchor=commanded;
+        }
+      }else{
+        anchor=null;
+        let best=Infinity;
+        for(const ally of EntityService.items.values()){
+          if(!ally?.alive||ally.hidden||ally.kind!=='player'||RelationService.relation(entity,ally)!=='ally')continue;
+          const d=Math.hypot(ally.x-entity.x,ally.y-entity.y);
+          if(d<best){anchor=ally;best=d;}
+        }
+      }
+      if(target){
+        distance=Math.hypot(target.x-entity.x,target.y-entity.y);
+      }else if(anchor?.alive&&Number(ai.ownerGuardRange)>0){
+        ({target,distance}=this.nearestEnemy(entity,anchor,ai,'guard',now));
+      }
+      if(state.commandAnchorId!==anchor?.id){
+        state.commandAnchorId=anchor?.id;
+        state.wanderTarget=null;
+      }
+    }else{
+      ({target,distance}=this.nearestEnemy(entity,owner,ai,commandMode));
+    }
 
     if(!target){
       state.targetId=null;
@@ -3576,7 +3604,7 @@ const SummonAIService=Object.freeze({
       if(ai.idleWander){
         return this.idleWander(
           entity,
-          owner,
+          anchor,
           ai,
           state,
           now,
@@ -3589,6 +3617,7 @@ const SummonAIService=Object.freeze({
     state.wanderTarget=null;
     state.wanderPath.length=0;
     state.wanderPathIndex=0;
+    if(ai.commandedAnchor===true&&state.targetId!==target.id)state.enteredMeleeAt=0;
     state.targetId=target.id;
 
     const meleeRange=
@@ -3618,7 +3647,7 @@ const SummonAIService=Object.freeze({
       );
 
     const inMelee=
-      nearest.distance<
+      distance<
       meleeRange+
       contactDistance;
 
@@ -3683,14 +3712,14 @@ const SummonAIService=Object.freeze({
       return inMelee;
     }
 
-    if(nearest.distance<=stopRange){
+    if(distance<=stopRange){
       state.path.length=0;
       state.pathIndex=0;
       return true;
     }
 
     const waypoint=
-      this.chooseWaypoint(
+      entity.summonSpec?.passWalls===true?target:this.chooseWaypoint(
         entity,
         target,
         state,

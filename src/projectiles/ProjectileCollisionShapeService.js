@@ -72,7 +72,7 @@ const ProjectileCollisionShapeService=Object.freeze({
     }
     return distance;
   },
-  sweptDiamondHitsTarget(projectile,target){
+  sweptDiamondHitsTarget(projectile,target,point=NetworkCollisionPositionService.point(target)){
     if(!projectile||!target)return false;
     const radius=this.radius(projectile);
     const dx=Number(projectile.x)-Number(projectile.prevX);
@@ -87,7 +87,6 @@ const ProjectileCollisionShapeService=Object.freeze({
     const start=this.diamondVertices(Number(projectile.prevX)||0,Number(projectile.prevY)||0,angle,radius);
     const end=this.diamondVertices(Number(projectile.x)||0,Number(projectile.y)||0,angle,radius);
     const hull=this.convexHull(start.concat(end));
-    const point=NetworkCollisionPositionService.point(target);
     return this.pointPolygonDistance(point,hull)<=Math.max(0,Number(target.radius)||0);
   },
   normalizeAngleDelta(value){
@@ -235,18 +234,17 @@ const ProjectileCollisionShapeService=Object.freeze({
 
     return false;
   },
-  contactRatio(projectile,target){
+  contactRatio(projectile,target,point=NetworkCollisionPositionService.point(target)){
     if(projectile.orbitState||projectile.followSource===true)return 1;
     if(this.shape(projectile)==='diamond'){
       const probe=projectile._contactProbe||(projectile._contactProbe=Object.create(projectile));
       let lo=0,hi=1;
       for(let n=0;n<16;n++){
         const t=(lo+hi)*.5;probe.x=projectile.prevX+(projectile.x-projectile.prevX)*t;probe.y=projectile.prevY+(projectile.y-projectile.prevY)*t;
-        if(this.sweptDiamondHitsTarget(probe,target))hi=t;else lo=t;
+        if(this.sweptDiamondHitsTarget(probe,target,point))hi=t;else lo=t;
       }
       return hi;
     }
-    const point=NetworkCollisionPositionService.point(target);
     const dx=projectile.x-projectile.prevX,dy=projectile.y-projectile.prevY;
     const rx=projectile.prevX-point.x,ry=projectile.prevY-point.y;
     const radius=(Number(projectile.hitRadius)||this.radius(projectile))+(Number(target.radius)||0);
@@ -255,7 +253,7 @@ const ProjectileCollisionShapeService=Object.freeze({
     const b=rx*dx+ry*dy,disc=b*b-a*c;
     return disc>=0?Math.max(0,Math.min(1,(-b-Math.sqrt(disc))/a)):1;
   },
-  hitsTarget(projectile,target){
+  hitsTarget(projectile,target,collisionPoint=NetworkCollisionPositionService.point(target)){
     if(projectile.wallReachableCollisionPoint&&projectile.orbitState&&
       projectile.behavior?.collisionPolicy?.passWalls!==true&&projectile.behavior?.pierce?.walls!==true){
       const point=NetworkCollisionPositionService.point(target);
@@ -278,8 +276,7 @@ const ProjectileCollisionShapeService=Object.freeze({
         target
       );
     }
-    if(this.shape(projectile)==='diamond')return this.sweptDiamondHitsTarget(projectile,target);
-    const collisionPoint=NetworkCollisionPositionService.point(target);
+    if(this.shape(projectile)==='diamond')return this.sweptDiamondHitsTarget(projectile,target,collisionPoint);
     const collisionDistance=JustDodgeService.pointSegmentDistance(
       collisionPoint.x,collisionPoint.y,
       projectile.prevX,projectile.prevY,

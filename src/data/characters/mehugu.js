@@ -53,7 +53,7 @@
         damageRatio: 2,
         cost: 200,
         cd: 350,
-        range: 170,
+        range: 204,
         charge: {
           duration: 400,
           gauge: true,
@@ -65,7 +65,7 @@
           fullSpec: {
             damageRatio: 2.5,
             cd: 700,
-            range: 220,
+            range: 264,
             modules: [
               {
                 type: "delivery.area",

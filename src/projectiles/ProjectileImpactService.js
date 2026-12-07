@@ -34,25 +34,24 @@ const ProjectileImpactService=Object.freeze({
     const terminal=this.onlineTerminal(shot);
     const length=Math.hypot(shot.x-shot.prevX,shot.y-shot.prevY);
     let along=Infinity,winner=null;
-    for(const target of terminal&&shot.projectile?.collisionTargets!==true?[]:ProjectileService.contactOrder(shot)){
-      if(ActionStateCombatPolicyService.isEvasionUntargetable(target,now)||
+    for(const target of terminal&&shot.projectile?.collisionTargets!==true?[]:EntityService.items.values()){
+      if(!target.alive||target.hidden||ActionStateCombatPolicyService.isEvasionUntargetable(target,now)||
         !ProjectileTargetFilterService.allows(shot,target)||
         (RelationService.relation(shot.source,target)!=='enemy'&&
           !(terminal&&shot.targetRelations?.includes('ally')&&RelationService.relation(shot.source,target)==='ally'))||
         (!shot.targetRelations&&!RelationService.canTarget(shot.source,target,{},shot.attack))||
-        !ProjectileCollisionShapeService.hitsTarget(shot,target))continue;
-      along=length*ProjectileCollisionShapeService.contactRatio(shot,target);
+        !ProjectileCollisionShapeService.hitsTarget(shot,target,target))continue;
+      const distance=length*ProjectileCollisionShapeService.contactRatio(shot,target,target);
+      if(distance>=along)continue;
+      along=distance;
       winner={targetId:target.id,outcome:'body',
         targetRespawns:Number(target.roundRespawns)||0,
         protectedAtContact:target.invincibleUntil>now||
           BuffService.live(target,'invulnerable',now).length>0};
-      break;
     }
     for(const guard of AttackGuardService.active.values()){
       if(!guard.source?.alive||guard.expiresAt<=now||!AttackGuardService.hostile(guard,shot.source))continue;
-      const position=NetworkCollisionPositionService.point(guard.source);
-      const collisionGuard={...guard,source:{...guard.source,x:position.x,y:position.y}};
-      const point=AttackGuardService.contactPoint(collisionGuard,shot);
+      const point=AttackGuardService.contactPoint(guard,shot);
       if(point&&point.distance<=along){
         along=point.distance;
         winner={targetId:guard.source.id,outcome:'guard'};
@@ -502,7 +501,7 @@ const ProjectileImpactService=Object.freeze({
 
       const state=InstalledAreaFieldService.activatePoint(
         source,
-        field,
+        {...field,ideaProjectileKey:projectile.networkKey},
         fieldPoint,
         {
           attack:fieldAttack,
@@ -624,6 +623,7 @@ const ProjectileImpactService=Object.freeze({
       execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
       execution.attackGroupSequence=projectile.volley?.execution?.attackGroupSequence??projectile.volley?.execution?.sequence;
+      execution.ideaProjectileKey=projectile.networkKey;
       execution.projectileImpactReason=String(reason||'impact');
       execution.projectileImpactPoint={...point};
       execution.targetPoint={...point};

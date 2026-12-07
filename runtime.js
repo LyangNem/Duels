@@ -2434,20 +2434,19 @@ const CHARACTER_DATA=freezeCharacterData({
         "duration": 1000,
         "costMin": 150,
         "costMax": 400,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false,
+        "costTiming": "release",
         "damageRatio": {
           "from": {
             "$ref": "attacks.lmb.damageRatio"
           },
-          "to": 6,
+          "to": 8,
           "step": 0.5
         },
         "range": {
           "from": {
             "$ref": "attacks.lmb.range"
           },
-          "to": 200
+          "to": 240
         },
         "gauge": true,
         "preview": {
@@ -2798,7 +2797,7 @@ const CHARACTER_DATA=freezeCharacterData({
         damageRatio: 2,
         cost: 200,
         cd: 350,
-        range: 170,
+        range: 204,
         charge: {
           duration: 400,
           gauge: true,
@@ -2810,7 +2809,7 @@ const CHARACTER_DATA=freezeCharacterData({
           fullSpec: {
             damageRatio: 2.5,
             cd: 700,
-            range: 220,
+            range: 264,
             modules: [
               {
                 type: "delivery.area",
@@ -3615,7 +3614,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmb": {
       "id": "attack.tau.lmb",
       "damageRatio": 0.75,
-      "cost": 200,
+      "cost": 150,
       "cd": 350,
       "attackDelayGroup": "tau-primary",
       "attackDelay": 350,
@@ -3636,7 +3635,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "when": "on-hit",
           "operation": "add",
           "amount": 1,
-          "max": 3,
+          "max": 2,
           "presentation": {
             "type": "arc-gauge",
             "color": "#00ffff",
@@ -3661,7 +3660,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmbCharged": {
       "id": "attack.tau.lmb-charged",
       "damageRatio": 2.5,
-      "cost": 200,
+      "cost": 150,
       "cd": 350,
       "attackDelayGroup": "tau-primary",
       "attackDelay": 350,
@@ -3726,13 +3725,13 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.tau.rmb",
       "damageRatio": 0.75,
-      "cost": 450,
+      "cost": 400,
       "cd": 400,
       "range": 650,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 22,
+          "speed": 26.4,
           "radius": 12
         },
         {
@@ -3743,7 +3742,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "returnAtRange": true,
           "returnAtBoundary": false,
           "returnOnMiss": true,
-          "speed": 28,
+          "speed": 33.6,
           "damageOnReturn": true
         },
         {
@@ -3845,7 +3844,7 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "delivery.projectile",
           "phase": "returning",
-          "speed": 28,
+          "speed": 33.6,
           "radius": 12
         },
         {
@@ -4557,7 +4556,7 @@ const CHARACTER_DATA=freezeCharacterData({
         {
           "type": "status.apply",
           "status": "stun",
-          "duration": 1250,
+          "duration": 1000,
           "delay": 120,
           "maxImpactRange": 54,
           "impactWallPolicy": "block",
@@ -4907,7 +4906,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "role": 4
   },
   "stats": {
-    "maxHealth": 1100,
+    "maxHealth": 1200,
     "speed": 3.75,
     "radius": 20,
     "baseDamage": 100,
@@ -4921,54 +4920,49 @@ const CHARACTER_DATA=freezeCharacterData({
       "attack": "lmb",
       "linkedAttack": "lmbExplosion",
       "healAttack": "lmbHeal",
-      "text": "유령 구체 발사. 지정 지점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {linkedDamage}"}, {"type": "heal", "text": "아군 회복 {healAmount}"}]}]
+      "text": "유령 구체 발사. 지정 지점에서 벽을 관통하는 폭발",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {linkedDamage}"
+            },
+            {
+              "type": "heal",
+              "text": "아군 회복 {healAmount}"
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "RMB",
       "name": "유령 친구",
       "attack": "rmb",
-      "text": "수호 모드 유령 소환"
+      "text": "현재 위치에 유령 소환"
     },
     {
       "key": "RMB SUMMONER",
-      "name": "밀쳐내기",
-      "attack": "spiritGuardBurst",
-      "costRef": {
-        "ability": "rmb",
-        "trigger": "trigger",
-        "module": "summon.toggle",
-        "property": "activeCommand.guardCost"
-      },
-      "text": "유령이 가장 가까운 적 공격", "condition": "수호 모드", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(중)"}]}]
-    },
-    {
-      "key": "RMB SUMMONER",
-      "name": "탐사 돌진",
-      "attack": "spiritDash",
-      "costRef": {
-        "ability": "rmb",
-        "trigger": "trigger",
-        "module": "summon.toggle",
-        "property": "activeCommand.exploreDash.cost"
-      },
-      "text": "유령이 가장 가까운 적을 향해 돌진하며 경로 공격", "condition": "탐사 모드", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
-    },
-    {
-      "key": "RMB HOLD",
-      "name": "호기심 많은 수호 유령",
-      "attack": "rmb",
-      "costRef": {
-        "ability": "rmb",
-        "trigger": "holdTrigger",
-        "module": "resource.spend"
-      },
-      "text": "유령의 수호, 탐사 모드 전환. 수호로 전환하면 엘린에게 귀환하며 주변 공격", "effects": [{"values": [{"type": "neutral", "text": "귀환 공격 넉백(강)"}]}]
+      "name": "유령 명령",
+      "costText": "스테미나 0",
+      "text": "아군 지정 시 주변을 맴돌며 범위 내 적 공격. 적 지정 시 해당 적 추적 및 공격. 아군 우선"
     },
     {
       "key": "L-Shift",
       "name": "도와줘!",
       "attack": "counterExplosion",
-      "text": "엘린과 유령의 위치에서 공격한 뒤 서로 자리 교환", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "엘린과 유령의 위치에서 공격한 뒤 서로 자리 교환",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "summonSpecs": [
@@ -4985,11 +4979,11 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         {
           "key": "AUTO ATTACK",
-          "text": "적을 추적해 근접 공격. 피해 {autoAttackDamage}"
+          "text": "기본적으로 엘린 주변을 맴돎. 엘린 사망 시 아군을 따르고, 부활 시 복귀. 따르는 아군 주변의 적 또는 지정한 적 공격 피해 {autoAttackDamage}"
         },
         {
           "key": "DEATH",
-          "text": "사망 시 {respawnSeconds}초간 재사용 불가"
+          "text": "사망 시 {respawnSeconds}초 후 다시 소환 가능"
         }
       ]
     }
@@ -5055,13 +5049,14 @@ const CHARACTER_DATA=freezeCharacterData({
     "spirit": {
       "id": "summon.elin.spirit",
       "name": "유령",
-      "maxHealth": 1100,
+      "maxHealth": 1200,
       "respawnDelay": 7000,
       "respawnHealth": {
         "$ref": "summons.spirit.maxHealth"
       },
       "radius": 20,
-      "speed": 3.5,
+      "speed": 4.5,
+      "moveLabel": "매우 빠름",
       "baseDamage": 100,
       "tags": [
         "소환수"
@@ -5077,15 +5072,12 @@ const CHARACTER_DATA=freezeCharacterData({
       "ai": {
         "type": "chase-melee",
         "enabled": true,
-        "ownerGuardRange": 500,
-        "restrictedMode": "guard",
-        "unrestrictedMode": "explore",
         "idleWander": {
           "minRadius": 60,
           "maxRadius": 135,
           "retargetMinMs": 650,
           "retargetMaxMs": 1350,
-          "moveSpeed": 2
+          "moveSpeed": 3.0
         },
         "meleeRange": 132,
         "stopRangeRef": "melee-range",
@@ -5096,7 +5088,9 @@ const CHARACTER_DATA=freezeCharacterData({
         "pathCellSize": 48,
         "pathRecalcMs": 500,
         "emptyPathRecalcMs": 200,
-        "maxPathExpansions": 2600
+        "maxPathExpansions": 2600,
+        "commandedAnchor": true,
+        "ownerGuardRange": 500
       },
       "spawnEffect": {
         "type": "areaCircle",
@@ -5106,52 +5100,13 @@ const CHARACTER_DATA=freezeCharacterData({
         "durationFrames": 22,
         "color": "200,216,240"
       },
-      "fieldArea": {
-        "type": "field.area",
-        "stateKey": "spirit-guard-zone",
-        "anchorTarget": "owner",
-        "whenMode": "guard",
-        "shape": "circle",
-        "range": 500,
-        "wallPolicy": "ignore",
-        "targetRelations": [
-          "ally"
-        ],
-        "targetKinds": [
-          "summon"
-        ],
-        "ownerScope": "source",
-        "interval": 50,
-        "intervalMode": "per-target",
-        "triggerOnEnter": true,
-        "onTrigger": [
-          {
-            "type": "modifier.set",
-            "stat": "damage",
-            "value": 0.2,
-            "removeOnExit": true
-          },
-          {
-            "type": "modifier.set",
-            "stat": "speed",
-            "value": 0.2,
-            "removeOnExit": true
-          }
-        ],
-        "presentationEffect": {
-          "type": "effect.spawn",
-          "renderType": "areaCircle",
-          "visibility": "owner",
-          "range": 500,
-          "color": "200,216,240",
-          "fillAlpha": 0,
-          "strokeAlpha": 0.28,
-          "lineWidth": 2,
-          "dash": [
-            10,
-            8
-          ]
-        }
+      "ownerRangePresentation": {
+        "visibility": "owner",
+        "anchorTarget": "command-anchor",
+        "rangeRef": "ai.ownerGuardRange",
+        "alpha": 0.28,
+        "lineWidth": 2,
+        "dash": [10, 8]
       },
       "attackRangePresentation": {
         "visibility": "owner-team",
@@ -5174,10 +5129,9 @@ const CHARACTER_DATA=freezeCharacterData({
           "y": 0,
           "conditions": [
             {
-              "type": "state.mode-is",
-              "stateKey": "spirit-mode",
-              "initial": "guard",
-              "value": "guard"
+              "type": "summon.recipient-is-enemy",
+              "stateKey": "spirit",
+              "invert": true
             }
           ],
           "conditionTarget": "owner",
@@ -5191,10 +5145,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "y": 0,
           "conditions": [
             {
-              "type": "state.mode-is",
-              "stateKey": "spirit-mode",
-              "initial": "guard",
-              "value": "explore"
+              "type": "summon.recipient-is-enemy",
+              "stateKey": "spirit"
             }
           ],
           "conditionTarget": "owner",
@@ -5222,7 +5174,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "expansion": 0.45,
           "imageAlpha": 0.9
         }
-      ]
+      ],
+      "passWalls": true
     }
   },
   "attacks": {
@@ -5238,8 +5191,6 @@ const CHARACTER_DATA=freezeCharacterData({
           "speed": 22.5,
           "radius": 15,
           "targetPoint": true,
-          "targetPointResolve": "nearest-open",
-          "targetPointClearance": 2,
           "damageOnTravel": false,
           "collisionTargets": false
         },
@@ -5288,7 +5239,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "range": {
             "$ref": "attacks.lmbExplosion.range"
           },
-          "wallPolicy": "block",
+          "wallPolicy": "ignore",
           "targetRelations": [
             "enemy"
           ]
@@ -5312,7 +5263,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "range": {
             "$ref": "attacks.lmbHeal.range"
           },
-          "wallPolicy": "block",
+          "wallPolicy": "ignore",
           "targetRelations": [
             "ally"
           ],
@@ -5351,18 +5302,11 @@ const CHARACTER_DATA=freezeCharacterData({
       "cost": 750,
       "cd": 500,
       "range": 0,
-      "charge": {
-        "duration": 200,
-        "costMin": 0,
-        "costMax": 0,
-        "costTiming": "release",
-        "gauge": true,
-        "staminaRegenDuringCharge": true
-      },
       "modules": [],
       "tags": [
         "스킬"
-      ]
+      ],
+      "effectsOnly": true
     },
     "spiritMelee": {
       "id": "attack.elin.spirit-melee",
@@ -5379,7 +5323,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "$ref": "attacks.spiritMelee.range"
           },
           "halfAngle": 1.5707963267948966,
-          "wallPolicy": "block"
+          "wallPolicy": "ignore"
         },
         {
           "type": "effect.spawn",
@@ -5405,226 +5349,6 @@ const CHARACTER_DATA=freezeCharacterData({
       ],
       "tags": [
         "평타",
-        "소환수"
-      ]
-    },
-    "spiritGuardBurst": {
-      "id": "attack.elin.spirit-guard-burst",
-      "damageRatio": 1,
-      "cost": 0,
-      "cd": 0,
-      "range": 158.4,
-      "modules": [
-        {
-          "type": "delivery.area",
-          "shape": "circle",
-          "range": {
-            "$ref": "attacks.spiritGuardBurst.range"
-          },
-          "wallPolicy": "block",
-          "targetRelations": [
-            "enemy"
-          ]
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-source",
-          "distance": 84,
-          "speed": 10,
-          "oncePerExecution": true
-        },
-        {
-          "type": "effect.spawn",
-          "when": "after-attack",
-          "renderType": "annularDoubleSweep",
-          "position": "attack-center",
-          "r": {
-            "$ref": "attacks.spiritGuardBurst.range"
-          },
-          "span": 3.141592653589793,
-          "converge": true,
-          "sweepFraction": 0.62,
-          "fadePower": 1.5,
-          "hitColor": "200,216,240",
-          "fillAlpha": 0.25,
-          "strokeAlpha": 0.85,
-          "lineWidth": 1.5,
-          "edgeLine": false,
-          "durationFrames": 20,
-          "clipToAttackArea": true,
-          "replaceAutoAreaEffect": true
-        }
-      ],
-      "tags": [
-        "스킬",
-        "소환수"
-      ]
-    },
-    "spiritReturn": {
-      "id": "attack.elin.spirit-return",
-      "damageRatio": 0,
-      "cost": 0,
-      "cd": 0,
-      "range": 2000,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "speed": 33,
-          "radius": 16,
-          "targetPoint": "owner",
-          "targetPointClampToAttackRange": false,
-          "followTarget": "owner",
-          "targetPreview": {
-            "shape": "circle",
-            "range": 240,
-            "style": {
-              "dash": [
-                6,
-                5
-              ],
-              "lineWidth": 1.8,
-              "strokeColor": "200,216,240",
-              "strokeAlpha": 0.82,
-              "fillColor": "200,216,240",
-              "fillAlpha": 0.2
-            }
-          },
-          "damageOnTravel": false,
-          "collisionTargets": false
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.impact",
-          "attackIds": [
-            "attack.elin.spirit-return-explosion"
-          ],
-          "summonRelocate": {
-            "stateKey": "spirit",
-            "commandMode": "guard"
-          }
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "projectile-style",
-          "style": {
-            "type": "orb",
-            "radius": {
-              "$ref": "attacks.spiritReturn.modules.0.radius"
-            },
-            "strokeColor": "200,216,240",
-            "fillColor": "220,235,255",
-            "fillAlpha": 0.32,
-            "strokeWidth": 2.5
-          }
-        }
-      ],
-      "tags": [
-        "스킬",
-        "소환수"
-      ]
-    },
-    "spiritReturnExplosion": {
-      "id": "attack.elin.spirit-return-explosion",
-      "damageRatio": 1.5,
-      "cost": 0,
-      "cd": 0,
-      "range": 240,
-      "modules": [
-        {
-          "type": "delivery.area",
-          "shape": "circle",
-          "range": {
-            "$ref": "attacks.spiritReturnExplosion.range"
-          },
-          "wallPolicy": "block",
-          "targetRelations": [
-            "enemy"
-          ]
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 176.4,
-          "speed": 10,
-          "oncePerExecution": true
-        }
-      ],
-      "tags": [
-        "스킬",
-        "소환수"
-      ]
-    },
-    "spiritDash": {
-      "id": "attack.elin.spirit-dash",
-      "damageRatio": 1,
-      "cost": 0,
-      "cd": 0,
-      "range": 208,
-      "effectsOnly": true,
-      "modules": [
-        {
-          "type": "movement.move",
-          "speedMultiplier": 1.35,
-          "stateKey": "movement:move",
-          "direction": "target-point",
-          "duration": 350,
-          "easing": "ease-out",
-          "collision": {
-            "passWalls": true,
-            "passEnemies": true
-          },
-          "tags": [
-            "스킬",
-            "이동기"
-          ]
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-source",
-          "distance": 84,
-          "speed": 10,
-          "oncePerExecution": true
-        },
-        {
-          "type": "effect.spawn",
-          "when": "after-attack",
-          "renderType": "effectShape",
-          "visible": false,
-          "duration": {
-            "$ref": "attacks.spiritDash.modules.0.duration"
-          },
-          "animation": {
-            "mode": "forward",
-            "distance": "target-point",
-            "easing": "ease-out",
-            "clipByMovementCollision": true
-          },
-          "damage": {
-            "pathPresentation": {
-              "color": "200,216,240",
-              "width": 44,
-              "duration": 200
-            },
-            "attackId": "attack.elin.spirit-dash",
-            "requireMovementExecution": true,
-            "movementStateKey": "movement:move",
-            "oncePerExecution": true,
-            "hitMode": "body-contact",
-            "contactRadius": 44,
-            "stopAfterFirstContact": false,
-            "firstContactKey": "elin-spirit-dash-contact"
-          }
-        }
-      ],
-      "tags": [
-        "스킬",
         "소환수"
       ]
     },
@@ -5732,11 +5456,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "input": "rmb",
       "attackId": "attack.elin.rmb",
       "inputPolicy": {
-        "repeatWhileHeld": false,
-        "tapHoldSplit": true,
-        "holdThresholdMs": 200,
-        "holdGauge": true,
-        "holdGaugeStateKey": "charge:elin-rmb-mode"
+        "repeatWhileHeld": false
       },
       "trigger": {
         "type": "trigger",
@@ -5758,89 +5478,43 @@ const CHARACTER_DATA=freezeCharacterData({
         ],
         "modules": [
           {
+            "type": "target.select",
+            "targetRelations": [
+              "self",
+              "ally",
+              "enemy"
+            ],
+            "targetKinds": [
+              "player",
+              "dummy"
+            ],
+            "includeSource": true,
+            "unlimitedRange": true,
+            "pointerRadius": 80,
+            "requireClearPath": false,
+            "showTargetRange": true,
+            "preferRelations": [
+              "ally",
+              "self",
+              "enemy"
+            ],
+            "relationPriorityFirst": true,
+            "conditions": [
+              {
+                "type": "summon.active",
+                "stateKey": "spirit"
+              }
+            ]
+          },
+          {
             "type": "summon.toggle",
             "stateKey": "spirit",
-            "tags": [
-              "스킬",
-              "소환"
-            ],
-            "activeCommand": {
-              "type": "mode-tap-command",
-              "guardMode": "guard",
-              "exploreMode": "explore",
-              "cooldown": 500,
-              "guardAttackId": "attack.elin.spirit-guard-burst",
-              "guardCost": 150,
-              "exploreDash": {
-                "attackId": "attack.elin.spirit-dash",
-                "target": "nearest-enemy",
-                "cost": 150,
-                "cooldown": 500,
-                "maxDistance": 208,
-                "fixedDistance": true,
-                "blockWhileMoving": true,
-                "includeTargetRadius": false
-              }
+            "placeDistance": 0,
+            "recallCooldown": 450,
+            "retargetWhileActive": true,
+            "recipientSelection": {
+              "useSelectedTarget": true
             }
-          }
-        ]
-      },
-      "holdTrigger": {
-        "type": "trigger",
-        "event": "input.hold",
-        "conditions": [
-          {
-            "type": "input.slot",
-            "slot": "rmb"
-          },
-          {
-            "type": "entity.alive"
-          },
-          {
-            "type": "ability.pending-ready"
-          },
-          {
-            "type": "combat.can-act"
-          },
-          {
-            "type": "summon.active",
-            "stateKey": "spirit"
-          }
-        ],
-        "modules": [
-          {
-            "type": "resource.spend",
-            "resource": "stamina",
-            "amount": 150
-          },
-          {
-            "type": "summon.return-owner",
-            "stateKey": "spirit",
-            "whenMode": {
-              "stateKey": "spirit-mode",
-              "value": "explore",
-              "initial": "guard"
-            },
-            "setModeAfter": "guard",
-            "cooldown": 500,
-            "returnAttackId": "attack.elin.spirit-return",
-            "tags": [
-              "스킬",
-              "소환"
-            ]
-          },
-          {
-            "type": "mode.toggle",
-            "stateKey": "spirit-mode",
-            "initial": "guard",
-            "values": [
-              "guard",
-              "explore"
-            ],
-            "cooldown": 500,
-            "tags": [
-              "스킬"
-            ]
           }
         ]
       }
@@ -8751,8 +8425,7 @@ const CHARACTER_DATA=freezeCharacterData({
         "maxProgress": 2,
         "costMin": 100,
         "costMax": 750,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false,
+        "costTiming": "release",
         "damageRatio": {
           "from": {
             "$ref": "attacks.lmb.damageRatio"
@@ -10526,8 +10199,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "stateKey": "drag:hatsuhats:lmb",
             "progressStateKey": "progress:hatsuhats:lmb",
             "threshold": 20,
-            "allowClick": true,
-            "clickCost": "min"
+            "allowClick": true
           },
           {
             "type": "action.attack"
@@ -10578,11 +10250,6 @@ const CHARACTER_DATA=freezeCharacterData({
                 "stateKey": "drag:hatsuhats:lmb"
               },
               {
-                "type": "resource.gte",
-                "resource": "stamina",
-                "value": 0.001
-              },
-              {
                 "type": "cooldowns.ready",
                 "attackIds": [
                   "attack.hatsuhats.rmb"
@@ -10627,7 +10294,6 @@ const CHARACTER_DATA=freezeCharacterData({
             "operation": "release",
             "stateKey": "drag:hatsuhats:rmb",
             "minimumPoints": 2,
-            "capturePointer": true,
             "allowClick": true,
             "conditions": [
               {
@@ -11538,7 +11204,7 @@ const CHARACTER_DATA=freezeCharacterData({
   "attacks": {
     "lmb": {
       "id": "attack.dazbin.lmb",
-      "damageRatio": 1,
+      "damageRatio": 0.8333333333333334,
       "cost": 250,
       "cd": 380,
       "range": 650,
@@ -11615,7 +11281,7 @@ const CHARACTER_DATA=freezeCharacterData({
     },
     "counter": {
       "id": "attack.dazbin.counter",
-      "damageRatio": 0.6666666666666666,
+      "damageRatio": 0.3333333333333333,
       "cost": 0,
       "cd": 300,
       "range": 4000,
@@ -13157,8 +12823,7 @@ const CHARACTER_DATA=freezeCharacterData({
         "duration": 700,
         "costMin": 100,
         "costMax": 200,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false,
+        "costTiming": "release",
         "range": {
           "from": 159.6,
           "to": 798
@@ -17436,7 +17101,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmb": {
       "id": "attack.tadta.lmb",
       "damageRatio": 1,
-      "cost": 350,
+      "cost": 300,
       "cd": 800,
       "range": 480,
       "presentation": {
@@ -17522,7 +17187,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "stateKey": "tadta-vine-damage-zone",
             "anchorMode": "point",
             "shape": "circle",
-            "range": 180,
+            "range": 144,
             "wallPolicy": "block",
             "duration": 4500,
             "targetRelations": [
@@ -17547,7 +17212,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 2,
       "cost": 0,
       "cd": 0,
-      "range": 180,
+      "range": 144,
       "modules": [
         {
           "type": "delivery.area",
@@ -17568,7 +17233,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 0,
       "cost": 0,
       "cd": 0,
-      "range": 180,
+      "range": 144,
       "effectsOnly": true,
       "modules": [
         {
@@ -17867,7 +17532,7 @@ const CHARACTER_DATA=freezeCharacterData({
     attacks: {
       lmb: {
         id: "attack.nanamnang.lmb",
-        damageRatio: 1,
+        damageRatio: 0.75,
         cost: 200,
         cd: 384.6153846153846,
         range: 110,
@@ -17881,7 +17546,7 @@ const CHARACTER_DATA=freezeCharacterData({
           fullCost: 250,
           costTiming: "release",
           fullSpec: {
-            damageRatio: 1.25,
+            damageRatio: 1,
             cd: 692.3076923076923,
             range: 600,
             modules: [
@@ -17979,7 +17644,7 @@ const CHARACTER_DATA=freezeCharacterData({
             type: "resource.restore",
             resource: "health",
             recipient: "source",
-            missingResourceRatio: 0.8,
+            missingResourceRatio: 0.7,
             presentation: "none"
           },
           {
@@ -18103,34 +17768,23 @@ const CHARACTER_DATA=freezeCharacterData({
     classification: {style: 4, range: 0, role: 1},
     stats: {maxHealth: 1100, speed: 4.25, radius: 20, baseDamage: 100, difficulty: 4},
     desc: "프로토타입 기계팔을 충전시켜 강력한 한방 공격을 구사하는 캐릭터",
-    worldGaugeModules: [
-      {
-        type: "range.circle",
-        range: 200,
-        visibility: "owner",
-        color: "#bfa136",
-        alpha: 0.42,
-        lineWidth: 1.5,
-        dash: [5, 5]
-      }
-    ],
     "tooltipKeywords": ["파워 펀치"],
   tooltipSkills: [
-      {key: "LMB NEAR", name: "수동 차징", attack: "lmb", text: "클릭으로 파워 펀치 차징", "condition": "캐릭터 주변 클릭", "effects": [{"values": [{"type": "neutral", "text": "최대 {multiClickMax}회"}]}]},
       {
-        key: "LMB FAR",
+        key: "LMB",
         name: "파워 펀치",
         attack: "lmb",
-        costText: "스테미나 0",
-        text: "차징량에 비례하는 파워 펀치", "condition": "캐릭터 바깥 클릭", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
+        costText: "스테미나 {v:attacks.lmb.multiClick.clickCost}/충전",
+        text: "범위 안에 적이 있으면 펀치. 없으면 차징",
+        effects: [{values: [{type: "damage", text: "피해 {minDamage}~{maxDamage}"}, {type: "neutral", text: "최대 {multiClickMax}회 충전"}]}]
       },
-      {key: "RMB", name: "도약 내려치기", attack: "rmb", text: "조준 방향으로 도약 후 착지하며 주변 공격", "effects": [{"values":[{"type":"stun","text":"기절 {v:attacks.rmbLand.modules.1.duration|seconds}초"}]}]},
+      {key: "RMB", name: "도약 내려치기", attack: "rmb", text: "조준 방향으로 도약 후 착지하며 주변 공격", effects: [{values:[{type:"stun",text:"기절 {v:attacks.rmbLand.modules.1.duration|seconds}초"}]}]},
       {key: "L-Shift", name: "카운터 펀치", attack: "counter", text: "파워 펀치 차징량에 비례해 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]}
     ],
     attacks: {
       lmb: {
         id: "attack.raise.lmb",
-        damageRatio: 1,
+        damageRatio: {$divide: [characterValue("attacks.lmb.progressScale.damageRatio.to"), characterValue("attacks.lmb.multiClick.maxClicks")]},
         cost: 0,
         cd: 300,
         range: 120,
@@ -18138,12 +17792,12 @@ const CHARACTER_DATA=freezeCharacterData({
           progressStateKey: "raise-punch-charge",
           lifetimeStateKey: "raise-punch-charge-window",
           idleStateKey: "raise-punch-idle-window",
-          maxClicks: 15,
+          maxClicks: 12,
           maxWindow: 0,
           unlimitedWindow: true,
-          activationRange: 200,
+          activationRange: 0,
           releaseOnAimExit: false,
-          fireOutsideAsMinimum: true,
+          fireOutsideAsMinimum: false,
           blockWhileDodging: true,
           blockWhileMovement: true,
           idleRelease: 0,
@@ -18168,7 +17822,7 @@ const CHARACTER_DATA=freezeCharacterData({
         },
         progressScale: {
           stateKey: "raise-punch-charge",
-          valueRange: {from: 1, to: 15},
+          valueRange: {from: 1, to: characterValue("attacks.lmb.multiClick.maxClicks")},
           range: {from: characterValue("attacks.lmb.range"), to: 192},
           damageRatio: {from: characterValue("attacks.lmb.damageRatio"), to: 8},
           moduleValues: [
@@ -18262,13 +17916,14 @@ const CHARACTER_DATA=freezeCharacterData({
       },
       counter: {
         id: "attack.raise.counter",
-        damageRatio: 1,
+        damageRatio: {$divide: [characterValue("attacks.counter.progressScale.damageRatio.to"), characterValue("attacks.lmb.multiClick.maxClicks")]},
         cost: 0,
         cd: 600,
         range: 80,
         progressScale: {
           stateKey: "raise-punch-charge",
-          valueRange: {from: 0, to: 15},
+          valueRange: {from: 0, to: characterValue("attacks.lmb.multiClick.maxClicks")},
+          multiClickAttackId: "attack.raise.lmb",
           range: {from: characterValue("attacks.counter.range"), to: 320},
           damageRatio: {from: characterValue("attacks.counter.damageRatio"), to: 6},
           moduleValues: [
@@ -18304,13 +17959,14 @@ const CHARACTER_DATA=freezeCharacterData({
             {type: "combat.not-dodging"},
             {type: "movement.inactive"}
           ],
-          modules: [{type: "multi-click.attack"}]
+          modules: [{type: "multi-click.attack", operation: "cast-if-target"}]
         }
       },
       rmb: {
         id: "ability.raise.rmb",
         input: "rmb",
         attackId: "attack.raise.rmb",
+        inputPolicy: {repeatWhileHeld: false},
         trigger: {
           type: "trigger",
           event: "input.press",
@@ -18382,39 +18038,68 @@ const CHARACTER_DATA=freezeCharacterData({
   "desc": "악마의 삼지창을 조종해 적을 공격하는 캐릭터",
   "tooltipSkills": [
     {
-      "key": "LMB",
+      "key": "LMB HOLD",
       "name": "삼지창",
       "attack": "lmb",
-      "text": "창이 이동할 경로 지정. 창은 벽과 적을 통과", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "창의 경로 지정. 최대 0.5초 홀드로 창 이동속도 최대 100% 증가",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "RMB",
       "name": "악마의 거래",
       "attack": "rmb",
-      "text": "창의 경로를 지정해 탄속과 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "neutral", "text": "넉백(약)"}]}]
+      "text": "창 주변을 즉시 공격하고 창 회수",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "L-Shift",
       "name": "영혼의 계약",
       "attack": "counter",
-      "text": "창 위치로 순간이동. 출발점과 도착점에서 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]
+      "text": "창 위치로 순간이동. 출발점과 도착점에서 공격. 창 회수",
+      "effects": [
+        {
+          "values": [
+            {
+              "type": "damage",
+              "text": "피해 {damage}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "attacks": {
     "lmb": {
       "id": "attack.levina.lmb",
-      "damageRatio": 1,
+      "previewProjectilePaths": true,
+      "damageRatio": 1.5,
       "cost": 100,
-      "cd": 300,
+      "cd": 100,
       "range": 700,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 13.248,
+          "speed": 19.32,
           "radius": 12,
-          "hitRadius": {
-            "$ref": "attacks.lmb.modules.0.radius"
-          },
+          "hitRadius": 18,
           "targetPoint": true,
           "targetPointClampToAttackRange": false,
           "stateKey": "levina-spear"
@@ -18435,16 +18120,17 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "projectile.waypoint-path",
           "stateKey": "levina-spear",
           "segmentKind": "lmb",
-          "holdStateKey": "levina-spear-recall-hold",
           "returnLockAttackId": "attack.levina.lmb",
-          "returnLockDuration": 300,
+          "returnLockDuration": {"$ref": "attacks.lmb.cd"},
           "presentation": {
             "lmbColor": "166,59,70",
+            "chargeColor": true,
             "rmbColor": "230,190,50",
             "waypointLmbColor": "166,59,70",
             "waypointRmbColor": "255,220,80",
             "suppressOwnerAimLine": true
-          }
+          },
+          "appendExisting": true
         },
         {
           "type": "projectile.presentation",
@@ -18468,171 +18154,40 @@ const CHARACTER_DATA=freezeCharacterData({
       ],
       "tags": [
         "평타"
-      ]
+      ],
+      "charge": {
+        "duration": 500,
+        "preview": true,
+        "gauge": true,
+        "costMin": 100,
+        "costMax": 200,
+        "projectileSpeed": {
+          "from": 19.32,
+          "to": 38.64
+        },
+        "targetPoint": true
+      }
     },
     "rmb": {
       "id": "attack.levina.rmb",
       "damageRatio": 2.5,
-      "cost": 200,
+      "cost": 600,
       "cd": 300,
-      "range": 700,
+      "range": 120,
       "modules": [
         {
-          "type": "delivery.projectile",
-          "speed": 19.32,
-          "radius": 12,
-          "hitRadius": 18,
-          "targetPoint": true,
-          "targetPointClampToAttackRange": false,
+          "type": "delivery.area",
+          "shape": "circle",
+          "range": 120,
+          "centerMode": "projectile",
+          "projectileStateKey": "levina-spear",
+          "wallPolicy": "block",
+          "color": "166,59,70"
+        },
+        {
+          "type": "projectile.waypoint-recall",
+          "when": "after-attack",
           "stateKey": "levina-spear"
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.return",
-          "stateKey": "levina-spear",
-          "returnAttackId": "attack.levina.return-rmb",
-          "speed": 23,
-          "damageOnReturn": true
-        },
-        {
-          "type": "projectile.waypoint-path",
-          "stateKey": "levina-spear",
-          "segmentKind": "rmb",
-          "holdStateKey": "levina-spear-recall-hold",
-          "returnLockAttackId": "attack.levina.lmb",
-          "returnLockDuration": 300,
-          "presentation": {
-            "lmbColor": "166,59,70",
-            "rmbColor": "230,190,50",
-            "waypointLmbColor": "166,59,70",
-            "waypointRmbColor": "255,220,80",
-            "suppressOwnerAimLine": true
-          }
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 26,
-          "speed": 10,
-          "oncePerExecution": false
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
-        }
-      ],
-      "tags": [
-        "스킬"
-      ]
-    },
-    "lmbPath": {
-      "id": "attack.levina.lmb-path",
-      "damageRatio": 1,
-      "cost": 0,
-      "cd": 0,
-      "range": 700,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "speed": 13.248,
-          "radius": 12,
-          "hitRadius": {
-            "$ref": "attacks.lmbPath.modules.0.radius"
-          }
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
-        }
-      ],
-      "tags": [
-        "평타"
-      ]
-    },
-    "rmbPath": {
-      "id": "attack.levina.rmb-path",
-      "damageRatio": 2.5,
-      "cost": 0,
-      "cd": 0,
-      "range": 700,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "speed": 19.32,
-          "radius": 12,
-          "hitRadius": 18
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 26,
-          "speed": 10,
-          "oncePerExecution": false
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
         }
       ],
       "tags": [
@@ -18641,7 +18196,7 @@ const CHARACTER_DATA=freezeCharacterData({
     },
     "returnLmb": {
       "id": "attack.levina.return-lmb",
-      "damageRatio": 1,
+      "damageRatio": 1.5,
       "cost": 0,
       "cd": 0,
       "range": 700,
@@ -18651,9 +18206,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "phase": "returning",
           "speed": 23,
           "radius": 12,
-          "hitRadius": {
-            "$ref": "attacks.returnLmb.modules.0.radius"
-          }
+          "hitRadius": 18
         },
         {
           "type": "projectile.pierce",
@@ -18682,57 +18235,6 @@ const CHARACTER_DATA=freezeCharacterData({
       ],
       "tags": [
         "평타"
-      ]
-    },
-    "returnRmb": {
-      "id": "attack.levina.return-rmb",
-      "damageRatio": 1,
-      "cost": 0,
-      "cd": 0,
-      "range": 700,
-      "modules": [
-        {
-          "type": "delivery.projectile",
-          "phase": "returning",
-          "speed": 23,
-          "radius": 12,
-          "hitRadius": 18
-        },
-        {
-          "type": "projectile.pierce",
-          "targets": true,
-          "walls": true
-        },
-        {
-          "type": "movement.knockback",
-          "target": "hit-target",
-          "direction": "away-from-impact",
-          "distance": 26,
-          "speed": 10,
-          "oncePerExecution": false
-        },
-        {
-          "type": "projectile.presentation",
-          "kind": "weapon-projectile",
-          "style": {
-            "type": "anchor-cross",
-            "radius": 16,
-            "fillAlpha": 0.3,
-            "pulseMin": 0.7,
-            "pulseMax": 1,
-            "pulseSpeed": 0.014,
-            "strokeColor": "166,59,70",
-            "innerColor": "166,59,70",
-            "strokeWidth": 3.5,
-            "innerStrokeWidth": 2.5,
-            "crossHalfLength": 8,
-            "returningAlpha": 0.6,
-            "allyAlpha": 0.45
-          }
-        }
-      ],
-      "tags": [
-        "스킬"
       ]
     },
     "counter": {
@@ -18748,27 +18250,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "range": {
             "$ref": "attacks.counter.range"
           },
-          "wallPolicy": "block"
-        },
-        {
-          "type": "effect.spawn",
-          "when": "after-attack",
-          "renderType": "areaCircle",
-          "position": "source",
-          "range": {
-            "$ref": "attacks.counter.range"
-          },
-          "r": {
-            "$ref": "attacks.counter.range"
-          },
-          "color": "166,59,70",
-          "fillAlpha": 0.1,
-          "strokeAlpha": 0.95,
-          "lineWidth": 2.5,
-          "durationFrames": 14,
-          "animation": true,
-          "clipToAttackArea": true,
-          "replaceAutoAreaEffect": true
+          "wallPolicy": "block",
+          "color": "166,59,70"
         },
         {
           "type": "movement.move",
@@ -18789,6 +18272,11 @@ const CHARACTER_DATA=freezeCharacterData({
             "attack.levina.counter-arrival"
           ],
           "presentation": false
+        },
+        {
+          "type": "projectile.waypoint-recall",
+          "when": "after-attack",
+          "stateKey": "levina-spear"
         }
       ],
       "tags": [
@@ -18808,7 +18296,8 @@ const CHARACTER_DATA=freezeCharacterData({
           "range": {
             "$ref": "attacks.counterArrival.range"
           },
-          "wallPolicy": "block"
+          "wallPolicy": "block",
+          "color": "166,59,70"
         },
         {
           "type": "movement.neutralize-knockback",
@@ -18817,26 +18306,6 @@ const CHARACTER_DATA=freezeCharacterData({
           "distance": 84,
           "speed": 10,
           "oncePerExecution": true
-        },
-        {
-          "type": "effect.spawn",
-          "when": "after-attack",
-          "renderType": "areaCircle",
-          "position": "source",
-          "range": {
-            "$ref": "attacks.counterArrival.range"
-          },
-          "r": {
-            "$ref": "attacks.counterArrival.range"
-          },
-          "color": "166,59,70",
-          "fillAlpha": 0.1,
-          "strokeAlpha": 0.95,
-          "lineWidth": 2.5,
-          "durationFrames": 14,
-          "animation": true,
-          "clipToAttackArea": true,
-          "replaceAutoAreaEffect": true
         }
       ],
       "tags": [
@@ -18866,20 +18335,8 @@ const CHARACTER_DATA=freezeCharacterData({
         ],
         "modules": [
           {
-            "type": "projectile.waypoint-path",
-            "action": "hold-start",
-            "stateKey": "levina-spear",
-            "holdStateKey": "levina-spear-recall-hold",
-            "threshold": 300,
-            "blockFallbackWhenExists": true,
-            "automaticCommandAttackId": "attack.levina.lmb-path",
-            "automaticCommandKind": "lmb",
-            "automaticCommandCost": 0,
-            "automaticCommandDelay": 300,
-            "automaticCommandKey": "lmb"
-          },
-          {
-            "type": "action.attack"
+            "type": "charge.attack.start",
+            "stateKey": "charge:primary"
           }
         ]
       },
@@ -18897,17 +18354,13 @@ const CHARACTER_DATA=freezeCharacterData({
         ],
         "modules": [
           {
-            "type": "projectile.waypoint-path",
-            "action": "hold-release",
-            "stateKey": "levina-spear",
-            "holdStateKey": "levina-spear-recall-hold",
-            "threshold": 300,
-            "commandAttackId": "attack.levina.lmb-path",
-            "commandKind": "lmb",
-            "commandCost": 100,
-            "commandDelay": 300
+            "type": "charge.attack.release",
+            "stateKey": "charge:primary"
           }
         ]
+      },
+      "inputPolicy": {
+        "repeatWhileHeld": false
       }
     },
     "rmb": {
@@ -18930,19 +18383,13 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           {
             "type": "combat.can-act"
+          },
+          {
+            "type": "projectile.exists",
+            "stateKey": "levina-spear"
           }
         ],
         "modules": [
-          {
-            "type": "projectile.waypoint-path",
-            "action": "append-or-fallback",
-            "stateKey": "levina-spear",
-            "commandAttackId": "attack.levina.rmb-path",
-            "commandKind": "rmb",
-            "commandCost": 200,
-            "commandDelay": 300,
-            "commandKey": "rmb"
-          },
           {
             "type": "action.attack"
           }
@@ -19165,7 +18612,7 @@ const CHARACTER_DATA=freezeCharacterData({
         damageRatio: 0,
         cost: 300,
         cd: 500,
-        range: 270,
+        range: 540,
         effectsOnly: true,
         modules: [
           {
@@ -20090,8 +19537,6 @@ const CHARACTER_DATA=freezeCharacterData({
     stats: {maxHealth: 1100, speed: 4, radius: 20, baseDamage: 500, difficulty: 4},
     desc: "정확한 거리를 가늠하며 전투하는 캐릭터",
     tagPersistentActionStateKeys: ["ruli-range-stage"],
-    adjustClickRadius: 220,
-    worldGaugeModules: [{type:"range.circle",range:characterValue("adjustClickRadius"),visibility:"owner",color:characterValue("color"),alpha:0.48,lineWidth:1.5,dash:[5,5]}],
     worldEffectModules: [
   {
     "type": "effect.spawn",
@@ -20108,9 +19553,8 @@ const CHARACTER_DATA=freezeCharacterData({
   }
 ],
     tooltipSkills: [
-      {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB NEAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 감소"},
-      {key: "RMB FAR", name: "줄자 조절", attack: "rangeAdjust", text: "사거리 1단계 증가"},
+      {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격. 가까울수록 빠르게 도달", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
+      {key: "RMB", name: "줄자 조절", attack: "rangeAdjust", text: "홀드 중 커서를 멀리 옮기면 사거리 증가, 가까이 옮기면 감소", costText: "스테미나 {v:attacks.rangeAdjust.cost}/단계"},
       {
         key: "L-Shift",
         name: "되감기",
@@ -20142,6 +19586,18 @@ const CHARACTER_DATA=freezeCharacterData({
               to: characterSum(characterValue("rulerPresentation.originDistance"), characterValue("rulerPresentation.stageDistance", 6))
             },
             {
+              type: "delivery.area",
+              property: "travelDelay",
+              from: characterProduct(characterValue("rulerPresentation.strikeDurationMin"), characterValue("rulerPresentation.travelFraction")),
+              to: characterProduct(characterValue("rulerPresentation.strikeDurationMax"), characterValue("rulerPresentation.travelFraction"))
+            },
+            {
+              type: "effect.spawn",
+              property: "duration",
+              from: characterValue("rulerPresentation.strikeDurationMin"),
+              to: characterValue("rulerPresentation.strikeDurationMax")
+            },
+            {
               type: "effect.spawn",
               property: "stage",
               from: characterValue("rulerPresentation.minStage"),
@@ -20159,7 +19615,7 @@ const CHARACTER_DATA=freezeCharacterData({
             centerDistance: characterValue("rulerPresentation.originDistance"),
             rectCenterMode: "center",
             wallPolicy: "block",
-            travelDelay: characterProduct(characterValue("rulerPresentation.strikeDuration"), characterValue("rulerPresentation.travelFraction")),
+            travelDelay: characterProduct(characterValue("rulerPresentation.strikeDurationMin"), characterValue("rulerPresentation.travelFraction")),
             geometryOriginMode: "cast-source",
             visual: false
           },
@@ -20174,7 +19630,7 @@ const CHARACTER_DATA=freezeCharacterData({
             strikeLength: characterValue("rulerPresentation.halfWidth", 2),
             strikeWidth: characterValue("rulerPresentation.depth"),
             color: "230,221,133",
-            duration: characterValue("rulerPresentation.strikeDuration"),
+            duration: characterValue("rulerPresentation.strikeDurationMin"),
             travelFraction: characterValue("rulerPresentation.travelFraction"),
             targetFromAreaCenter: true,
             syncAreaRectGeometry: true,
@@ -20186,7 +19642,7 @@ const CHARACTER_DATA=freezeCharacterData({
       rangeAdjust: {
         id: "attack.ruli.range-adjust",
         damageRatio: 0,
-        cost: 0,
+        cost: 40,
         cd: 10,
         range: 0,
         presentation: {suppressAttackFeedback: true},
@@ -20257,7 +19713,7 @@ const CHARACTER_DATA=freezeCharacterData({
         id: "ability.ruli.rmb",
         input: "rmb",
         attackId: "attack.ruli.range-adjust",
-        inputPolicy: {repeatWhileHeld: false},
+        inputPolicy: {repeatWhileHeld: false, distanceDragStep: characterValue("rulerPresentation.stageDistance")},
         trigger: {
           type: "trigger",
           event: "input.press",
@@ -20270,28 +19726,14 @@ const CHARACTER_DATA=freezeCharacterData({
           modules: [
             {
               type: "state.progress",
-              onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
+              inputStep: true,
+              spendAttackCost: true,
+              onChangeModes: [{type: "mode.toggle", stateKey: "ruli-measure-motion", values: ["a", "b"], step: 1}],
               stateKey: "ruli-range-stage",
-              operation: "subtract",
-              conditions: [{type: "aim.point-distance-lte", value: characterValue("adjustClickRadius")},
-                {type: "state.progress-gte", stateKey: "ruli-range-stage", value: characterSum(characterValue("rulerPresentation.minStage"), 1)}],
-              amount: 1,
               initial: characterValue("rulerPresentation.minStage"),
-              max: characterValue("rulerPresentation.maxStage"),
-              blocksStaminaRegen: false
-            },
-            {
-              type: "state.progress",
-              onChangeModes: [{"type": "mode.toggle", "when": "after-attack", "stateKey": "ruli-measure-motion", "values": ["a", "b"], "step": 1}],
-              stateKey: "ruli-range-stage",
-              operation: "add",
-              conditions: [{type: "aim.point-distance-gt", value: characterValue("adjustClickRadius")}],
-              amount: 1,
-              initial: characterValue("rulerPresentation.minStage"),
-              max: characterValue("rulerPresentation.maxStage"),
-              blocksStaminaRegen: false
-            },
-            {type: "action.attack"}
+              min: characterValue("rulerPresentation.minStage"),
+              max: characterValue("rulerPresentation.maxStage")
+            }
           ]
         }
       },
@@ -20329,7 +19771,8 @@ const CHARACTER_DATA=freezeCharacterData({
       }
     },
     rulerPresentation: {
-      strikeDuration: 300,
+      strikeDurationMin: 140,
+      strikeDurationMax: 300,
       travelFraction: 0.45,
       stateKey: "ruli-range-stage",
       stageAttackId: "attack.ruli.lmb",
@@ -20392,14 +19835,14 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "수취인 확정",
       "attack": "rmb",
-      "text": "우편함 설치. 조준 지점과 가장 가까운 대상을 수취인으로 지정"
+      "text": "대상을 수취인으로 지정하며 우편함 설치. 아군 우선"
     },
     {
       "key": "RMB SUMMONER",
       "name": "수취인 변경",
       "attack": "rmbRetarget",
       "costText": "스테미나 0",
-      "text": "조준 지점과 가장 가까운 대상으로 수취인 변경", "condition": "우편함 설치 중"
+      "text": "지정한 대상으로 수취인 변경. 아군 우선", "condition": "우편함 설치 중"
     },
     {
       "key": "RMB HOLD",
@@ -20825,12 +20268,37 @@ const CHARACTER_DATA=freezeCharacterData({
         ],
         "modules": [
           {
+            "type": "target.select",
+            "targetRelations": [
+              "self",
+              "ally",
+              "enemy"
+            ],
+            "targetKinds": [
+              "player",
+              "dummy"
+            ],
+            "includeSource": true,
+            "unlimitedRange": true,
+            "pointerRadius": 80,
+            "requireClearPath": false,
+            "showTargetRange": true,
+            "preferRelations": [
+              "ally",
+              "self",
+              "enemy"
+            ],
+            "relationPriorityFirst": true,
+            "friendlyRequiresResource": "stamina"
+          },
+          {
             "type": "summon.toggle",
             "stateKey": "mailbox",
             "placeDistance": 0,
             "recallCooldown": 450,
             "retargetWhileActive": true,
             "recipientSelection": {
+              "useSelectedTarget": true,
               "targetRelations": [
                 "self",
                 "ally",
@@ -21946,8 +21414,8 @@ const CHARACTER_DATA=freezeCharacterData({
       "id": "attack.shello.rmb",
       "damageRatio": 0,
       "cost": 200,
-      "cd": 650,
-      "range": 92,
+      "cd": 433.3333333333333,
+      "range": 147.2,
       "effectsOnly": true,
       "modules": [
         {
@@ -22094,7 +21562,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "modules": [
         {
           "type": "delivery.range-projectile",
-          "speed": 19.64,
+          "speed": 26.514,
           "radius": 48,
           "wallCollisionMode": "center"
         },
@@ -24099,7 +23567,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "role": 6
   },
   "stats": {
-    "maxHealth": 1000,
+    "maxHealth": 1200,
     "speed": 4.5,
     "radius": 20,
     "baseDamage": 100,
@@ -24132,7 +23600,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "lmb": {
       "id": "attack.hapupu.lmb",
       "damageRatio": 1,
-      "cost": 200,
+      "cost": 150,
       "cd": 500 / 1.2,
       "range": 90,
       "presentation": {
@@ -25062,7 +24530,6 @@ const CHARACTER_DATA=freezeCharacterData({
     classification: {style: 3, range: 0, role: 1},
     stats: {maxHealth: 1100, speed: 4, radius: 20, baseDamage: 100, difficulty: 4},
     desc: "스킬의 사용 방향에 따라 여러가지 마법진을 구사하는 화염 술사 캐릭터",
-    directionalArcIndicator: {color: "#910101", inactiveColor: "rgba(145,1,1,.18)", lineWidth: 3, lineCap: "butt", gap: 0.12},
     tooltipSkills: [
       {key: "ALWAYS", name: "타오르는 불꽃", attack: "lmbExplosion", showCost: false, text: "지속시간 내에 다시 맞히면 화염 피해 중첩"},
       {
@@ -25073,28 +24540,28 @@ const CHARACTER_DATA=freezeCharacterData({
         text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB UP",
+        key: "RMB 드래그 ↑",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
         text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB LEFT",
+        key: "RMB 드래그 ←",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
         text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB DOWN",
+        key: "RMB 드래그 ↓",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
         text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB RIGHT",
+        key: "RMB 드래그 →",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
@@ -25426,7 +24893,7 @@ const CHARACTER_DATA=freezeCharacterData({
         id: "ability.kines.rmb",
         input: "rmb",
         attackId: "attack.kines.protection",
-        inputPolicy: {repeatWhileHeld: false},
+        inputPolicy: {repeatWhileHeld: false, cardinalDragThreshold: 12},
         trigger: {
           type: "trigger",
           event: "input.press",
@@ -27049,6 +26516,7 @@ const CHARACTER_DATA=freezeCharacterData({
     classification: {style: 5, range: 0, role: 6},
     stats: {maxHealth: 1300, speed: 4.25, radius: 20, baseDamage: 100, difficulty: 6},
     desc: "{v:descriptionValues.comboHits}번의 평타를 모두 적중시키며 채운 스킬로 한방에 적을 처형하는 캐릭터",
+    killRewardProgress: {stateKey: "cyien-gyeok", operation: "set-max", max: characterValue("attacks.lmb.modules.1.max")},
     tagPersistentActionStateKeys: ["cyien-gyeok"],
     conditionalTargetLinks: [
       {
@@ -27087,7 +26555,7 @@ const CHARACTER_DATA=freezeCharacterData({
 ],
     "tooltipKeywords": ["절격", "격"],
   tooltipSkills: [
-      {key: "ALWAYS", name: "격의 차이", attack: "rmbCharged", showCost: false, text: "격이 가득 차면 절격 활성화"},
+      {key: "ALWAYS", name: "격의 차이", attack: "rmbCharged", showCost: false, text: "격이 가득 차면 절격 활성화", effects: [{values: [{type: "neutral", text: "적 처치 시 격 최대 충전"}]}]},
       {
         key: "LMB",
         name: "양손 단검",
@@ -28179,7 +27647,7 @@ const CHARACTER_DATA=freezeCharacterData({
       },
       rmb: {
         id: "attack.deltroove.rmb",
-        damageRatio: 2,
+        damageRatio: 1.5,
         cost: 500,
         cd: 1200,
         range: 500,
@@ -30300,9 +29768,9 @@ const CHARACTER_DATA=freezeCharacterData({
     "ingredientCapacity": 10.0,
     "fryingPanIngredientGain": 1.0,
     "counterIngredientGain": 1.0,
-    "ingredientHealAmount": 150,
-    "mealHealthAmountPerIngredient": 150,
-    "mealStaminaAmountPerIngredient": 300,
+    "ingredientHealAmount": 100,
+    "mealHealthAmountPerIngredient": 100,
+    "mealStaminaAmountPerIngredient": 150,
     "mealReturnSpeed": 24,
     "mealTargetSelectionRadius": 90,
     "mealProjectileBaseRadius": 18,
@@ -32286,8 +31754,7 @@ const CHARACTER_DATA=freezeCharacterData({
             "type": "input.drag-path",
             "operation": "release",
             "stateKey": "drag:geopin:rmb",
-            "minimumPoints": 2,
-            "capturePointer": true
+            "minimumPoints": 2
           },
           {
             "type": "action.attack"
@@ -32295,7 +31762,7 @@ const CHARACTER_DATA=freezeCharacterData({
           {
             "type": "movement.path-carrier",
             "pathSource": "drag-path",
-            "speed": 1800,
+            "speed": 1260,
             "radius": 25,
             "pickupRange": 45,
             "targetRelations": [
@@ -33676,7 +33143,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "stat": "staminaCostScale",
       "sourceId": "character-passive:huri:predator",
       "valueRef": {
-        "value": 0.5
+        "value": 0.65
       },
       "duration": 2000,
       "retainOnConditionLost": true,
@@ -33700,7 +33167,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "ALWAYS",
       "name": "포식자",
       "showCost": false,
-      "text": "주변에서 자신보다 체력 비율이 낮은 적을 피식자로 지정. 피식자와 사이에 벽이 없으면 효과 활성화. 조건이 끊겨도 2초간 유지", "effects": [{"values": [{"type": "stamina", "text": "스테미나 소모 50% 감소"}, {"type": "heal", "text": "적중 시 최대 체력 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"}]}]
+      "text": "주변에서 자신보다 체력 비율이 낮은 적을 피식자로 지정. 피식자와 사이에 벽이 없으면 효과 활성화. 조건이 끊겨도 2초간 유지", "effects": [{"values": [{"type": "stamina", "text": "스테미나 소모 35% 감소"}, {"type": "heal", "text": "적중 시 최대 체력 {v:triggers.0.modules.0.maxResourceRatio|percent}% 회복"}]}]
     },
     {
       "key": "LMB",
@@ -34369,7 +33836,7 @@ const CHARACTER_DATA=freezeCharacterData({
           {
             "type": "modifier.set",
             "stat": "staminaCostScale",
-            "value": 0.5,
+            "value": 0.65,
             "sourceId": "character-passive:huri:predator",
             "duration": 2000,
             "requireExecuted": true
@@ -34682,7 +34149,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "ALWAYS",
       "name": "짜릿할거야!",
       "showCost": false,
-      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(강)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(강)"}, {"type": "zap", "text": "감전 5초"}]}]
+      "text": "공격 후 0.5초 안에 다음 공격을 사용하면 효과 강화", "effects": [{"values": [{"type": "neutral", "text": "평타·스킬 넉백(중)"}, {"type": "neutralize", "text": "반격기 무력화 넉백(중)"}, {"type": "zap", "text": "감전 5초"}]}]
     },
     {
       "key": "LMB",
@@ -34748,12 +34215,12 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 1,
       "cost": 0,
       "cd": 0,
-      "range": 280,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "circle",
-          "range": 280,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee"
         },
@@ -34784,7 +34251,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "effect.spawn",
           "renderType": "annularDoubleSweep",
           "position": "source",
-          "r": 280,
+          "r": 192,
           "inner": 0,
           "span": 6.283185307179586,
           "sweepCount": 1,
@@ -34814,7 +34281,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmb": {
       "id": "attack.lena.rmb",
       "damageRatio": 0.0,
-      "cost": 400,
+      "cost": 450,
       "cd": 500,
       "range": 360,
       "modules": [
@@ -34940,7 +34407,7 @@ const CHARACTER_DATA=freezeCharacterData({
     "rmbBoost": {
       "id": "attack.lena.rmbBoost",
       "damageRatio": 0.0,
-      "cost": 400,
+      "cost": 450,
       "cd": 500,
       "range": 360,
       "modules": [
@@ -35059,7 +34526,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "movement.knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
+          "distance": 120,
           "speed": 16,
           "oncePerExecution": true
         },
@@ -35110,7 +34577,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "movement.knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
+          "distance": 120,
           "speed": 16,
           "oncePerExecution": true
         },
@@ -35132,12 +34599,12 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 1,
       "cost": 0,
       "cd": 0,
-      "range": 280,
+      "range": 192,
       "modules": [
         {
           "type": "delivery.area",
           "shape": "circle",
-          "range": 280,
+          "range": 192,
           "wallPolicy": "block",
           "contactType": "melee"
         },
@@ -35145,7 +34612,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "movement.neutralize-knockback",
           "target": "hit-target",
           "direction": "away-from-source",
-          "distance": 180,
+          "distance": 120,
           "speed": 16,
           "oncePerExecution": true
         },
@@ -35173,7 +34640,7 @@ const CHARACTER_DATA=freezeCharacterData({
           "type": "effect.spawn",
           "renderType": "annularDoubleSweep",
           "position": "source",
-          "r": 280,
+          "r": 192,
           "inner": 0,
           "span": 6.283185307179586,
           "sweepCount": 1,
@@ -37477,7 +36944,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "damageRatio": 1.3333333333333333,
       "cost": 100,
       "cd": 800,
-      "range": 153,
+      "range": 180,
       "charge": {
         "duration": 1500,
         "costMin": 100,
@@ -37485,12 +36952,12 @@ const CHARACTER_DATA=freezeCharacterData({
         "gauge": true,
         "damageRatio": {
           "from": 1.3333333333333333,
-          "to": 4,
+          "to": 4.666666666666667,
           "step": 0.3333333333333333
         },
         "range": {
-          "from": 153,
-          "to": 276.25
+          "from": 180,
+          "to": 325
         },
         "moduleValues": [
           {
@@ -37501,14 +36968,13 @@ const CHARACTER_DATA=freezeCharacterData({
           }
         ],
         "preview": true,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false
+        "costTiming": "release"
       },
       "modules": [
         {
           "type": "delivery.area",
           "shape": "rect",
-          "range": 153,
+          "range": 180,
           "halfWidth": 72,
           "delay": 350,
           "aimMode": "live-source",
@@ -38416,6 +37882,14 @@ const CharacterDataService=Object.freeze({
         const list=resolvePath(value.$count);
         if(!Array.isArray(list))throw new Error(`배열이 아닌 개수 참조: ${id}.${path}`);
         return value.$types?list.filter(item=>value.$types.includes(item?.type)).length:list.length;
+      }
+      if(Object.prototype.hasOwnProperty.call(value,'$divide')){
+        const numerator=resolvePath(`${path}.$divide.0`);
+        const denominator=resolvePath(`${path}.$divide.1`);
+        if(!Number.isFinite(numerator)||!Number.isFinite(denominator)||denominator===0){
+          throw new Error(`잘못된 나눗셈 참조: ${id}.${path}`);
+        }
+        return numerator/denominator;
       }
       for(const operation of ['$sum','$product']){
         if(Object.prototype.hasOwnProperty.call(value,operation)){
@@ -50080,6 +49554,13 @@ const TriggerConditionService=Object.freeze({
       return !state||
         Number(state.destroyedUntil)<=performance.now();
     }
+    if(condition.type==='summon.recipient-is-enemy'){
+      const state=SummonDeployService.state(source,String(condition.stateKey||''),false);
+      const recipient=EntityTargetReferenceService.resolve(state?.recipientEntityId);
+      const isEnemy=source?.alive===true&&state?.active===true&&recipient?.alive===true&&
+        !recipient.hidden&&RelationService.relation(source,recipient)==='enemy';
+      return isEnemy!==(condition.invert===true);
+    }
     if(condition.type==='summon.active'){
       const state=
         SummonDeployService.state(
@@ -51976,7 +51457,7 @@ const AugmentService=Object.freeze({
     /*
       온라인에서는 공격자가 AttackSpec 준비 시 확정한 attackAdjustment 결과가
       유일한 권위다. 원격 클라이언트가 자신의 현재 resource 상태로 조건을
-      재평가하면 during-charge처럼 발사 전에 resource가 변하는 공격에서
+      재평가하면 차징 중 자원이 변하는 공격에서
       서로 다른 최종 AttackSpec이 만들어질 수 있다.
     */
     const networkNumber=(key,fallback)=>{
@@ -56025,7 +55506,7 @@ const MovementService=Object.freeze({
 
     // wallPass가 살아 있는 동안은 벽 내부 위치도 유효하다.
     // 버프가 끝나는 시점의 소유 능력이 resolveEmbedded()를 호출해 정상 위치로 복귀시킨다.
-    if(BuffService.resolveRaw(entity,'wallPass')<=0){
+    if(entity.summonSpec?.passWalls!==true&&BuffService.resolveRaw(entity,'wallPass')<=0){
       this.ensureValidPosition(entity);
     }
 
@@ -56038,7 +55519,7 @@ const MovementService=Object.freeze({
   move(entity,dx,dy,frameScale=1,options={}){
     if(!entity?.alive)return false;
 
-    const wallPassActive=BuffService.resolveRaw(entity,'wallPass')>0;
+    const wallPassActive=entity.summonSpec?.passWalls===true||BuffService.resolveRaw(entity,'wallPass')>0;
     if(!wallPassActive)this.ensureValidPosition(entity);
 
     const len=Math.hypot(dx,dy);
@@ -56278,7 +55759,7 @@ const MovementService=Object.freeze({
     const motion=entity?.forcedMotion;
 
     if(!motion){
-      if(BuffService.resolveRaw(entity,'wallPass')<=0){
+      if(entity.summonSpec?.passWalls!==true&&BuffService.resolveRaw(entity,'wallPass')<=0){
         this.ensureValidPosition(entity);
       }
       return false;
@@ -56306,7 +55787,7 @@ const MovementService=Object.freeze({
       angle,
       requestedStep,
       entity.radius,
-      motion.ignoreWalls
+      motion.ignoreWalls||entity.summonSpec?.passWalls===true
     );
 
     entity.x+=motion.directionX*allowedStep;
@@ -60013,6 +59494,8 @@ const InstalledAreaFieldService=Object.freeze({
           strokeColorMode:String(presentation.strokeColorMode||'source-team'),
           type:String(presentation.type||'areaCircle'),
           visibility:String(presentation.visibility||'all'),
+          installedFieldInstanceId:resolvedInstanceId,
+          ideaProjectileKey:module.ideaProjectileKey,
           key,
           x,
           y,
@@ -61187,7 +60670,7 @@ const CollisionPolicyService=Object.freeze({
    control 기본값은 fixed이며 input은 마지막 유효 이동 입력 방향을 계속 유지한다. */
 
 /* input.drag-path: 포인터 드래그 경로를 수집해 release 단계의 Attack/Movement 모듈에 전달한다.
-   거리 기반 지속 스테미나 소모, 진행도 상태, 이동 잠금, 경로 프리뷰를 같은 범용 입력 상태로 관리한다. */
+   거리 기반 발동 비용, 진행도 상태, 이동 잠금, 경로 프리뷰를 같은 범용 입력 상태로 관리한다. */
 const DragPathInputService=Object.freeze({
   KIND:'drag-path-state',
   MAX_POINTS:1024,
@@ -61283,8 +60766,6 @@ const DragPathInputService=Object.freeze({
       lastSampleAt:now,
       totalDistance:0,
       rewindOffset:0,
-      spent:0,
-      frozen:false,
       lockMovement:module.lockMovement===true,
       pathOrigin:String(module.pathOrigin||'pointer'),
       previewPath:module.previewPath===true,
@@ -61366,8 +60847,6 @@ const DragPathInputService=Object.freeze({
       segmentDistances:[],
       pathBreaks:[],
       totalDistance:0,
-      spent:0,
-      frozen:false,
       previewPath:module.previewPath===true,
       previewRole:'rewind',
       previewColor:String(module.previewColor||'255,215,0'),
@@ -61387,168 +60866,45 @@ const DragPathInputService=Object.freeze({
     return true;
   },
 
-  desiredCost(state,segmentDistance){
-    const distance=Math.max(0,Number(segmentDistance)||0);
-    if(distance<=0)return 0;
-
-    if(state.cost.perDistance>0){
-      return distance*state.cost.perDistance;
-    }
-
-    const min=state.cost.min;
-    const max=Math.max(min,state.cost.max);
-    if(max<=0||state.maxDistance<=state.threshold)return 0;
-
-    const before=Math.max(
-      0,
-      (Number(state.totalDistance)||0)-(Number(state.rewindOffset)||0)
-    );
-    const after=Math.min(
-      state.maxDistance,
-      before+distance
-    );
-    let desired=0;
-
-    if(before<state.threshold&&after>=state.threshold){
-      desired+=min;
-    }
-
-    const scalableStart=Math.max(
-      state.threshold,
-      before
-    );
-    const scalableEnd=Math.max(
-      state.threshold,
-      after
-    );
-    if(scalableEnd>scalableStart&&max>min){
-      desired+=
-        (scalableEnd-scalableStart)*
-        (max-min)/
-        Math.max(.001,state.maxDistance-state.threshold);
-    }
-
-    // 이미 지불한 총액으로 다시 그리기 비용을 상쇄하지 않는다.
-    // 덧칠로 유효 드래그 길이가 감소한 뒤 같은 구간을 다시 늘리면 그 구간 비용을 다시 지불한다.
-    return Math.max(0,desired);
+  affordableDistance(source,state,now=performance.now()){
+    const drawn=Math.max(0,state.totalDistance-(state.rewindOffset||0));
+    const budget=StaminaService.nominalBudget(source,now);
+    if(state.cost.perDistance>0)return Math.min(drawn,budget/state.cost.perDistance);
+    const {min,max}=state.cost;
+    if(budget<min)return 0;
+    if(max<=min)return drawn;
+    const cap=state.threshold+(state.maxDistance-state.threshold)*(budget-min)/(max-min);
+    return Math.min(drawn,cap);
   },
 
-  spend(source,state,amount,now){
-    const value=Math.max(0,Number(amount)||0);
-    if(value<=0)return true;
-    if(!StaminaService.spend(source,value,now)){
-      state.frozen=true;
-      return false;
-    }
-    state.spent+=value;
-    ResourceValueService.normalizeStamina(source);
-    if(StaminaService.nominalBudget(source,now)<=.001){
-      state.frozen=true;
-    }
-    return true;
+  progress(state,distance){
+    if(!Number.isFinite(state.maxDistance)||distance<=state.threshold)return 0;
+    return Math.min(1,(distance-state.threshold)/Math.max(.001,state.maxDistance-state.threshold));
   },
 
-  // spendSegment: 드래그 한 구간의 비용을 지불하고 실제로 기록 가능한 거리까지 반환한다.
-  // 스테미나가 부족하면 남은 스테미나를 가능한 거리만큼 정확히 소모하고 frozen 상태로 전환한다.
-  spendSegment(source,state,distance,now){
-    const requested=Math.max(0,Number(distance)||0);
-    if(requested<=0)return 0;
-
-    const desired=this.desiredCost(state,requested);
-    if(desired<=0)return requested;
-
-    ResourceValueService.normalizeStamina(source);
-    const available=StaminaService.nominalBudget(source,now);
-    if(available>=desired){
-      if(!this.spend(source,state,desired,now))return 0;
-      return requested;
-    }
-
-    if(available<=0){
-      state.frozen=true;
-      return 0;
-    }
-
-    // 거리당 비용은 남은 스테미나에 정확히 대응하는 거리까지만 기록한다.
-    if(state.cost.perDistance>0){
-      const accepted=Math.max(
-        0,
-        Math.min(
-          requested,
-          available/state.cost.perDistance
-        )
-      );
-      const cost=accepted*state.cost.perDistance;
-      if(cost>0&&StaminaService.spend(source,cost,now)){
-        state.spent+=cost;
+  affordablePath(state,distance){
+    if(state.cost.perDistance<=0)return state.path;
+    const path=state.path.slice(0,1);
+    let remaining=distance;
+    for(let index=1;index<state.path.length&&remaining>.001;index++){
+      const segment=state.segmentDistances[index-1]||0;
+      const point=state.path[index];
+      if(segment>remaining){
+        const from=state.path[index-1];
+        const ratio=remaining/segment;
+        path.push({x:from.x+(point.x-from.x)*ratio,y:from.y+(point.y-from.y)*ratio});
+        break;
       }
-      ResourceValueService.normalizeStamina(source);
-      state.frozen=true;
-      return accepted;
+      path.push(point);
+      remaining-=segment;
     }
-
-    // 최소 비용/구간 비례 비용은 현재 남은 스테미나로 지불 가능한 최대 거리를 찾는다.
-    let low=0;
-    let high=requested;
-    for(let index=0;index<18;index++){
-      const middle=(low+high)/2;
-      if(this.desiredCost(state,middle)<=available){
-        low=middle;
-      }else{
-        high=middle;
-      }
-    }
-
-    let accepted=low;
-    let cost=this.desiredCost(state,accepted);
-    if(accepted>.001&&cost>0){
-      if(StaminaService.spend(source,cost,now)){
-        state.spent+=cost;
-      }else{
-        accepted=0;
-        cost=0;
-      }
-    }
-
-    // 최소 비용 경계를 넘기 직전처럼 거리는 더 기록할 수 없지만 남은 스테미나는
-    // 다음 동일 드래그를 이어 그릴 때 사용할 선지불분으로 보존한다.
-    if(accepted<=.001){
-      const prepaid=Math.min(
-        available,
-        Math.max(0,this.desiredCost(state,requested))
-      );
-      if(prepaid>0&&StaminaService.spend(source,prepaid,now)){
-        state.spent+=prepaid;
-      }
-    }
-
-    state.frozen=true;
-    return accepted;
+    return path;
   },
 
-  setProgress(source,state){
+  setProgress(source,state,now=performance.now()){
     if(!state.progressStateKey)return;
-    const denominator=
-      Number.isFinite(state.maxDistance)&&state.maxDistance>0
-        ?Math.max(
-          .001,
-          state.maxDistance-state.threshold
-        )
-        :1;
-    const effectiveDistance=Math.max(
-      0,
-      (Number(state.totalDistance)||0)-(Number(state.rewindOffset)||0)
-    );
-    const progress=
-      effectiveDistance<state.threshold
-        ?0
-        :Math.max(
-          0,
-          Math.min(
-            1,
-            (effectiveDistance-state.threshold)/denominator
-          )
-        );
+    const progress=this.progress(state,this.affordableDistance(source,state,now));
+    if(ProgressStateService.state(source,state.progressStateKey)?.value===progress)return;
 
     ProgressStateService.apply(
       source,
@@ -61636,21 +60992,15 @@ const DragPathInputService=Object.freeze({
     return Math.max(0,state.rewindOffset-before);
   },
 
-  sample(now=performance.now()){
-    if(
-      typeof Training==='undefined'||
-      !Training.active||
-      !Training.player?.actionState
-    )return false;
-
-    const source=Training.player;
+  sample(now=performance.now(),force=false,source=Training.player){
+    if(!Training.active||!source?.actionState)return false;
     let changed=false;
 
     for(const state of source.actionState.values()){
       if(state?.kind!==this.KIND)continue;
 
       if(state.mode==='rewind'){
-        if(now-state.lastSampleAt<state.sampleInterval)continue;
+        if(!force&&now-state.lastSampleAt<state.sampleInterval)continue;
         const target=this.state(source,state.targetStateKey);
         if(!target)continue;
         const world=this.pointerWorld();
@@ -61680,16 +61030,8 @@ const DragPathInputService=Object.freeze({
       if(state.suspendedBy&&this.state(source,state.suspendedBy))continue;
       if(state.suspendedBy)state.suspendedBy='';
 
-      // 스테미나 부족으로 멈춘 드래그는 입력 자체를 끝내지 않는다.
-      // 외부 회복/디버그 등으로 스테미나가 다시 생기면 같은 드래그 상태에서 즉시 이어 그린다.
-      if(state.frozen){
-        ResourceValueService.normalizeStamina(source);
-        if(StaminaService.nominalBudget(source,now)<=.001)continue;
-        state.frozen=false;
-        state.lastSampleAt=now-state.sampleInterval;
-      }
-
-      if(now-state.lastSampleAt<state.sampleInterval)continue;
+      this.setProgress(source,state,now);
+      if(!force&&now-state.lastSampleAt<state.sampleInterval)continue;
 
       const world=this.pointerWorld();
       if(!world)continue;
@@ -61714,8 +61056,7 @@ const DragPathInputService=Object.freeze({
       }
 
       // maxDistance는 '유효 드래그 길이(totalDistance-rewindOffset)'의 상한이다.
-      // 덧칠로 길이를 줄였다면 다시 그리는 구간은 rewindOffset을 먼저 되돌리며,
-      // 그 구간에도 정상적으로 스테미나 비용이 다시 발생한다.
+      // 다시 그리는 구간은 덧칠로 줄인 유효 길이부터 복구한다.
       const bounded=Number.isFinite(state.maxDistance);
       const effectiveBefore=Math.max(
         0,
@@ -61731,13 +61072,7 @@ const DragPathInputService=Object.freeze({
         this.setProgress(source,state);
         continue;
       }
-      const requestedDistance=bounded?Math.min(rawDistance,remaining):rawDistance;
-      const accepted=this.spendSegment(
-        source,
-        state,
-        requestedDistance,
-        now
-      );
+      const accepted=bounded?Math.min(rawDistance,remaining):rawDistance;
       if(accepted<=.001)continue;
 
       const ratio=accepted/rawDistance;
@@ -61778,56 +61113,14 @@ const DragPathInputService=Object.freeze({
     const state=this.state(entity,module.stateKey);
     if(!state)return null;
 
-    const progressState=state.progressStateKey
-      ?ProgressStateService.state(entity,state.progressStateKey)
-      :null;
-
+    this.sample(performance.now(),true,entity);
+    const distance=this.affordableDistance(entity,state);
     return {
       dragStateKey:state.stateKey,
-      dragDistance:Math.max(0,Number(state.totalDistance)||0),
-      dragProgress:progressState
-        ?Math.max(0,Math.min(1,Number(progressState.value)||0))
-        :0,
-      dragPath:state.path.map(point=>({
-        x:Number(point.x)||0,
-        y:Number(point.y)||0
-      }))
+      dragDistance:distance,
+      dragProgress:this.progress(state,distance),
+      dragPath:this.affordablePath(state,distance).map(point=>({x:point.x,y:point.y}))
     };
-  },
-
-  capturePointer(source,state,now=performance.now()){
-    if(!source||!state||state.distanceMode!=='world')return true;
-    // 이미 스테미나 부족으로 동결된 경로는 마지막으로 확정된 유효 지점까지만 사용한다.
-    if(state.frozen===true)return true;
-    const world=this.pointerWorld();
-    if(!world)return true;
-    const rawDistance=Math.hypot(
-      world.x-state.lastWorld.x,
-      world.y-state.lastWorld.y
-    );
-    if(rawDistance<=.001){
-      // 단순 우클릭도 source → 현재 포인터 경로를 갖도록 보장한다.
-      if(state.path.length===1&&state.pathOrigin==='source'){
-        this.appendPoint(state,world,{x:Number(Training?.mouse?.x)||0,y:Number(Training?.mouse?.y)||0},rawDistance);
-      }
-      return true;
-    }
-    // Use the live sampling budget for the last segment too. Insufficient stamina
-    // shortens this segment while preserving the already paid route for release.
-    const effective=Math.max(0,(Number(state.totalDistance)||0)-(Number(state.rewindOffset)||0));
-    const requested=Number.isFinite(state.maxDistance)?Math.min(rawDistance,Math.max(0,state.maxDistance-effective)):rawDistance;
-    const accepted=this.spendSegment(source,state,requested,now);
-    if(accepted<=.001)return true;
-    const ratio=accepted/rawDistance;
-    const point={x:state.lastWorld.x+(world.x-state.lastWorld.x)*ratio,y:state.lastWorld.y+(world.y-state.lastWorld.y)*ratio};
-    const screen={x:state.lastScreen.x+((Number(Training?.mouse?.x)||0)-state.lastScreen.x)*ratio,y:state.lastScreen.y+((Number(Training?.mouse?.y)||0)-state.lastScreen.y)*ratio};
-    state.totalDistance+=accepted;
-    state.lastWorld=point;
-    state.lastScreen=screen;
-    state.lastSampleAt=now;
-    this.appendPoint(state,point,screen,accepted);
-    this.setProgress(source,state);
-    return true;
   },
 
   release(context,module){
@@ -61836,6 +61129,7 @@ const DragPathInputService=Object.freeze({
     let path=null;
     let distance=0;
     let progress=0;
+    let hasRoute=true;
 
     if(context.network===true){
       path=Array.isArray(context.dragPath)
@@ -61869,33 +61163,18 @@ const DragPathInputService=Object.freeze({
         context.handled=true;
         return false;
       }
-      if(
-        module.capturePointer===true&&
-        !this.capturePointer(source,state,Number(context.now)||performance.now())
-      ){
-        context.handled=true;
-        return false;
-      }
-      if(
-        module.allowClick===true&&
-        state.totalDistance<Math.max(0,Number(module.threshold)||0)&&
-        String(module.clickCost||'')==='min'&&
-        state.spent<=0&&
-        state.cost.min>0
-      ){
-        if(!this.spend(source,state,state.cost.min,Number(context.now)||performance.now())){
-          context.handled=true;
-          return false;
-        }
-      }
-      path=state.path.map(point=>({x:point.x,y:point.y}));
-      distance=Math.max(0,Number(state.totalDistance)||0);
-      const progressState=state.progressStateKey
-        ?ProgressStateService.state(source,state.progressStateKey)
-        :null;
-      progress=progressState
-        ?Math.max(0,Math.min(1,Number(progressState.value)||0))
-        :0;
+      const now=Number(context.now)||performance.now();
+      if(!Array.isArray(context.dragPath))this.sample(now,true,source);
+      distance=this.affordableDistance(source,state,now);
+      progress=this.progress(state,distance);
+      path=this.affordablePath(state,distance).map(point=>({x:point.x,y:point.y}));
+      hasRoute=state.cost.perDistance<=0||path.length>=2;
+      const cost=state.cost.perDistance>0
+        ?distance*state.cost.perDistance
+        :state.cost.min+progress*(Math.max(state.cost.min,state.cost.max)-state.cost.min);
+      const budget=StaminaService.nominalBudget(source,now);
+      context.releaseStaminaCost=budget>=state.cost.min?Math.min(cost,budget):cost;
+      this.setProgress(source,state,now);
       context.resourceConditionSnapshot=
         state.resourceConditionSnapshot||
         null;
@@ -61904,8 +61183,11 @@ const DragPathInputService=Object.freeze({
     const threshold=Math.max(0,Number(module.threshold)||0);
     const minimumPoints=Math.max(0,Math.floor(Number(module.minimumPoints)||0));
     const ready=
+      hasRoute&&
       (distance>=threshold||module.allowClick===true)&&
-      (path.length>=minimumPoints||module.allowClick===true);
+      (path.length>=minimumPoints||module.allowClick===true)&&
+      (!Number.isFinite(context.releaseStaminaCost)||
+        StaminaService.nominalBudget(source,Number(context.now)||performance.now())>=context.releaseStaminaCost);
 
     context.dragPath=path;
     context.dragDistance=distance;
@@ -61993,14 +61275,6 @@ const DragPathInputService=Object.freeze({
     return false;
   },
 
-  blocksStaminaRegen(entity){
-    if(!entity?.actionState)return false;
-    for(const state of entity.actionState.values()){
-      if(state?.kind===this.KIND)return true;
-    }
-    return false;
-  },
-
   draw(ctx,entity,now=performance.now()){
     if(!ctx||!entity?.actionState)return false;
     let drawn=false;
@@ -62037,40 +61311,25 @@ const DragPathInputService=Object.freeze({
       ctx.beginPath();
       ctx.moveTo(state.path[0].x,state.path[0].y);
       const pathBreaks=new Set(Array.isArray(state.pathBreaks)?state.pathBreaks:[]);
-      for(let index=1;index<state.path.length;index++){
-        if(pathBreaks.has(index)){
-          ctx.moveTo(state.path[index].x,state.path[index].y);
-        }else{
-          ctx.lineTo(state.path[index].x,state.path[index].y);
-        }
+      const distance=state.mode==='rewind'?state.totalDistance:this.affordableDistance(entity,state,now);
+      const visiblePath=state.mode==='rewind'?state.path:this.affordablePath(state,distance);
+      for(let index=1;index<visiblePath.length;index++){
+        const point=visiblePath[index];
+        if(pathBreaks.has(index))ctx.moveTo(point.x,point.y);
+        else ctx.lineTo(point.x,point.y);
       }
 
       const liveWorld=this.pointerWorld();
       const suspended=!!(state.suspendedBy&&this.state(entity,state.suspendedBy));
-      const staminaEmpty=
-        state.mode!=='rewind'&&
-        StaminaService.nominalBudget(entity,now)<=.001&&
-        (state.cost?.perDistance>0||state.cost?.min>0||state.cost?.max>0);
-      const atDistanceCap=
-        state.mode!=='rewind'&&
-        Number.isFinite(state.maxDistance)&&
-        state.totalDistance>=state.maxDistance-.001;
-      if(
-        liveWorld&&
-        state.frozen!==true&&
-        !staminaEmpty&&
-        !suspended&&
-        !atDistanceCap&&
-        (state.distanceMode==='screen'||state.previewLivePointer===true)
-      ){
-        ctx.lineTo(liveWorld.x,liveWorld.y);
-      }
+      const exactlyDrawn=state.mode==='rewind'||distance>=state.totalDistance-(state.rewindOffset||0)-.001;
+      const atDistanceCap=state.mode!=='rewind'&&distance>=state.maxDistance-.001;
+      const showLive=liveWorld&&exactlyDrawn&&!suspended&&!atDistanceCap&&
+        (state.distanceMode==='screen'||state.previewLivePointer===true);
+      if(showLive)ctx.lineTo(liveWorld.x,liveWorld.y);
 
       const thresholdReached=state.mode==='rewind'
         ?state.totalDistance>0
-        :state.totalDistance>=state.threshold;
-      // 스테미나 부족으로 frozen 되어도 프리뷰의 시각 스타일은 바꾸지 않는다.
-      // frozen은 경로 샘플링/끝점만 멈추는 입력 상태이며, 색/알파/점선은 기존 상태를 그대로 유지한다.
+        :distance>=state.threshold;
       const pathAlpha=thresholdReached
         ?state.previewAlphaActive
         :state.previewAlphaBeforeThreshold;
@@ -62088,10 +61347,7 @@ const DragPathInputService=Object.freeze({
         ctx.fill();
       };
       drawPoint(state.path[0],state.previewStartPoint);
-      const endPoint=(state.frozen===true||staminaEmpty||suspended)
-        ?state.path[state.path.length-1]
-        :(liveWorld||state.path[state.path.length-1]);
-      drawPoint(endPoint,state.previewEndPoint);
+      drawPoint(showLive?liveWorld:visiblePath[visiblePath.length-1],state.previewEndPoint);
 
       ctx.restore();
       drawn=true;
@@ -64971,7 +64227,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-feature-state',
 ]);// One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:40, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
+  protocol:55, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -73370,9 +72626,12 @@ const OnlineDuelService={
           Training.player
         ),
       resolvedChargeProgress:
-        Number.isFinite(Number(releaseData?.resolvedChargeProgress))
-          ?Number(releaseData.resolvedChargeProgress)
+        Number.isFinite(result?.resolvedChargeProgress)
+          ?result.resolvedChargeProgress
+          :Number.isFinite(Number(releaseData?.resolvedChargeProgress))
+            ?Number(releaseData.resolvedChargeProgress)
           :null,
+      targetPoint:releaseData?.targetPoint||null,
       deferredWhileMovement:releaseData?.deferredWhileMovement===true,
       dragStateKey:String(releaseData?.dragStateKey||''),
       dragDistance:
@@ -75013,6 +74272,9 @@ const OnlineDuelService={
               ability.attackId
             )
             :null;
+        const targetPoint=Number.isFinite(payload.targetPoint?.x)&&Number.isFinite(payload.targetPoint?.y)
+          ?{x:payload.targetPoint.x,y:payload.targetPoint.y}
+          :null;
         const chargeStateKey=String(
           (ability.releaseTrigger.modules||[]).find(
             module=>AttackModuleService.type(module)==='charge.attack.release'
@@ -75038,6 +74300,7 @@ const OnlineDuelService={
             Number(payload.angle)||0,
             {
               networkReplay:true,
+              targetPoint,
               freeAttack:true,
               executionSequence:
                 Number.isFinite(Number(payload.executionSequence))
@@ -75079,6 +74342,7 @@ const OnlineDuelService={
                 ?{...payload.networkAttackAdjustments}
                 :null,
             resolvedChargeProgress,
+            targetPoint,
             deferredWhileMovement:payload.deferredWhileMovement===true,
             dragStateKey:String(payload.dragStateKey||''),
             dragDistance:
@@ -78911,7 +78175,7 @@ const CombatHudInputShieldService=Object.freeze({
         if(!slot)return;
 
         event.preventDefault();
-        PointerHoldInputService.press(slot);
+        PointerHoldInputService.press(slot,event);
       }
     );
 
@@ -83074,6 +82338,7 @@ const AreaAttackService=Object.freeze({
       source,
       geometryOrigin,
       attack:spec,
+      execution:volley?.execution||null,
       angle:resolvedAngle,
       module:effectiveModule,
       center:areaGeometry?.center||null,
@@ -84618,6 +83883,17 @@ const AttackModuleService=Object.freeze({
               source,
               projectile.stateKey
             );
+            const waypoint=this.module(spec,'projectile.waypoint-path');
+            if(previous&&waypoint?.appendExisting===true){
+              const active=WaypointProjectileService.config(previous);
+              if(active&&previous.behavior?.returning?.phase!=='returning'){
+                WaypointProjectileService.enqueue(previous,active,{
+                  x:rawTarget.x,y:rawTarget.y,attackId:spec.id,
+                  kind:waypoint.segmentKind,preparedAttack:spec
+                });
+              }
+              continue;
+            }
             if(previous){
               ProjectileStateService.remove(previous);
             }
@@ -85017,6 +84293,12 @@ const AttackModuleService=Object.freeze({
               areaModule.sweepDirection=String(
                 module.repeatSweepDirections[Math.min(repeatIndex,module.repeatSweepDirections.length-1)]||module.sweepDirection||'clockwise'
               );
+            }
+
+            if(module.centerMode==='projectile'){
+              const projectile=ProjectileStateService.get(source,module.projectileStateKey);
+              if(!projectile)return;
+              areaModule.centerPoint={x:projectile.x,y:projectile.y};
             }
 
             if(String(module.centerMode||'')==='live-aim-point'){
@@ -86148,6 +85430,12 @@ const AttackModuleService=Object.freeze({
           module,
           performance.now()
         );
+        return;
+      }
+
+      if(type==='projectile.waypoint-recall'&&module.when==='after-attack'){
+        const projectile=ProjectileStateService.get(source,module.stateKey);
+        if(projectile)WaypointProjectileService.recall(source,projectile);
         return;
       }
 
@@ -88457,6 +87745,9 @@ const AttackService=Object.freeze({
     const now=performance.now();
     if(!source?.alive||!spec)return false;
     if(spec.formationCost&&EntitySimulationAuthorityService.isLocal(source)&&CircleFormationService.circleCount(source)<=0)return false;
+    const waypoint=spec.modules?.find(module=>module.type==='projectile.waypoint-path'&&module.appendExisting===true);
+    if(waypoint&&
+      ProjectileStateService.get(source,waypoint.stateKey)?.behavior?.returning?.phase==='returning')return false;
     const stats=CombatStatsService.current(source,now);
     if(
       (!stats.canAct&&(!completedWindup||(typeof AttackWindupService!=='undefined'&&AttackWindupService.hasInterruptingStatus?.(source,now))))||
@@ -88583,7 +87874,7 @@ const AttackService=Object.freeze({
       ?scaledBaseSpec
       :AttackFeatureTransformService.prepare(source,scaledBaseSpec,now);
     const networkAttackAdjustments={};
-    const spec=options.preparedSpec===true
+    const prepared=options.preparedSpec===true
       ?featurePreparedSpec
       :AugmentService.prepareAttack(
         source,
@@ -88600,6 +87891,9 @@ const AttackService=Object.freeze({
             null
         }
       );
+    const spec=Number.isFinite(options.releaseStaminaCost)
+      ?{...prepared,cost:options.releaseStaminaCost}
+      :prepared;
     if(
       options.attackResult&&
       typeof options.attackResult==='object'
@@ -89794,8 +89088,8 @@ const AttackPreviewService=Object.freeze({
       Number.isFinite(Number(options.targetPoint.x))&&
       Number.isFinite(Number(options.targetPoint.y))
     ){
-      const sx=Number(source.x)||0;
-      const sy=Number(source.y)||0;
+      const sx=Number((options.projectileOrigin||source).x)||0;
+      const sy=Number((options.projectileOrigin||source).y)||0;
       let tx=Number(options.targetPoint.x);
       let ty=Number(options.targetPoint.y);
       let dx=tx-sx;
@@ -89806,7 +89100,7 @@ const AttackPreviewService=Object.freeze({
         Number(preparedAttack?.range)||0
       );
 
-      if(maxRange>0&&targetDistance>maxRange){
+      if(projectileModule.targetPointClampToAttackRange!==false&&maxRange>0&&targetDistance>maxRange){
         const ratio=maxRange/Math.max(.001,targetDistance);
         tx=sx+dx*ratio;
         ty=sy+dy*ratio;
@@ -89884,6 +89178,8 @@ const AttackPreviewService=Object.freeze({
 
       preview.parts.push({
         type:'projectile-path',
+        anchorX:sx,
+        anchorY:sy,
         angle:mainAngle,
         range:mainRange,
         halfWidth:projectileRadius,
@@ -90475,6 +89771,9 @@ const CounterModuleService=Object.freeze({
     if(source.counterWindup)return false;
     if(!AttackService.canUse(source,context.attack))return false;
     const now=performance.now();
+    if(context.network!==true&&context.attack.progressScale?.multiClickAttackId){
+      MultiClickAttackService.counterCharge(source,context.attack,now);
+    }
     const scaledAttack=ProgressScaledAttackService.resolve(source,context.attack);
     const resolvedAttack=typeof SelectableAttackService!=='undefined'
       ?SelectableAttackService.prepare(source,scaledAttack,this.requiredWindup)
@@ -91065,6 +90364,19 @@ const CounterModuleService=Object.freeze({
       }
     }
 
+    const chargeAttack=windup.attack.progressScale?.multiClickAttackId
+      ?AbilityService.attackById(source.character,windup.attack.id)
+      :null;
+    const counterCharge=chargeAttack
+      ?MultiClickAttackService.counterCharge(
+        source,
+        chargeAttack,
+        now,
+        windup.networkReplay===true?(networkAttackAdjustments?.multiClickProgress??0):null
+      )
+      :null;
+    if(counterCharge!==null)chargedAttack=ProgressScaledAttackService.resolve(source,chargeAttack);
+
     const followUpAttacks=
       currentBinding?.followUpAttacks||
       (
@@ -91118,6 +90430,10 @@ const CounterModuleService=Object.freeze({
           EntitySimulationAuthorityService.isLocal(source)
       }
     );
+
+    if(counterCharge!==null&&attackResult.networkAttackAdjustments){
+      attackResult.networkAttackAdjustments.multiClickProgress=counterCharge;
+    }
 
     if(executed&&windup.networkReplay!==true&&EntitySimulationAuthorityService.isLocal(source)){
       AugmentEffectModuleService.runTrigger(source,'counter-used',{
@@ -91250,7 +90566,7 @@ const CounterModuleService=Object.freeze({
 
 
 
-// ChargedAttackService: 홀드 시간·지속 스테미나 소모·릴리스 수치를 하나의 범용 차징 공격 상태로 관리한다.
+// ChargedAttackService: 홀드 시간·공격 발동 비용·릴리스 수치를 하나의 범용 차징 공격 상태로 관리한다.
 const ChargedAttackService=Object.freeze({
   KIND:'charged-attack-state',
   state(entity,stateKey='charge:primary'){
@@ -91274,41 +90590,34 @@ const ChargedAttackService=Object.freeze({
   resourceProgressCap(entity,state,attack,now=performance.now()){
     const maxProgress=this.maxProgress(attack);
     const charge=attack?.charge||{};
-    const configuredFullCost=Number(charge.fullCost);
+    if(!entity||state?.freeAttack===true)return maxProgress;
 
-    if(
-      !entity||
-      state?.freeAttack===true||
-      !Number.isFinite(configuredFullCost)||
-      configuredFullCost<=0||
-      String(charge.costTiming||'release')==='during-charge'
-    ){
-      return maxProgress;
+    const multiplier=AugmentService.attackAdjustmentTotals(entity,attack,now,{
+      resourceConditionSnapshot:state?.resourceConditionSnapshot
+    }).costMultiplier;
+    if(multiplier<=0)return maxProgress;
+
+    const budget=StaminaService.nominalBudget(entity,now)/multiplier;
+    const minimum=Math.max(0,Number(charge.costMin??attack.cost??0));
+    const maximum=Math.max(minimum,Number(charge.costMax??minimum));
+    const fullCost=Number(charge.fullCost);
+    const stages=charge.costStages||[];
+    const clamp=progress=>Math.max(0,Math.min(maxProgress,progress));
+
+    if(!stages.length&&!Number.isFinite(fullCost)&&maximum>minimum){
+      return clamp((budget-minimum)/(maximum-minimum)*maxProgress);
     }
 
-    const multiplier=
-      AugmentService.attackCostMultiplier(
-        entity,
-        attack,
-        now
-      );
-    const fullCost=Math.max(
-      0,
-      configuredFullCost*multiplier
-    );
-    if(fullCost<=0)return maxProgress;
-
-    const availableBudget=
-      Math.max(0,Number(state?.drained)||0)+
-      StaminaService.nominalBudget(entity,now);
-
-    return Math.max(
-      0,
-      Math.min(
-        maxProgress,
-        availableBudget/fullCost*maxProgress
-      )
-    );
+    const targetCost=Math.max(maximum,Number.isFinite(fullCost)?fullCost:0,
+      ...stages.map(stage=>Number(stage.cost)||0));
+    let cap=targetCost>0?clamp(budget/targetCost*maxProgress):maxProgress;
+    for(const stage of stages){
+      const threshold=Number(stage.progress);
+      if(threshold>0&&Number(stage.cost)>budget+1e-6){
+        cap=Math.min(cap,threshold-1e-6);
+      }
+    }
+    return cap;
   },
   progress(state,attack,now=performance.now()){
     const maxProgress=this.maxProgress(attack);
@@ -91463,12 +90772,22 @@ const ChargedAttackService=Object.freeze({
     }
 
     const dynamic=this.dynamicSpec(attack,progress);
+    let previewOptions=null;
+    if(attack.previewProjectilePaths===true&&attack.charge.targetPoint===true&&entity===Training.player){
+      const waypoint=attack.modules.find(module=>module.type==='projectile.waypoint-path'&&module.appendExisting===true);
+      const projectile=waypoint&&ProjectileStateService.get(entity,waypoint.stateKey);
+      const projectileOrigin=projectile
+        ?projectile.behavior?.waypoint?.queue?.at(-1)||projectile.targetPoint||projectile
+        :entity;
+      previewOptions={targetPoint:Training.mouseWorld(),projectileOrigin};
+    }
     entity.attackPreview=AttackPreviewService.fromAttack(
       entity,
       dynamic,
       Number.isFinite(state.angle)?state.angle:0,
       now+Math.max(50,GAME_DATA.frameMs*2),
-      entity.attackPreview
+      entity.attackPreview,
+      previewOptions
     );
     return true;
   },
@@ -91480,50 +90799,18 @@ const ChargedAttackService=Object.freeze({
     if(this.state(source,stateKey))return false;
 
     const now=Number(context.now)||performance.now();
-    const costMultiplier=
-      AugmentService.attackCostMultiplier(
-        source,
-        attack,
-        now
-      );
-    const minimum=
-      Math.max(
-        0,
-        Number(attack.charge.costMin??attack.cost??0)
-      )*costMultiplier;
-    if(
-      context.network!==true&&
-      context.freeAttack!==true
-    ){
+    if(context.network!==true&&context.freeAttack!==true){
       AugmentService.update(source,now);
-      if(!AttackService.canUse(source,{...attack,cost:minimum})){
-        return false;
-      }
+      // Check action availability now and the stamina cost on release.
+      if(!AttackService.canUse(source,attack,{resourcePrepaid:true}))return false;
     }
 
-    const costTiming=String(attack.charge.costTiming||'release');
-    const resourceConditionSnapshot=
-      AugmentService.captureResourceConditionSnapshot(
-        source
-      );
-    let initiallyDrained=0;
-    if(
-      context.network!==true&&
-      context.freeAttack!==true&&
-      costTiming==='during-charge'&&
-      minimum>0
-    ){
-      if(!StaminaService.spend(source,minimum,now))return false;
-      initiallyDrained=minimum;
-    }
-
+    const resourceConditionSnapshot=AugmentService.captureResourceConditionSnapshot(source);
     source.actionState.set(stateKey,{
       kind:this.KIND,
       stateKey,
       attackId:attack.id,
       startedAt:now,
-      lastUpdatedAt:now,
-      drained:initiallyDrained,
       resourceConditionSnapshot,
       freeAttack:context.freeAttack===true,
       frozenProgress:null,
@@ -91597,59 +90884,6 @@ const ChargedAttackService=Object.freeze({
           );
       }
 
-      if(
-        EntitySimulationAuthorityService.isLocal(entity)&&
-        state.freeAttack!==true&&
-        !Number.isFinite(state.frozenProgress)
-      ){
-        const duration=Math.max(1,Number(charge.duration)||1);
-        const chargeEnd=state.startedAt+duration;
-        const previous=Math.min(state.lastUpdatedAt,chargeEnd);
-        const current=Math.min(now,chargeEnd);
-        const elapsed=Math.max(0,current-previous);
-        state.lastUpdatedAt=now;
-        const costMultiplier=
-          AugmentService.attackCostMultiplier(
-            entity,
-            attack,
-            now
-          );
-        const configuredRate=
-          Math.max(0,Number(charge.drainRate)||0)*
-          costMultiplier;
-        const minCost=
-          Math.max(0,Number(charge.costMin)||0)*
-          costMultiplier;
-        const maxCost=Math.max(
-          minCost,
-          Number(charge.costMax??charge.costMin??0)*
-            costMultiplier
-        );
-        const rate=String(charge.costTiming||'release')==='during-charge'
-          ?Math.max(0,(maxCost-minCost)/(duration/1000))
-          :configuredRate;
-        const request=rate*elapsed/1000;
-        if(request>0){
-          const available=StaminaService.nominalBudget(entity,now);
-          const spend=Math.min(request,available);
-          if(spend>0){
-            StaminaService.spend(entity,spend,now);
-            state.drained+=spend;
-          }
-          if(spend+1e-6<request||StaminaService.nominalBudget(entity,now)<=1e-6){
-            const depletionAt=
-              previous+
-              (rate>0?spend/rate*1000:0);
-            state.frozenProgress=Math.max(
-              0,
-              Math.min(
-                this.maxProgress(attack),
-                (depletionAt-state.startedAt)/duration*this.maxProgress(attack)
-              )
-            );
-          }
-        }
-      }
       this.syncPreview(entity,state,attack,state.angle,now);
       changed=true;
     }
@@ -91666,6 +90900,7 @@ const ChargedAttackService=Object.freeze({
         module=>AttackModuleService.type(module)==='charge.attack.release'
       )||null;
       return {
+        ...(attack.charge.targetPoint===true?{targetPoint:{...Training.mouseWorld()}}:{}),
         resolvedChargeProgress:this.progress(state,attack,now),
         deferredWhileMovement:
           releaseModule?.deferWhileMovement===true&&
@@ -91709,92 +90944,26 @@ const ChargedAttackService=Object.freeze({
       :this.progress(state,attack,now);
 
     let resolvedProgress=progress;
-    const costTiming=String(attack.charge.costTiming||'release');
-    if(
-      context.network!==true&&
-      context.freeAttack!==true&&
-      state.freeAttack!==true&&
-      costTiming!=='during-charge'&&
-      !Number.isFinite(state.frozenProgress)
-    ){
-      const costMultiplier=
-        AugmentService.attackCostMultiplier(
-          source,
-          attack,
-          now
-        );
-      const minCost=
-        Math.max(
-          0,
-          Number(attack.charge.costMin??attack.cost??0)
-        )*costMultiplier;
-      const maxCost=Math.max(
-        minCost,
-        (Number(attack.charge.costMax)||Number(attack.charge.costMin??attack.cost??0))*
-          costMultiplier
-      );
-      const availableBudget=Math.max(0,Number(state.drained)||0)+StaminaService.nominalBudget(source,now);
-      const normalizedProgress=maxProgress>0?resolvedProgress/maxProgress:0;
-      const configuredFullCost=Number(attack.charge.fullCost);
-      const stageCost=this.stageCost(attack.charge,resolvedProgress);
-      const hasDiscreteCost=stageCost!==null||Number.isFinite(configuredFullCost);
-      const fullCost=
-        Number.isFinite(configuredFullCost)
-          ?Math.max(minCost,configuredFullCost*costMultiplier)
-          :maxCost;
-      const requestedCost=
-        hasDiscreteCost
-          ?(stageCost!==null?stageCost*costMultiplier:(resolvedProgress>=1?fullCost:minCost))
-          :minCost+(maxCost-minCost)*normalizedProgress;
-
-      // costStages는 단계별 발사 비용, fullCost는 기존 단일 최대 차징 비용이다.
-      // 선택된 단계 비용이 부족하면 하위 공격으로 자동 강등하지 않고
-      // 해당 릴리스를 실패 처리한다. 기존 연속 비용형 차징만 종전처럼
-      // 현재 예산에 맞춰 진행률을 낮춘다.
-      if(
-        hasDiscreteCost&&
-        requestedCost>availableBudget+1e-6
-      ){
-        source.actionState.delete(stateKey);
-        const failedSelfStatus=attack.charge.selfStatus;
-        if(failedSelfStatus?.type){
-          CCService.removeSource(
-            source,
-            String(failedSelfStatus.type),
-            `charge:${stateKey}:self-status`
-          );
-        }
-        source.attackPreview=null;
-        context.handled=true;
-        return false;
-      }
-      if(
-        !hasDiscreteCost&&
-        requestedCost>availableBudget+1e-6&&
-        maxCost>minCost
-      ){
-        resolvedProgress=Math.max(
-          0,
-          Math.min(
-            maxProgress,
-            (availableBudget-minCost)/(maxCost-minCost)*maxProgress
-          )
-        );
-      }
-
-      const resolvedCost=
-        hasDiscreteCost
-          ?(stageCost!==null?stageCost*costMultiplier:(resolvedProgress>=1?fullCost:minCost))
-          :minCost+(maxCost-minCost)*(maxProgress>0?resolvedProgress/maxProgress:0);
-      const remaining=Math.max(0,resolvedCost-state.drained);
-      if(remaining>0){
-        StaminaService.spend(
-          source,
-          remaining,
-          now
-        );
+    const freeAttack=context.freeAttack===true||state.freeAttack===true;
+    const charge=attack.charge;
+    const minCost=Math.max(0,Number(charge.costMin??attack.cost??0));
+    const maxCost=Math.max(minCost,Number(charge.costMax??minCost));
+    const stageCost=this.stageCost(charge,resolvedProgress);
+    const fullCost=Number(charge.fullCost);
+    const discreteCost=stageCost!==null||Number.isFinite(fullCost);
+    if(context.network!==true&&!freeAttack&&!discreteCost&&maxCost>minCost){
+      const multiplier=AugmentService.attackAdjustmentTotals(source,attack,now,{
+        resourceConditionSnapshot:state.resourceConditionSnapshot
+      }).costMultiplier;
+      if(multiplier>0){
+        const budget=StaminaService.nominalBudget(source,now)/multiplier;
+        resolvedProgress=Math.min(resolvedProgress,
+          Math.max(0,(budget-minCost)/(maxCost-minCost)*maxProgress));
       }
     }
+    const cost=discreteCost
+      ?(stageCost??(resolvedProgress>=1?Math.max(minCost,fullCost):minCost))
+      :minCost+(maxCost-minCost)*resolvedProgress/maxProgress;
 
     source.actionState.delete(stateKey);
     const selfStatus=attack.charge.selfStatus;
@@ -91806,7 +90975,7 @@ const ChargedAttackService=Object.freeze({
       );
     }
     source.attackPreview=null;
-    const spec=this.dynamicSpec(attack,resolvedProgress);
+    const spec={...this.dynamicSpec(attack,resolvedProgress),cost};
     const result=AttackService.execute(
       source,
       spec,
@@ -91830,6 +90999,7 @@ const ChargedAttackService=Object.freeze({
       context.handled=true;
       context.executed=true;
       context.resolvedAttackId=spec.id;
+      context.resolvedChargeProgress=resolvedProgress;
       if(context.usageTags instanceof Set){
         for(const tag of TagService.attackTags(spec)){
           context.usageTags.add(tag);
@@ -91898,15 +91068,6 @@ const ChargedAttackService=Object.freeze({
   },
   blocksMovement(entity){
     return false;
-  },
-  allowsStaminaRegen(entity){
-    for(const state of this.states(entity)){
-      const attack=this.attack(entity,state);
-      if(attack?.charge?.staminaRegenDuringCharge===false){
-        return false;
-      }
-    }
-    return true;
   },
   hasGauge(entity){
     for(const state of this.states(entity)){
@@ -92087,52 +91248,6 @@ const EntityRingLayoutService=Object.freeze({
   characterRingPresentation(entity){
     const config=entity?.character?.ringPresentation;
     return config&&typeof config==='object'?config:null;
-  },
-
-  directionalArcIndicatorConfig(entity){
-    const config=
-      entity?.character?.directionalArcIndicator;
-    return config&&typeof config==='object'
-      ?config
-      :null;
-  },
-
-  directionalArcIndicatorState(entity){
-    if(
-      !this.canViewPrivateGauge(entity)||
-      entity!==Training.player||
-      !entity?.alive||
-      entity.hidden
-    ){
-      return {
-        visible:false,
-        direction:'right',
-        centerAngle:0
-      };
-    }
-
-    const config=
-      this.directionalArcIndicatorConfig(entity);
-    if(!config){
-      return {
-        visible:false,
-        direction:'right',
-        centerAngle:0
-      };
-    }
-
-    const direction=
-      CardinalDirectionService.resolve(
-        Training.aimAngle()
-      );
-
-    return {
-      visible:true,
-      direction,
-      centerAngle:
-        CardinalDirectionService.centerAngle(direction),
-      config
-    };
   },
 
   characterHoldGaugeState(entity,now=performance.now()){
@@ -92375,7 +91490,6 @@ const EntityRingLayoutService=Object.freeze({
           ChannelAttackService.hasGauge(entity)||
           ProgressStateService.hasGauge(entity)||
           this.characterHoldGaugeVisible(entity,now)||
-          this.directionalArcIndicatorState(entity).visible||
           (
             typeof CircleFormationService!=='undefined'&&
             CircleFormationService
@@ -94340,6 +93454,18 @@ const IdeaModuleService=Object.freeze({
    }
   }
  },
+ projectileImpact(event){
+  const {source,geometryOrigin,module,angle,execution,now}=event;
+  if(!execution?.ideaProjectileKey||!source)return;
+  for(const e of EntityService.items.values()){
+   const config=this.config(e);
+   if(!config||!e.alive||!this.allows(config,source)||!EntitySimulationAuthorityService.isLocal(e)||RelationService.relation(e,source)!=='enemy')continue;
+   if(!AreaGeometryService.overlaps(geometryOrigin,module,angle,e.x,e.y,config.range))continue;
+   const state=this.state(e,now),castKey=this.attackKey(source,execution);
+   if(castKey)state.seen.add(castKey);
+   this.observe(e,event,`impact:${source.id}:${execution.ideaProjectileKey}`,now);
+  }
+ },
  update(e,now=performance.now()){
   const config=this.config(e);if(!config||!e.alive||!EntitySimulationAuthorityService.isLocal(e))return;
   const state=this.state(e,now),dt=Math.max(0,Math.min(250,now-state.lastAt));state.lastAt=now;
@@ -94348,13 +93474,23 @@ const IdeaModuleService=Object.freeze({
   for(const p of ProjectileService.items||[]){
    if(p.tagPaused||!p.source||!this.allows(config,p.source)||RelationService.relation(e,p.source)!=='enemy')continue;
    const a={x:Number(p.prevX??p.x),y:Number(p.prevY??p.y)},b={x:Number(p.x),y:Number(p.y)};
-   if(this.segmentDistance(e,a,b)<=config.range+(Number(p.radius)||0))this.observe(e,p,this.attackKey(p.source,p.volley?.execution)||(p.networkKey?`projectile:${p.networkKey}`:null),now);
+   if(this.segmentDistance(e,a,b)>config.range+(Number(p.radius)||0))continue;
+   const attackKey=this.attackKey(p.source,p.volley?.execution);
+   if(attackKey)state.seen.add(attackKey);
+   this.observe(e,p,p.networkKey?`projectile:${p.source.id}:${p.networkKey}`:null,now);
   }
   const excluded=new Set(['pathCarrier','weaponImage','weaponImageEcho','weaponImagePulse','dodge','justdodge','parry','hitImpactRing','text','damage']);
   for(const f of Training.fx||[]){
    const source=EntityService.items.get(String(f.sourceEntityId||''));if(!source||!this.allows(config,source)||excluded.has(f.type)||RelationService.relation(e,source)!=='enemy'||now<Number(f.start)||now>Number(f.start)+Number(f.dur))continue;
    const a={x:Number(f.x)||0,y:Number(f.y)||0},b={x:Number(f.tx??f.x)||0,y:Number(f.ty??f.y)||0},radius=Math.max(0,Number(f.r)||Number(f.range)||0);
-   if(this.segmentDistance(e,a,b)<=config.range+radius)this.observe(e,f,this.attackKey(source,{attackGroupSequence:f.attackGroupSequence,sequence:f.executionSequence})||(f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null),now);
+   if(this.segmentDistance(e,a,b)>config.range+radius)continue;
+   const key=f.ideaProjectileKey
+    ?`impact:${source.id}:${f.ideaProjectileKey}`
+    :f.installedFieldInstanceId
+    ?`field:${source.id}:${f.installedFieldInstanceId}`
+    :this.attackKey(source,{attackGroupSequence:f.attackGroupSequence,sequence:f.executionSequence})||
+      (f.abilityUseId?`ability:${source.id}:${f.abilityUseId}`:f.effectKey?`effect:${f.effectKey}`:null);
+   this.observe(e,f,key,now);
   }
   this.invent(e,now);
  }
@@ -96957,7 +96093,7 @@ const SummonAIService=Object.freeze({
         x:Number(anchor.x)+Math.cos(angle)*radius,
         y:Number(anchor.y)+Math.sin(angle)*radius
       };
-      const result=GridPathfindingService.findPath(
+      const result=entity.summonSpec?.passWalls===true?{path:[target]}:GridPathfindingService.findPath(
         entity,
         target,
         {
@@ -98141,13 +97277,41 @@ const SummonAIService=Object.freeze({
         String(spec.modeState?.initial||'guard')
       );
 
-    const nearest=this.nearestEnemy(
-      entity,
-      owner,
-      ai,
-      commandMode
-    );
-    const target=nearest.target;
+    let anchor=owner;
+    let target=null;
+    let distance=Infinity;
+    if(ai.commandedAnchor===true){
+      const deployState=SummonDeployService.state(owner,entity.summonStateKey,false);
+      if(state.ownerWasAlive===false&&owner?.alive&&deployState)deployState.recipientEntityId=null;
+      state.ownerWasAlive=owner?.alive===true;
+      if(owner?.alive){
+        const commanded=EntityTargetReferenceService.resolve(deployState?.recipientEntityId);
+        if(commanded?.alive&&!commanded.hidden){
+          if(RelationService.relation(entity,commanded)==='enemy'){
+            if(this.canPerceiveEnemy(entity,commanded,now))target=commanded;
+          }else anchor=commanded;
+        }
+      }else{
+        anchor=null;
+        let best=Infinity;
+        for(const ally of EntityService.items.values()){
+          if(!ally?.alive||ally.hidden||ally.kind!=='player'||RelationService.relation(entity,ally)!=='ally')continue;
+          const d=Math.hypot(ally.x-entity.x,ally.y-entity.y);
+          if(d<best){anchor=ally;best=d;}
+        }
+      }
+      if(target){
+        distance=Math.hypot(target.x-entity.x,target.y-entity.y);
+      }else if(anchor?.alive&&Number(ai.ownerGuardRange)>0){
+        ({target,distance}=this.nearestEnemy(entity,anchor,ai,'guard',now));
+      }
+      if(state.commandAnchorId!==anchor?.id){
+        state.commandAnchorId=anchor?.id;
+        state.wanderTarget=null;
+      }
+    }else{
+      ({target,distance}=this.nearestEnemy(entity,owner,ai,commandMode));
+    }
 
     if(!target){
       state.targetId=null;
@@ -98158,7 +97322,7 @@ const SummonAIService=Object.freeze({
       if(ai.idleWander){
         return this.idleWander(
           entity,
-          owner,
+          anchor,
           ai,
           state,
           now,
@@ -98171,6 +97335,7 @@ const SummonAIService=Object.freeze({
     state.wanderTarget=null;
     state.wanderPath.length=0;
     state.wanderPathIndex=0;
+    if(ai.commandedAnchor===true&&state.targetId!==target.id)state.enteredMeleeAt=0;
     state.targetId=target.id;
 
     const meleeRange=
@@ -98200,7 +97365,7 @@ const SummonAIService=Object.freeze({
       );
 
     const inMelee=
-      nearest.distance<
+      distance<
       meleeRange+
       contactDistance;
 
@@ -98265,14 +97430,14 @@ const SummonAIService=Object.freeze({
       return inMelee;
     }
 
-    if(nearest.distance<=stopRange){
+    if(distance<=stopRange){
       state.path.length=0;
       state.pathIndex=0;
       return true;
     }
 
     const waypoint=
-      this.chooseWaypoint(
+      entity.summonSpec?.passWalls===true?target:this.chooseWaypoint(
         entity,
         target,
         state,
@@ -99480,9 +98645,17 @@ const SummonVisualPresentationService=Object.freeze({
       entity.summonSpec?.ownerRangePresentation;
     const owner=EntityService.owner(entity);
 
+    const rangeAnchor=ownerRange?.anchorTarget==='command-anchor'
+      ?EntityService.items.get(SummonAIService.state(entity)?.commandAnchorId)
+      :owner;
+
     if(
       ownerRange&&
-      owner&&
+      rangeAnchor?.alive&&
+      (ownerRange.anchorTarget!=='command-anchor'||
+        TriggerModuleService.matches({type:'trigger',event:'presentation.draw',conditions:[
+          {type:'summon.recipient-is-enemy',stateKey:entity.summonStateKey,invert:true}
+        ]},'presentation.draw',{source:owner,now}))&&
       this.visibleToLocal(
         entity,
         ownerRange
@@ -99510,8 +98683,8 @@ const SummonVisualPresentationService=Object.freeze({
         ctx.save();
         ctx.beginPath();
         ctx.arc(
-          owner.x,
-          owner.y,
+          rangeAnchor.x,
+          rangeAnchor.y,
           radius,
           0,
           Math.PI*2
@@ -101346,6 +100519,7 @@ const SummonDeployService=Object.freeze({
 
     entity.summonStateKey=stateKey;
     entity.summonSpec=spec;
+    if(spec.passWalls===true)BuffService.set(entity,'wallPass',1,'summon:wall-pass',Infinity);
     entity.character=owner.character;
     entity.displayName=spec.name||'소환수';
 
@@ -102359,13 +101533,9 @@ const SummonDeployService=Object.freeze({
       )
         ?context.targetPoint
         :null;
-    let recipient=
-      this.recipientCandidate(
-        source,
-        selection,
-        point,
-        fallbackOrigin
-      );
+    let recipient=selection.useSelectedTarget===true
+      ?EntityService.items.get(String(context.targetEntityId||''))||null
+      :this.recipientCandidate(source,selection,point,fallbackOrigin);
 
     const property=
       String(
@@ -102462,12 +101632,9 @@ const SummonDeployService=Object.freeze({
           Number.isFinite(Number(context.targetPoint.y))
             ?context.targetPoint
             :null;
-        const candidate=this.recipientCandidate(
-          source,
-          selection,
-          point,
-          this.entity(source,stateKey)
-        );
+        const candidate=selection.useSelectedTarget===true
+          ?EntityService.items.get(String(context.targetEntityId||''))||null
+          :this.recipientCandidate(source,selection,point,this.entity(source,stateKey));
 
         if(
           !candidate&&
@@ -103731,6 +102898,31 @@ const MultiClickAttackService=Object.freeze({
     };
   },
   progress(source,config){return ProgressStateService.state(source,config.progressStateKey);},
+  updateFunding(source,attack,config,now){
+    const state=this.progress(source,config);
+    if(!state||!Number.isFinite(state.requestedClicks))return 0;
+    const free=state.freeClicks||0;
+    const step=config.clickCost*AugmentService.attackCostMultiplier(source,attack,now);
+    const budget=StaminaService.nominalBudget(source,now);
+    const affordable=step>0
+      ?Math.floor((budget+1e-7)/step)
+      :config.maxClicks;
+    const paid=Math.max(0,Math.min(state.requestedClicks-free,affordable));
+    state.value=free+paid;
+    return Math.min(budget,paid*step);
+  },
+  counterCharge(source,counter,now,remoteClicks=null){
+    const attack=AbilityService.attackById(source.character,counter.progressScale?.multiClickAttackId);
+    const config=this.config(attack);
+    if(!config)return null;
+    if(remoteClicks!==null){
+      const clicks=Math.max(0,Math.min(config.maxClicks,Math.floor(Number(remoteClicks)||0)));
+      ProgressStateService.apply(source,{stateKey:config.progressStateKey,operation:'set',max:config.maxClicks,value:clicks});
+      return clicks;
+    }
+    this.updateFunding(source,attack,config,now);
+    return this.progress(source,config)?.value||0;
+  },
   boostClicks(config,boost=null){
     return Math.max(
       0,
@@ -104101,6 +103293,12 @@ const MultiClickAttackService=Object.freeze({
   releaseNow(source,attack,config,angle,now=performance.now()){
     if(!source?.alive||!attack||!config)return false;
 
+    const authoritativeRelease=Training.sessionMode!=='online'||!OnlineDuelService.active||
+      EntitySimulationAuthorityService.isLocal(source);
+    const cost=authoritativeRelease?this.updateFunding(source,attack,config,now):0;
+    const progress=this.progress(source,config);
+    if(authoritativeRelease&&progress?.requestedClicks>0&&progress.value<=0)return false;
+
     const resourceConditionSnapshot=
       this.resourceSnapshot(
         source,
@@ -104130,32 +103328,18 @@ const MultiClickAttackService=Object.freeze({
         }
       );
 
-    this.clearRuntime(
+    if(authoritativeRelease&&!AttackService.execute(
       source,
-      config,
-      now
-    );
+      prepared,
+      liveAngle,
+      {
+        preparedSpec:true,
+        releaseStaminaCost:prepared.cost+cost,
+        broadcastTriggeredAttack:Training.sessionMode==='online'&&OnlineDuelService.active
+      }
+    ))return false;
 
-    const authoritativeRelease=
-      Training.sessionMode!=='online'||
-      !OnlineDuelService.active||
-      EntitySimulationAuthorityService
-        .isLocal(source);
-
-    if(authoritativeRelease){
-      AttackService.execute(
-        source,
-        prepared,
-        liveAngle,
-        {
-          preparedSpec:true,
-          broadcastTriggeredAttack:
-            Training.sessionMode==='online'&&
-            OnlineDuelService.active
-        }
-      );
-    }
-
+    this.clearRuntime(source,config,now);
     ProgressStateService.apply(
       source,
       {
@@ -104199,7 +103383,7 @@ const MultiClickAttackService=Object.freeze({
         Number(progress?.value)||0
       );
 
-    if(storedValue<=0){
+    if(storedValue<=0&&!progress?.requestedClicks){
       this.captureResourceSnapshot(
         source,
         config
@@ -104212,7 +103396,7 @@ const MultiClickAttackService=Object.freeze({
           operation:'set',
           value:1,
           max:config.maxClicks,
-          blocksStaminaRegen:true
+          blocksStaminaRegen:false
         }
       );
     }
@@ -104237,6 +103421,7 @@ const MultiClickAttackService=Object.freeze({
 
     for(const attack of Object.values(source.character?.attacks||{})){
       const config=this.config(attack);
+      if(config)this.updateFunding(source,attack,config,now);
       if(
         !config?.releaseOnAimExit||
         !(config.activationRange>0)
@@ -104536,7 +103721,7 @@ const MultiClickAttackService=Object.freeze({
     });
     return true;
   },
-  press(context){
+  press(context,module){
     const source=context?.source,attack=context?.attack;
     const config=this.config(attack);
     if(!source||!attack||!config)return false;
@@ -104549,7 +103734,34 @@ const MultiClickAttackService=Object.freeze({
       return true;
     }
 
-    const clickCost=config.clickCost*AugmentService.attackCostMultiplier(source,attack,now);
+    if(module?.operation==='cast-if-target'){
+      let cast=context.network===true&&context.modeStep<0;
+      if(context.network!==true){
+        this.updateFunding(source,attack,config,now);
+        const prepared=AugmentService.prepareAttack(source,ProgressScaledAttackService.resolve(source,attack),now);
+        const area=AttackModuleService.module(prepared,'delivery.area');
+        const angle=this.liveAim(source,context.angle);
+        if(area){
+          for(const target of EntityService.items.values()){
+            if(!target?.alive||target.hidden||RelationService.relation(source,target)!=='enemy'||
+              StealthPresentationService.state(source,target,now).hideWorldUi)continue;
+            const point=NetworkCollisionPositionService.point(target);
+            if(AreaAttackService.containsPoint(area,source,point.x,point.y,target.radius,angle)){
+              cast=true;
+              break;
+            }
+          }
+        }
+      }
+      context.modeStep=cast?-1:1;
+      if(cast){
+        context.executed=this.fireStoredOrMinimum(source,attack,config,context.angle,now);
+        context.handled=true;
+        context.suppressStealthRevealOnAbilityUse=true;
+        return true;
+      }
+    }
+
     const liveTargetPoint=this.liveTargetPoint(source);
     let progress=this.progress(source,config);
 
@@ -104637,11 +103849,11 @@ const MultiClickAttackService=Object.freeze({
           ProgressStateService.apply(source,{type:'state.progress',stateKey:config.boostStateKey,operation:'reset'});
         }
       }
-      if(!boosted&&context.network!==true&&config.clickCost>0&&!StaminaService.spend(source,clickCost,now)){
-        if(holdState)holdState.held=false;
-        return false;
-      }
-      ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'set',value:initial,max:config.maxClicks,blocksStaminaRegen:true});
+      ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'set',value:initial,max:config.maxClicks});
+      progress=this.progress(source,config);
+      progress.requestedClicks=initial;
+      progress.freeClicks=boosted?initial:0;
+      if(context.network!==true)this.updateFunding(source,attack,config,now);
 
       if(!config.unlimitedWindow){
         TimedActionStateService.open(
@@ -104733,28 +103945,26 @@ const MultiClickAttackService=Object.freeze({
               Number(lifetime.expiresAt)>now
             )
           )&&
-          (Number(progress.value)||0)<config.maxClicks;
+          (progress.requestedClicks??progress.value)<config.maxClicks;
         if(canIncrease){
-          let paid=true;
-          if(context.network!==true&&config.clickCost>0)paid=StaminaService.spend(source,clickCost,now);
-          if(paid){
-            ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'add',amount:1,max:config.maxClicks,blocksStaminaRegen:true});
-            if(
-              config.progressiveWindow&&
-              (
-                config.cancelOnWindowEnd===true||
-                config.fireOnWindowEnd===true||
-                config.fireOnMax===true
-              )
-            ){
-              this.rescheduleFixedWindow(
-                source,
-                attack,
-                config,
-                context.angle,
-                now
-              );
-            }
+          progress.requestedClicks=(progress.requestedClicks??progress.value)+1;
+          if(context.network===true)progress.value=progress.requestedClicks;
+          else this.updateFunding(source,attack,config,now);
+          if(
+            config.progressiveWindow&&
+            (
+              config.cancelOnWindowEnd===true||
+              config.fireOnWindowEnd===true||
+              config.fireOnMax===true
+            )
+          ){
+            this.rescheduleFixedWindow(
+              source,
+              attack,
+              config,
+              context.angle,
+              now
+            );
           }
         }
       }
@@ -105259,6 +104469,7 @@ const AbilityAttackExecutionService=Object.freeze({
         networkReplay:context.network===true,
         freeAttack:context.freeAttack===true,
         completedWindup:context.completedWindup===true,
+        releaseStaminaCost:context.releaseStaminaCost,
         resourcePrepaid:!!context.prepaidAttackId&&context.prepaidAttackId===attack.id,
         targetPoint:
           options.targetPoint!==undefined
@@ -105482,10 +104693,11 @@ const PathCarrierService=Object.freeze({
 
 const AbilityModuleService=Object.freeze({
   targetEligible(source,target,attack,module){
-    return !!(target?.alive&&target!==source&&
+    return !!(target?.alive&&!target.hidden&&(target!==source||module.includeSource===true)&&
       (module.targetRelations||['ally']).includes(RelationService.relation(source,target))&&
       (!Array.isArray(module.targetKinds)||module.targetKinds.includes(target.kind))&&
-      Math.hypot(target.x-source.x,target.y-source.y)<=Math.max(0,Number(attack?.range)||0)&&
+      (module.unlimitedRange===true||Math.hypot(target.x-source.x,target.y-source.y)<=Math.max(0,Number(attack?.range)||0))&&
+      (module.friendlyRequiresResource!=='stamina'||RelationService.relation(source,target)==='enemy'||target.maxStamina>0)&&
       (module.requireClearPath!==true||!WorldGeometryService.segmentBlocked(source.x,source.y,target.x,target.y,Math.max(0,Number(source.radius)||0))));
   },
   targetPointerRadius(target,module){
@@ -105519,7 +104731,8 @@ const AbilityModuleService=Object.freeze({
         if(!chosen){context.handled=true;return;}
       }else{
         for(const target of EntityService.items.values()){
-          if(!AbilityModuleService.targetEligible(source,target,context.attack,module))continue;
+          if(!AbilityModuleService.targetEligible(source,target,context.attack,module)||
+            StealthPresentationService.state(source,target).hideWorldUi)continue;
           const distance=Math.hypot(target.x-point.x,target.y-point.y);
           if(distance>AbilityModuleService.targetPointerRadius(target,module))continue;
           const priorities=module.preferRelations||[];const rank=t=>{const i=priorities.indexOf(RelationService.relation(source,t));return i<0?priorities.length:i;};
@@ -107094,6 +106307,25 @@ const AbilityModuleService=Object.freeze({
         return;
       }
 
+      if(module.inputStep===true){
+        const source=context.source;
+        const current=ProgressStateService.state(source,module.stateKey)?.value??module.initial;
+        const step=Number(context.modeStep)<0?-1:1;
+        const value=Math.max(module.min,Math.min(module.max,current+step));
+        if(value!==current){
+          if(module.spendAttackCost===true&&context.network!==true){
+            const attack=AugmentService.prepareAttack(source,context.attack,context.now);
+            if(!attack||!StaminaService.spend(source,attack.cost,context.now)){
+              next();
+              return;
+            }
+          }
+          context.executed=ProgressStateService.apply(source,{...module,operation:'set',value});
+        }
+        next();
+        return;
+      }
+
       const applied=
         ProgressStateService.apply(
           context.source,
@@ -107225,6 +106457,11 @@ const AbilityModuleService=Object.freeze({
     },
 
     'movement.move'(context,next,module){
+      if(module.pathSource==='drag-path'&&context.executed!==true){
+        next();
+        return;
+      }
+
       const target=module.target||null;
       let targetObject=null;
       let runtimeDistance=null;
@@ -108409,6 +107646,7 @@ const AbilityService=Object.freeze({
         runtime.deferredExecution===true;
       context.result.skipAttackWindup=
         runtime.skipAttackWindup===true;
+      context.result.resolvedChargeProgress=runtime.resolvedChargeProgress;
       context.result.attackId=
         runtime.resolvedAttackId||
         attack.id;
@@ -108723,7 +107961,7 @@ const CharacterDescriptionService=Object.freeze({
           1,
           Number(spec.maxHealth)||1
         ),
-      moveLabel:String(Number(spec.speed)||0),
+      moveLabel:spec.moveLabel||String(Number(spec.speed)||0),
       regenerationLabel,
       regenerationRate:Math.round((Number(regeneration?.value)||0)*1000/Math.max(1,Number(regeneration?.data?.tickInterval)||1000)),
       regenerationValue:
@@ -110264,6 +109502,15 @@ const CharacterDescriptionService=Object.freeze({
         '</section>';
     };
     const grid=skills=>`<div class="duels-tip-grid">${skills.map(renderSkill).join('')}</div>`;
+    const skillOrder=skill=>{
+      const key=String(skill.key||'').replace(/^STOPPED SPACE\//,'');
+      if(/^ALWAYS(?:$|\s)/.test(key))return 0;
+      if(/^LMB(?:$|\s|\/)/.test(key))return 1;
+      if(/^RMB(?:$|\s|\/)/.test(key))return 2;
+      if(/^L-Shift(?:$|\s|\/)/.test(key))return 3;
+      return 4;
+    };
+    basicSkills.sort((a,b)=>skillOrder(a)-skillOrder(b));
     const skillsHtml=grid(basicSkills);
     const extraSkillsHtml=[...groupedSkills.entries()].map(([group,skills])=>
       `<section class="duels-tip-group" aria-label="${esc(group)}">${grid(skills)}</section>`
@@ -111163,7 +110410,7 @@ const ProjectileCollisionShapeService=Object.freeze({
     }
     return distance;
   },
-  sweptDiamondHitsTarget(projectile,target){
+  sweptDiamondHitsTarget(projectile,target,point=NetworkCollisionPositionService.point(target)){
     if(!projectile||!target)return false;
     const radius=this.radius(projectile);
     const dx=Number(projectile.x)-Number(projectile.prevX);
@@ -111178,7 +110425,6 @@ const ProjectileCollisionShapeService=Object.freeze({
     const start=this.diamondVertices(Number(projectile.prevX)||0,Number(projectile.prevY)||0,angle,radius);
     const end=this.diamondVertices(Number(projectile.x)||0,Number(projectile.y)||0,angle,radius);
     const hull=this.convexHull(start.concat(end));
-    const point=NetworkCollisionPositionService.point(target);
     return this.pointPolygonDistance(point,hull)<=Math.max(0,Number(target.radius)||0);
   },
   normalizeAngleDelta(value){
@@ -111326,18 +110572,17 @@ const ProjectileCollisionShapeService=Object.freeze({
 
     return false;
   },
-  contactRatio(projectile,target){
+  contactRatio(projectile,target,point=NetworkCollisionPositionService.point(target)){
     if(projectile.orbitState||projectile.followSource===true)return 1;
     if(this.shape(projectile)==='diamond'){
       const probe=projectile._contactProbe||(projectile._contactProbe=Object.create(projectile));
       let lo=0,hi=1;
       for(let n=0;n<16;n++){
         const t=(lo+hi)*.5;probe.x=projectile.prevX+(projectile.x-projectile.prevX)*t;probe.y=projectile.prevY+(projectile.y-projectile.prevY)*t;
-        if(this.sweptDiamondHitsTarget(probe,target))hi=t;else lo=t;
+        if(this.sweptDiamondHitsTarget(probe,target,point))hi=t;else lo=t;
       }
       return hi;
     }
-    const point=NetworkCollisionPositionService.point(target);
     const dx=projectile.x-projectile.prevX,dy=projectile.y-projectile.prevY;
     const rx=projectile.prevX-point.x,ry=projectile.prevY-point.y;
     const radius=(Number(projectile.hitRadius)||this.radius(projectile))+(Number(target.radius)||0);
@@ -111346,7 +110591,7 @@ const ProjectileCollisionShapeService=Object.freeze({
     const b=rx*dx+ry*dy,disc=b*b-a*c;
     return disc>=0?Math.max(0,Math.min(1,(-b-Math.sqrt(disc))/a)):1;
   },
-  hitsTarget(projectile,target){
+  hitsTarget(projectile,target,collisionPoint=NetworkCollisionPositionService.point(target)){
     if(projectile.wallReachableCollisionPoint&&projectile.orbitState&&
       projectile.behavior?.collisionPolicy?.passWalls!==true&&projectile.behavior?.pierce?.walls!==true){
       const point=NetworkCollisionPositionService.point(target);
@@ -111369,8 +110614,7 @@ const ProjectileCollisionShapeService=Object.freeze({
         target
       );
     }
-    if(this.shape(projectile)==='diamond')return this.sweptDiamondHitsTarget(projectile,target);
-    const collisionPoint=NetworkCollisionPositionService.point(target);
+    if(this.shape(projectile)==='diamond')return this.sweptDiamondHitsTarget(projectile,target,collisionPoint);
     const collisionDistance=JustDodgeService.pointSegmentDistance(
       collisionPoint.x,collisionPoint.y,
       projectile.prevX,projectile.prevY,
@@ -112549,12 +111793,12 @@ const WaypointProjectileService=Object.freeze({
     if(!source?.actionState)return false;
     return source.actionState.delete(String(key||''));
   },
-  applySegment(projectile,attackId,point,kind='lmb'){
+  applySegment(projectile,attackId,point,kind='lmb',preparedAttack=null){
     const source=projectile?.source;
     if(!source||!point)return false;
-    const base=AbilityService.attackById(source.character,String(attackId||''));
+    const base=preparedAttack||AbilityService.attackById(source.character,String(attackId||''));
     if(!base)return false;
-    const attack=AugmentService.prepareAttack(source,base,performance.now());
+    const attack=preparedAttack||AugmentService.prepareAttack(source,base,performance.now());
     const delivery=AttackModuleService.projectile(attack);
     if(!delivery)return false;
     const cfg=ProjectileModuleService.config(attack);
@@ -112603,6 +111847,13 @@ const WaypointProjectileService=Object.freeze({
     }
     return true;
   },
+  enqueue(projectile,waypoint,entry){
+    if(waypoint.stopped||!projectile.targetPoint){
+      this.applySegment(projectile,entry.attackId,entry,entry.kind,entry.preparedAttack);
+    }else{
+      waypoint.queue.push(entry);
+    }
+  },
   append(context,module){
     const source=context?.source;
     const projectile=this.projectile(source,module.stateKey);
@@ -112624,11 +111875,7 @@ const WaypointProjectileService=Object.freeze({
       kind:String(module.commandKind||'lmb')
     };
     waypoint.commandReadyAt[commandKey]=now+Math.max(0,Number(module.commandDelay)||0);
-    if(waypoint.stopped||!projectile.targetPoint){
-      this.applySegment(projectile,entry.attackId,entry,entry.kind);
-    }else{
-      waypoint.queue.push(entry);
-    }
+    this.enqueue(projectile,waypoint,entry);
     source.lastAttackTime=now;
     NaturalHealthRegenActivityService.mark(source,now);
     return true;
@@ -112666,7 +111913,7 @@ const WaypointProjectileService=Object.freeze({
     if(!waypoint)return false;
     if(waypoint.queue.length){
       const next=waypoint.queue.shift();
-      this.applySegment(projectile,next.attackId,next,next.kind);
+      this.applySegment(projectile,next.attackId,next,next.kind,next.preparedAttack);
     }else{
       waypoint.stopped=true;
       projectile.targetPoint=null;
@@ -112757,27 +112004,36 @@ const WaypointProjectileService=Object.freeze({
     if(!projectile)return false;
     return projectile.behavior?.waypoint?.presentation?.suppressOwnerAimLine===true;
   },
+  chargeColor(rgb,attack){
+    if(!attack?.charge)return rgb;
+    const progress=Math.max(0,Math.min(1,
+      (Number(attack.resolvedChargeProgress)||0)/ChargedAttackService.maxProgress(attack)
+    ));
+    return rgb.split(',').map(channel=>Math.round(Number(channel)+(255-Number(channel))*progress)).join(',');
+  },
   drawPath(ctx,entity){
     if(!ctx||!entity||Training.player!==entity)return false;
     const projectile=this.activeProjectile(entity);
-    if(!projectile||projectile.behavior?.returning?.phase==='returning')return false;
+    if(projectile?.behavior?.returning?.phase==='returning')return false;
+    if(!projectile)return false;
     const waypoint=this.config(projectile);
     const presentation=waypoint?.presentation||{};
     const points=[];
-    if(projectile.targetPoint){
-      points.push({x:Number(projectile.targetPoint.x)||0,y:Number(projectile.targetPoint.y)||0,kind:waypoint.currentKind||'lmb'});
+    if(projectile?.targetPoint){
+      points.push({x:Number(projectile.targetPoint.x)||0,y:Number(projectile.targetPoint.y)||0,kind:waypoint.currentKind||'lmb',preparedAttack:projectile.attack});
     }
     for(const item of waypoint?.queue||[])points.push(item);
 
     ctx.save();
-    let sx=Number(projectile.x)||0,sy=Number(projectile.y)||0;
+    let sx=projectile?.x??entity.x,sy=projectile?.y??entity.y;
     for(let index=0;index<points.length;index++){
       const point=points[index];
       const isRmb=String(point.kind||'lmb')==='rmb';
-      const color=ColorService.rgbString(
+      const baseColor=ColorService.rgbString(
         isRmb?(presentation.rmbColor||'230,190,50'):(presentation.lmbColor||entity.color),
         isRmb?'230,190,50':'166,59,70'
       );
+      const color=presentation.chargeColor?this.chargeColor(baseColor,point.preparedAttack):baseColor;
       ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(point.x,point.y);
       ctx.setLineDash([6,5]);
       if(index===0){
@@ -112790,7 +112046,7 @@ const WaypointProjectileService=Object.freeze({
       }
       ctx.strokeStyle=`rgba(${color},${isRmb ? .9 : .8})`;ctx.lineWidth=2.5;ctx.stroke();
       ctx.setLineDash([]);ctx.lineDashOffset=0;
-      const marker=ColorService.rgbString(
+      const marker=presentation.chargeColor?color:ColorService.rgbString(
         isRmb?(presentation.waypointRmbColor||'255,220,80'):(presentation.waypointLmbColor||entity.color),
         isRmb?'255,220,80':'166,59,70'
       );
@@ -112801,8 +112057,8 @@ const WaypointProjectileService=Object.freeze({
       sx=point.x;sy=point.y;
     }
     const aim=this.targetPoint({source:entity});
-    if(aim){
-      ctx.beginPath();ctx.moveTo(points.length?sx:Number(projectile.x)||0,points.length?sy:Number(projectile.y)||0);ctx.lineTo(aim.x,aim.y);
+    if(aim&&!ChargedAttackService.state(entity)){
+      ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(aim.x,aim.y);
       ctx.strokeStyle='rgba(255,80,80,.2)';ctx.lineWidth=1.5;ctx.stroke();
     }
     ctx.restore();
@@ -114752,25 +114008,24 @@ const ProjectileImpactService=Object.freeze({
     const terminal=this.onlineTerminal(shot);
     const length=Math.hypot(shot.x-shot.prevX,shot.y-shot.prevY);
     let along=Infinity,winner=null;
-    for(const target of terminal&&shot.projectile?.collisionTargets!==true?[]:ProjectileService.contactOrder(shot)){
-      if(ActionStateCombatPolicyService.isEvasionUntargetable(target,now)||
+    for(const target of terminal&&shot.projectile?.collisionTargets!==true?[]:EntityService.items.values()){
+      if(!target.alive||target.hidden||ActionStateCombatPolicyService.isEvasionUntargetable(target,now)||
         !ProjectileTargetFilterService.allows(shot,target)||
         (RelationService.relation(shot.source,target)!=='enemy'&&
           !(terminal&&shot.targetRelations?.includes('ally')&&RelationService.relation(shot.source,target)==='ally'))||
         (!shot.targetRelations&&!RelationService.canTarget(shot.source,target,{},shot.attack))||
-        !ProjectileCollisionShapeService.hitsTarget(shot,target))continue;
-      along=length*ProjectileCollisionShapeService.contactRatio(shot,target);
+        !ProjectileCollisionShapeService.hitsTarget(shot,target,target))continue;
+      const distance=length*ProjectileCollisionShapeService.contactRatio(shot,target,target);
+      if(distance>=along)continue;
+      along=distance;
       winner={targetId:target.id,outcome:'body',
         targetRespawns:Number(target.roundRespawns)||0,
         protectedAtContact:target.invincibleUntil>now||
           BuffService.live(target,'invulnerable',now).length>0};
-      break;
     }
     for(const guard of AttackGuardService.active.values()){
       if(!guard.source?.alive||guard.expiresAt<=now||!AttackGuardService.hostile(guard,shot.source))continue;
-      const position=NetworkCollisionPositionService.point(guard.source);
-      const collisionGuard={...guard,source:{...guard.source,x:position.x,y:position.y}};
-      const point=AttackGuardService.contactPoint(collisionGuard,shot);
+      const point=AttackGuardService.contactPoint(guard,shot);
       if(point&&point.distance<=along){
         along=point.distance;
         winner={targetId:guard.source.id,outcome:'guard'};
@@ -115220,7 +114475,7 @@ const ProjectileImpactService=Object.freeze({
 
       const state=InstalledAreaFieldService.activatePoint(
         source,
-        field,
+        {...field,ideaProjectileKey:projectile.networkKey},
         fieldPoint,
         {
           attack:fieldAttack,
@@ -115342,6 +114597,7 @@ const ProjectileImpactService=Object.freeze({
       execution.originAttackTags=TagService.attackTags(projectile.attack);
       if(impact.shareHitTargets===true)AttackExecutionService.shareHits(execution,projectile.volley?.execution);
       execution.attackGroupSequence=projectile.volley?.execution?.attackGroupSequence??projectile.volley?.execution?.sequence;
+      execution.ideaProjectileKey=projectile.networkKey;
       execution.projectileImpactReason=String(reason||'impact');
       execution.projectileImpactPoint={...point};
       execution.targetPoint={...point};
@@ -126257,7 +125513,89 @@ const PointerHoldInputService=Object.freeze({
       current.holdRepeatTimer=null;
     }
   },
-  press(slot){
+  relativePointer(source){
+    const point=Training.mouseWorld();
+    return {x:point.x-source.x,y:point.y-source.y};
+  },
+  updateDistanceDrag(source,ability,current,slot){
+    const drag=current.distanceDrag;
+    if(!drag||!source?.alive||drag.source!==source||drag.ability!==ability)return;
+    const point=this.relativePointer(source);
+    const stepDistance=ability.inputPolicy.distanceDragStep;
+    let distance=Math.hypot(point.x,point.y);
+
+    if(!drag.axis&&drag.radialOffset===undefined){
+      const previous=drag.previous;
+      const dx=point.x-previous.x,dy=point.y-previous.y;
+      const travel=Math.hypot(dx,dy);
+      const inward=-(previous.x*dx+previous.y*dy);
+      if(travel>0&&inward>0){
+        const fraction=Math.min(1,inward/(travel*travel));
+        const closest=Math.hypot(previous.x+fraction*dx,previous.y+fraction*dy);
+        if(closest<=stepDistance){
+          // Continue along the incoming drag through the character, even between samples.
+          const x=-dx/travel,y=-dy/travel;
+          const offset=Math.hypot(previous.x,previous.y)-(previous.x*x+previous.y*y);
+          drag.axis={x,y,offset};
+        }
+      }
+    }
+    if(drag.axis){
+      const projection=point.x*drag.axis.x+point.y*drag.axis.y;
+      if(projection<=-stepDistance){
+        // Past the crossing, follow the live aim again without jumping in distance.
+        const previousProjection=drag.previous.x*drag.axis.x+drag.previous.y*drag.axis.y;
+        const fraction=(previousProjection+stepDistance)/(previousProjection-projection);
+        const crossingX=drag.previous.x+(point.x-drag.previous.x)*fraction;
+        const crossingY=drag.previous.y+(point.y-drag.previous.y)*fraction;
+        drag.radialOffset=drag.axis.offset-stepDistance+Math.hypot(crossingX,crossingY);
+        drag.axis=null;
+      }else{
+        distance=projection+drag.axis.offset;
+      }
+    }
+    if(drag.radialOffset!==undefined){
+      distance=drag.radialOffset-Math.hypot(point.x,point.y);
+    }
+    drag.previous=point;
+
+    const steps=Math.trunc((distance-drag.anchor)/stepDistance);
+    if(!steps)return;
+    drag.anchor+=steps*stepDistance;
+    const modeStep=Math.sign(steps);
+    for(let count=0;count<Math.abs(steps);count++){
+      if(!Training.use(slot,null,{modeStep,requireExecution:true})){
+        drag.anchor=distance;
+        break;
+      }
+    }
+  },
+  cardinalDragAngle(source,slot,pointer=null){
+    const drag=this.state[slot]?.cardinalDrag;
+    if(!drag||!source?.alive||drag.source!==source||
+      drag.ability!==source.character?.abilities?.[slot])return null;
+    const dx=(pointer?.clientX??Training.mouse.x)-drag.x;
+    const dy=(pointer?.clientY??Training.mouse.y)-drag.y;
+    return Math.hypot(dx,dy)>=drag.threshold?Math.atan2(dy,dx):null;
+  },
+  updateCardinalDragMenu(source){
+    const menu=document.getElementById('cardinal-drag-menu');
+    if(!menu)return;
+    const drag=this.state.rmb.cardinalDrag;
+    const visible=source?.alive&&drag?.source===source&&drag.ability===source.character?.abilities?.rmb;
+    menu.hidden=!visible;
+    if(!visible)return;
+    const angle=this.cardinalDragAngle(source,'rmb');
+    menu.style.left=`${drag.x}px`;
+    menu.style.top=`${drag.y}px`;
+    const direction=angle===null?'':CardinalDirectionService.resolve(angle);
+    menu.dataset.direction=direction;
+    if(drag.drawnDirection!==direction){
+      AreaCircleEffectPresentationService.drawDirectionalGuide(menu,source.character.color,direction);
+      drag.drawnDirection=direction;
+    }
+  },
+  press(slot,pointer=null){
     const current=this.state[slot];
     const source=Training.player;
     const ability=source?.character?.abilities?.[slot];
@@ -126305,6 +125643,23 @@ const PointerHoldInputService=Object.freeze({
       source,
       ability
     );
+
+    if(ability.inputPolicy?.cardinalDragThreshold>0){
+      current.cardinalDrag={
+        source,ability,
+        x:pointer?.clientX??Training.mouse.x,
+        y:pointer?.clientY??Training.mouse.y,
+        threshold:ability.inputPolicy.cardinalDragThreshold
+      };
+      this.updateCardinalDragMenu(source);
+      return true;
+    }
+
+    if(ability.inputPolicy?.distanceDragStep>0){
+      const previous=this.relativePointer(source);
+      current.distanceDrag={source,ability,previous,anchor:Math.hypot(previous.x,previous.y)};
+      return true;
+    }
 
     if(ability.inputPolicy?.deferTapUntilRelease===true){
       this.startHoldRepeatProgress(source,ability,current);
@@ -126357,13 +125712,25 @@ const PointerHoldInputService=Object.freeze({
 
     return Training.use(slot);
   },
-  release(slot,triggerRelease=true){
+  release(slot,triggerRelease=true,pointer=null){
     const current=this.state[slot];
     if(!current)return false;
 
     const wasHeld=current.held;
     const source=Training.player;
     const ability=source?.character?.abilities?.[slot];
+
+    const cardinalDrag=current.cardinalDrag;
+    const cardinalAngle=cardinalDrag&&triggerRelease
+      ?this.cardinalDragAngle(source,slot,pointer)
+      :null;
+    current.cardinalDrag=null;
+    if(cardinalDrag)this.updateCardinalDragMenu(source);
+
+    if(current.distanceDrag){
+      if(triggerRelease)this.updateDistanceDrag(source,ability,current,slot);
+      current.distanceDrag=null;
+    }
 
     if(
       source&&
@@ -126401,6 +125768,9 @@ const PointerHoldInputService=Object.freeze({
       performance.now()-Number(current.pressedAt)>=Math.max(1,Number(ability.inputPolicy.holdThresholdMs)||300)&&
       this.holdAvailable(source,ability)
     );
+    if(wasHeld&&tapHoldSplit&&ability.inputPolicy.holdPreviewOnComplete===true&&holdConsumed){
+      source.attackPreview=null;
+    }
     const wheelConsumed=current.wheelConsumed===true;
     const holdRepeatTicks=Number(current.holdRepeatTicks)||0;
     this.clearHoldRepeatProgress(current);
@@ -126412,6 +125782,10 @@ const PointerHoldInputService=Object.freeze({
     current.wheelConsumed=false;
     current.holdRepeatTicks=0;
     current.holdRepeatLastStepAt=0;
+
+    if(cardinalDrag){
+      return cardinalAngle===null||Training.use(slot,cardinalAngle,{requireExecution:true});
+    }
 
     if(wasHeld&&wheelConsumed){
       this.clearHoldGauge(source,ability);
@@ -126491,9 +125865,11 @@ const PointerHoldInputService=Object.freeze({
   },
   holdGaugePresentationState(source,now=performance.now()){
     if(!source)return {visible:false,ratio:0,full:false};
-    const current=this.state.rmb;
-    const ability=
-      source.character?.abilities?.rmb;
+    const slot=source.character?.abilities?.lmb?.inputPolicy?.holdGauge===true&&this.state.lmb.held
+      ?'lmb'
+      :'rmb';
+    const current=this.state[slot];
+    const ability=source.character?.abilities?.[slot];
 
     const retained=now<Number(current?.gaugeRetainUntil||0);
     if(
@@ -126562,6 +125938,7 @@ const PointerHoldInputService=Object.freeze({
   },
   update(now=performance.now()){
     const source=Training.player;
+    if(this.state.rmb.cardinalDrag)this.updateCardinalDragMenu(source);
     if(!source?.alive)return;
 
     CircleFormationService.update(
@@ -126585,6 +125962,11 @@ const PointerHoldInputService=Object.freeze({
       const ability=
         source.character
           ?.abilities?.[slot];
+
+      if(current.distanceDrag){
+        this.updateDistanceDrag(source,ability,current,slot);
+        continue;
+      }
 
       // A press can create a repeat-blocking state itself (alternate skill).
       // Latch it until release so expiry cannot turn that click into a primary.
@@ -128704,6 +128086,31 @@ const WorldNamePresentationService=Object.freeze({
 
 /* 고주기 월드 렌더 helper는 draw() 내부에서 매 프레임 재생성하지 않고 단일 서비스로 재사용한다. */
 const AreaCircleEffectPresentationService=Object.freeze({
+  drawDirectionalGuide(canvas,color,selectedDirection){
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    const rgb=ColorService.rgbString(color,'145,1,1');
+    const center=48,outer=45,inner=15;
+    const halfSpan=Math.PI/4-3*Math.PI/180;
+    ctx.save();
+    ctx.setTransform(canvas.width/96,0,0,canvas.height/96,0,0);
+    ctx.clearRect(0,0,96,96);
+    ctx.lineWidth=AttackVisualStyle.strokeWidth;
+    for(const direction of CardinalDirectionService.order){
+      const angle=CardinalDirectionService.centerAngle(direction);
+      const start=angle-halfSpan,end=angle+halfSpan;
+      const selected=direction===selectedDirection;
+      ctx.beginPath();
+      ctx.arc(center,center,outer,start,end);
+      ctx.arc(center,center,inner,end,start,true);
+      ctx.closePath();
+      ctx.fillStyle=`rgba(${rgb},${AttackVisualStyle.fillAlpha*(selected?2:1)})`;
+      ctx.strokeStyle=`rgba(${rgb},${AttackVisualStyle.strokeAlpha*(selected?1:.65)})`;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
   draw(ctx,f,now){
     if(!ctx||!f)return false;
 
@@ -133253,74 +132660,6 @@ const TrainingWorldDrawService=Object.freeze({
       ctx.translate(worldUiOffsetX,worldUiOffsetY);
 
       {
-        const directionalArc=
-          EntityRingLayoutService
-            .directionalArcIndicatorState(e);
-
-        if(directionalArc.visible){
-          const config=directionalArc.config||{};
-          const radius=
-            EntityRingLayoutService.chargeRadius(e);
-          const lineWidth=
-            Math.max(
-              .5,
-              Number(config.lineWidth)||
-              EntityRingLayoutService.WIDTHS.gauge
-            );
-          const gap=
-            Math.max(
-              0,
-              Math.min(
-                Math.PI/3,
-                Number(config.gap)||0
-              )
-            );
-          const span=
-            Math.max(
-              .05,
-              Math.PI/2-gap
-            );
-
-          for(
-            const direction of
-            CardinalDirectionService.order
-          ){
-            const center=
-              CardinalDirectionService
-                .centerAngle(direction);
-
-            ArcGaugePresentationService.render(
-              ctx,
-              e,
-              1,
-              {
-                radius,
-                startAngle:center-span/2,
-                span,
-                color:
-                  direction===directionalArc.direction
-                    ?String(
-                      config.color||
-                      e.color||
-                      '#ffffff'
-                    )
-                    :String(
-                      config.inactiveColor||
-                      'rgba(255,255,255,.14)'
-                    ),
-                lineWidth,
-                lineCap:String(
-                  config.lineCap||
-                  'butt'
-                ),
-                maxChargeFlash:false
-              }
-            );
-          }
-        }
-      }
-
-      {
         const characterHoldGauge=
           EntityRingLayoutService.characterHoldGaugeState(
             e,
@@ -133422,6 +132761,7 @@ const TrainingWorldDrawService=Object.freeze({
         // 탭/홀드 입력 게이지는 기존 호 게이지가 모두 그려진 뒤 마지막에 덮어쓴다.
         // 사이엔 절격 홀드는 holdGaugeRequireAvailable로 격 최대 상태에서만 여기까지 온다.
         if(e===runtime.player){
+          RuliRulerPresentationService.drawDistanceGuide(ctx,e);
           PointerHoldInputService.drawHoldGauge(
             ctx,
             e,
@@ -133798,6 +133138,51 @@ const RuliRulerPresentationService=Object.freeze({
     if(entity===runtime?.player)return Training.aimAngle();
     if(Number.isFinite(Number(entity?._remoteAimAngle)))return Number(entity._remoteAimAngle);
     return Number(entity?.angle)||0;
+  },
+  drawDistanceGuide(ctx,entity){
+    const config=this.configFor(entity);
+    const drag=PointerHoldInputService.state.rmb.distanceDrag;
+    if(!config||!entity.alive||drag?.source!==entity||drag.ability!==entity.character.abilities.rmb)return;
+
+    const point=PointerHoldInputService.relativePointer(entity);
+    const radius=Math.hypot(point.x,point.y);
+    const angle=radius>0?Math.atan2(point.y,point.x):Training.aimAngle();
+    const increasesAlongAim=drag.radialOffset===undefined&&(!drag.axis||
+      Math.cos(angle)*drag.axis.x+Math.sin(angle)*drag.axis.y>=0);
+    const x=entity.x+point.x,y=entity.y+point.y;
+    const halfLength=80;
+    const stage=this.stage(entity);
+
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    for(const direction of [-1,1]){
+      ctx.save();
+      ctx.scale(direction,1);
+      ctx.globalAlpha*=(
+        (direction>0)===increasesAlongAim?stage<config.maxStage:stage>config.minStage
+      )?1:.42;
+      ctx.beginPath();
+      ctx.moveTo(12,0);
+      ctx.lineTo(halfLength,0);
+      ctx.moveTo(halfLength-9,-5);
+      ctx.lineTo(halfLength,0);
+      ctx.lineTo(halfLength-9,5);
+      for(let tick=24;tick<=72;tick+=12){
+        ctx.moveTo(tick,tick%24===0?-7:-4);
+        ctx.lineTo(tick,0);
+      }
+      ctx.strokeStyle='#1b1914';
+      ctx.lineWidth=5;
+      ctx.stroke();
+      ctx.strokeStyle=`rgb(${config.rgb})`;
+      ctx.lineWidth=1.5;
+      ctx.stroke();
+      ctx.restore();
+
+
+    }
+    ctx.restore();
   },
   preparedAttack(entity,attackId,now=performance.now()){
     const base=AbilityService.attackById(
@@ -134312,6 +133697,10 @@ const AbilityTargetRangePresentationService=Object.freeze({
       const attack=AbilityService.attackById(source.character,ability.attackId);
       for(const module of ability.trigger?.modules||[]){
         if(module.type!=='target.select'||module.showTargetRange!==true)continue;
+        if(module.conditions?.length&&!TriggerModuleService.matches(
+          {type:'trigger',event:'ability.module',conditions:module.conditions},
+          'ability.module',{source,attack}
+        ))continue;
         for(const target of EntityService.items.values()){
           if(target.hidden||!AbilityModuleService.targetEligible(source,target,attack,module))continue;
           if(StealthPresentationService.state(source,target).hideWorldUi)continue;
@@ -135889,6 +135278,7 @@ const Training={
         result
       }
     );
+    if(inputOptions.requireExecution===true&&result.executed!==true)return false;
     if(activated)this.endSpawnProtection(player);
     if(
       activated&&
@@ -136486,9 +135876,7 @@ const Training={
     }else if(
       !CommandFeatureService.blocksNaturalStaminaRegen(p)&&
       !p.debugControl?.staminaFrozen&&
-      ChargedAttackService.allowsStaminaRegen(p)&&
       !ProgressStateService.blocksStaminaRegen(p)&&
-      !DragPathInputService.blocksStaminaRegen(p)&&
       !InstalledAreaFieldService.blocksStaminaRegen(p,now)&&
       now-p.lastStaminaUse>=GAME_DATA.stamina.regenDelay&&
       p.stamina<p.maxStamina
@@ -149944,7 +149332,7 @@ trainingCanvas?.addEventListener('mousedown',event=>{
   if(!slot)return;
 
   event.preventDefault();
-  PointerHoldInputService.press(slot);
+  PointerHoldInputService.press(slot,event);
 });
 
 const gameWrapper=document.getElementById('game-wrapper');
@@ -149960,7 +149348,7 @@ gameWrapper?.addEventListener('mousedown',event=>{
   if(!slot)return;
 
   event.preventDefault();
-  PointerHoldInputService.press(slot);
+  PointerHoldInputService.press(slot,event);
 });
 
 trainingCanvas?.addEventListener(
@@ -150012,7 +149400,7 @@ window.addEventListener('mouseup',event=>{
   }
 
   const slot=PointerHoldInputService.slot(event.button);
-  if(slot)PointerHoldInputService.release(slot);
+  if(slot)PointerHoldInputService.release(slot,true,event);
 });
 
 window.addEventListener('blur',()=>{
@@ -150438,3 +149826,4 @@ GameEvents.on('damage-avoided',event=>ReactiveEquipmentService.damage(event));
 GameEvents.on('damage-applied',event=>IdeaModuleService.hit(event));
 GameEvents.on('source-damage-confirmed',event=>IdeaModuleService.hit(event));
 GameEvents.on('attack-fired',event=>IdeaModuleService.attack(event));
+GameEvents.on('area-attack-fired',event=>IdeaModuleService.projectileImpact(event));

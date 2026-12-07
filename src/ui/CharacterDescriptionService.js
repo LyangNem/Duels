@@ -261,7 +261,7 @@ const CharacterDescriptionService=Object.freeze({
           1,
           Number(spec.maxHealth)||1
         ),
-      moveLabel:String(Number(spec.speed)||0),
+      moveLabel:spec.moveLabel||String(Number(spec.speed)||0),
       regenerationLabel,
       regenerationRate:Math.round((Number(regeneration?.value)||0)*1000/Math.max(1,Number(regeneration?.data?.tickInterval)||1000)),
       regenerationValue:
@@ -1802,6 +1802,15 @@ const CharacterDescriptionService=Object.freeze({
         '</section>';
     };
     const grid=skills=>`<div class="duels-tip-grid">${skills.map(renderSkill).join('')}</div>`;
+    const skillOrder=skill=>{
+      const key=String(skill.key||'').replace(/^STOPPED SPACE\//,'');
+      if(/^ALWAYS(?:$|\s)/.test(key))return 0;
+      if(/^LMB(?:$|\s|\/)/.test(key))return 1;
+      if(/^RMB(?:$|\s|\/)/.test(key))return 2;
+      if(/^L-Shift(?:$|\s|\/)/.test(key))return 3;
+      return 4;
+    };
+    basicSkills.sort((a,b)=>skillOrder(a)-skillOrder(b));
     const skillsHtml=grid(basicSkills);
     const extraSkillsHtml=[...groupedSkills.entries()].map(([group,skills])=>
       `<section class="duels-tip-group" aria-label="${esc(group)}">${grid(skills)}</section>`

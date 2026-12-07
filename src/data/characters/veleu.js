@@ -415,7 +415,7 @@
         {
           "type": "status.apply",
           "status": "stun",
-          "duration": 1250,
+          "duration": 1000,
           "delay": 120,
           "maxImpactRange": 54,
           "impactWallPolicy": "block",

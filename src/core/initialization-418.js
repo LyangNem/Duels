@@ -13,5 +13,5 @@ window.addEventListener('mouseup',event=>{
   }
 
   const slot=PointerHoldInputService.slot(event.button);
-  if(slot)PointerHoldInputService.release(slot);
+  if(slot)PointerHoldInputService.release(slot,true,event);
 });

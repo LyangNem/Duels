@@ -22,7 +22,7 @@ const CombatHudInputShieldService=Object.freeze({
         if(!slot)return;
 
         event.preventDefault();
-        PointerHoldInputService.press(slot);
+        PointerHoldInputService.press(slot,event);
       }
     );
 

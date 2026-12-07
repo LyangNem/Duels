@@ -366,7 +366,7 @@ const MovementService=Object.freeze({
 
     // wallPass가 살아 있는 동안은 벽 내부 위치도 유효하다.
     // 버프가 끝나는 시점의 소유 능력이 resolveEmbedded()를 호출해 정상 위치로 복귀시킨다.
-    if(BuffService.resolveRaw(entity,'wallPass')<=0){
+    if(entity.summonSpec?.passWalls!==true&&BuffService.resolveRaw(entity,'wallPass')<=0){
       this.ensureValidPosition(entity);
     }
 
@@ -379,7 +379,7 @@ const MovementService=Object.freeze({
   move(entity,dx,dy,frameScale=1,options={}){
     if(!entity?.alive)return false;
 
-    const wallPassActive=BuffService.resolveRaw(entity,'wallPass')>0;
+    const wallPassActive=entity.summonSpec?.passWalls===true||BuffService.resolveRaw(entity,'wallPass')>0;
     if(!wallPassActive)this.ensureValidPosition(entity);
 
     const len=Math.hypot(dx,dy);
@@ -619,7 +619,7 @@ const MovementService=Object.freeze({
     const motion=entity?.forcedMotion;
 
     if(!motion){
-      if(BuffService.resolveRaw(entity,'wallPass')<=0){
+      if(entity.summonSpec?.passWalls!==true&&BuffService.resolveRaw(entity,'wallPass')<=0){
         this.ensureValidPosition(entity);
       }
       return false;
@@ -647,7 +647,7 @@ const MovementService=Object.freeze({
       angle,
       requestedStep,
       entity.radius,
-      motion.ignoreWalls
+      motion.ignoreWalls||entity.summonSpec?.passWalls===true
     );
 
     entity.x+=motion.directionX*allowedStep;

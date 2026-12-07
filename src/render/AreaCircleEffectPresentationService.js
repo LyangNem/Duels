@@ -2,6 +2,31 @@
 
 /* 고주기 월드 렌더 helper는 draw() 내부에서 매 프레임 재생성하지 않고 단일 서비스로 재사용한다. */
 const AreaCircleEffectPresentationService=Object.freeze({
+  drawDirectionalGuide(canvas,color,selectedDirection){
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    const rgb=ColorService.rgbString(color,'145,1,1');
+    const center=48,outer=45,inner=15;
+    const halfSpan=Math.PI/4-3*Math.PI/180;
+    ctx.save();
+    ctx.setTransform(canvas.width/96,0,0,canvas.height/96,0,0);
+    ctx.clearRect(0,0,96,96);
+    ctx.lineWidth=AttackVisualStyle.strokeWidth;
+    for(const direction of CardinalDirectionService.order){
+      const angle=CardinalDirectionService.centerAngle(direction);
+      const start=angle-halfSpan,end=angle+halfSpan;
+      const selected=direction===selectedDirection;
+      ctx.beginPath();
+      ctx.arc(center,center,outer,start,end);
+      ctx.arc(center,center,inner,end,start,true);
+      ctx.closePath();
+      ctx.fillStyle=`rgba(${rgb},${AttackVisualStyle.fillAlpha*(selected?2:1)})`;
+      ctx.strokeStyle=`rgba(${rgb},${AttackVisualStyle.strokeAlpha*(selected?1:.65)})`;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
   draw(ctx,f,now){
     if(!ctx||!f)return false;
 

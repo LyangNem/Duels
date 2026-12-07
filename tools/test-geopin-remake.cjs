@@ -15,21 +15,26 @@ function active(e,key){return c.ModeStateService.current(e,'geopin-module-'+key,
 function test(name,fn){fn();passed++;console.log('PASS '+name)}
 test('current data900/slow/three modules/650 base/850 precision/old weapon switch removed',()=>{assert.equal(ch.maxHealth,900);assert.equal(ch.baseDamage*ch.attacks.counter.damageRatio,150);for(const segment of ch.worldGaugeModules[1].segments)assert.equal(segment.color,ch.color);assert.equal(ch.speed,3.75);assert.equal(ch.ideaModules.items.length,3);assert.equal(ch.reactiveEquipment,undefined);assert.equal(ch.abilities.rmb.holdTrigger,undefined);assert.equal(ch.attacks.lmb.range,650);assert.equal(ch.summons.butter.maxHealth,400);assert.equal(ch.summons.butter.respawnDelay,0);assert.equal(ch.summonSpecs[0].stats.some(x=>x.key==='DEATH'),false);assert.equal(ch.abilities.rmb.trigger.modules[0].type,'input.drag-path');assert.ok(ch.attacks.lmb.modules.find(m=>m.type==='projectile.redirect').on.includes('hit'));});
 test('hit10%, presence20%/s, projectile10% once, enemy effect10% once and excluded cosmetics',()=>{const e=reset(),t=enemy(e,100);c.IdeaModuleService.hit({source:e,target:t,amount:150,now});assert.equal(idea(e),.1);for(let i=0;i<4;i++){now+=250;c.IdeaModuleService.update(e,now)}assert.ok(Math.abs(idea(e)-.3)<1e-9);c.ProjectileService.items=[{source:t,x:100,y:0,prevX:0,prevY:0,radius:15}];c.IdeaModuleService.update(e,now);assert.ok(Math.abs(idea(e)-.4)<1e-9);c.IdeaModuleService.update(e,now);assert.ok(Math.abs(idea(e)-.4)<1e-9);c.Training.fx=[{type:'annularDoubleSweep',sourceEntityId:t.id,x:0,y:0,r:100,start:now,dur:500},{type:'weaponImageEcho',sourceEntityId:t.id,x:0,y:0,start:now,dur:500}];c.IdeaModuleService.update(e,now);assert.ok(Math.abs(idea(e)-.5)<1e-9);c.IdeaModuleService.update(e,now);assert.ok(Math.abs(idea(e)-.5)<1e-9);});
-test('one idea gain for the projectile, explosion, replicated field and later effects of one cast',()=>{
+test('each projectile and field counts once; impact visuals do not add another charge',()=>{
  const e=reset(),t=enemy(e,100);
- c.ProjectileService.items=[1,2].map(i=>({source:t,x:100,y:0,networkKey:'shot'+i,volley:{execution:{sequence:42}}}));
- c.IdeaModuleService.update(e,now);
- const attack={modules:[{type:'delivery.area',shape:'circle',range:100}]};
- c.IdeaModuleService.attack({source:t,attack,execution:{sequence:47,attackGroupSequence:42},now});
- c.ProjectileService.items=[];
- c.Training.fx=[{type:'ring',sourceEntityId:t.id,x:100,y:0,r:100,start:now,dur:500,executionSequence:47,attackGroupSequence:42},
-   {type:'field',sourceEntityId:t.id,x:100,y:0,r:100,start:now,dur:500,executionSequence:48,attackGroupSequence:42}];
+ const shot={source:t,x:100,y:0,networkKey:'shot1',volley:{execution:{sequence:42}}};
+ c.ProjectileService.items=[shot];
  c.IdeaModuleService.update(e,now);
  assert.equal(idea(e),.1);
- c.IdeaModuleService.attack({source:t,attack,execution:{sequence:49},now});
+ const attack={modules:[{type:'delivery.area',shape:'circle',range:100}]};
+ c.IdeaModuleService.attack({source:t,attack,execution:{sequence:47,attackGroupSequence:42},now});
+ c.IdeaModuleService.projectileImpact({source:t,geometryOrigin:t,module:attack.modules[0],angle:0,execution:{sequence:47,attackGroupSequence:42,ideaProjectileKey:'shot1'},now});
  assert.equal(idea(e),.2);
- const other=enemy(e,100,{id:'enemy2'});
- c.IdeaModuleService.attack({source:other,attack,execution:{sequence:42},now});
+ c.Training.fx=[
+  {type:'ring',sourceEntityId:t.id,x:100,y:0,r:100,start:now,dur:500,executionSequence:47,attackGroupSequence:42},
+  {type:'areaCircle',sourceEntityId:t.id,x:100,y:0,r:100,start:now,dur:500,executionSequence:48,attackGroupSequence:42,installedFieldInstanceId:'field1',ideaProjectileKey:'shot1'}
+ ];
+ c.IdeaModuleService.update(e,now);
+ assert.equal(idea(e),.2);
+ c.ProjectileService.items.push({...shot,networkKey:'shot2'});
+ c.IdeaModuleService.update(e,now);
+ assert.ok(Math.abs(idea(e)-.3)<1e-9);
+ c.IdeaModuleService.update(e,now);
  assert.ok(Math.abs(idea(e)-.3)<1e-9);
 });
 test('100% permanent module, no duplicate, retains full without situation, all three combine',()=>{const e=reset();c.IdeaModuleService.gain(e,1,now);assert.equal(idea(e),1);const t=enemy(e,100);c.IdeaModuleService.update(e,now);assert.ok(active(e,'punch'));assert.equal(idea(e),0);c.IdeaModuleService.gain(e,1,now);assert.equal(idea(e),1);t.x=500;c.IdeaModuleService.update(e,now);assert.ok(active(e,'sniper'));walls=true;c.IdeaModuleService.gain(e,1,now);assert.ok(active(e,'wall'));assert.equal(c.ProgressStateService.state(e,ch.ideaModules.countStateKey).value,3);const spec=c.AttackFeatureTransformService.prepare(e,ch.attacks.lmb,now);assert.equal(spec.range,850);assert.equal(spec.modules.some(m=>m.type==='delivery.projectile'),false);const follow=c.AttackFeatureTransformService.prepare(e,ch.attacks.punchRubber,now);assert.equal(follow.range,600);assert.equal(follow.modules.find(m=>m.type==='delivery.projectile').speed,51.83421428571428*.7);assert.ok(follow.modules.some(m=>m.type==='projectile.wall-relay'));assert.equal(idea(e),1);assert.ok(spec.modules.some(m=>m.renderType==='progressRect'));assert.equal(spec.cost,150);assert.equal(spec.cd,350);});
@@ -89,5 +94,5 @@ test('presence scales with each nearby non-summon enemy; summons never grant pre
 console.log('PASS '+passed+' Geopin remake groups');
 
 test('220 pressure and350 displayed ring situation threshold; both base/precision projectiles30% slower and restored60 knockback',()=>{
- const e=reset(),t=enemy(e,350);assert.equal(c.IdeaModuleService.facts(e).close,true);assert.equal(c.IdeaModuleService.facts(e).far,false);t.x=350.001;assert.equal(c.IdeaModuleService.facts(e).close,false);assert.equal(c.IdeaModuleService.facts(e).far,true);assert.equal(ch.attacks.punch.range,220);assert.equal(ch.attacks.punch.previewGeometry.range,220);assert.equal(ch.attacks.punch.modules[0].damage.module.range,220);assert.equal(ch.attacks.lmb.modules[0].speed,32.643*.7);assert.equal(ch.attacks.punchRubber.modules[0].speed,32.643*.7);c.IdeaModuleService.grant(e,'punch',now);c.IdeaModuleService.grant(e,'sniper',now);const attack=c.AttackFeatureTransformService.prepare(e,ch.attacks.lmb);assert.equal(attack.modules.some(m=>m.type==='movement.knockback'),true);assert.equal(attack.modules.find(m=>m.renderType==='progressRect').range,220);assert.equal(ch.abilities.rmb.releaseTrigger.modules[2].speed,1800);
+ const e=reset(),t=enemy(e,350);assert.equal(c.IdeaModuleService.facts(e).close,true);assert.equal(c.IdeaModuleService.facts(e).far,false);t.x=350.001;assert.equal(c.IdeaModuleService.facts(e).close,false);assert.equal(c.IdeaModuleService.facts(e).far,true);assert.equal(ch.attacks.punch.range,220);assert.equal(ch.attacks.punch.previewGeometry.range,220);assert.equal(ch.attacks.punch.modules[0].damage.module.range,220);assert.equal(ch.attacks.lmb.modules[0].speed,32.643*.7);assert.equal(ch.attacks.punchRubber.modules[0].speed,32.643*.7);c.IdeaModuleService.grant(e,'punch',now);c.IdeaModuleService.grant(e,'sniper',now);const attack=c.AttackFeatureTransformService.prepare(e,ch.attacks.lmb);assert.equal(attack.modules.some(m=>m.type==='movement.knockback'),true);assert.equal(attack.modules.find(m=>m.renderType==='progressRect').range,220);assert.equal(ch.abilities.rmb.releaseTrigger.modules[2].speed,1260);
 });

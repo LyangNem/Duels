@@ -246,6 +246,7 @@ const SummonDeployService=Object.freeze({
 
     entity.summonStateKey=stateKey;
     entity.summonSpec=spec;
+    if(spec.passWalls===true)BuffService.set(entity,'wallPass',1,'summon:wall-pass',Infinity);
     entity.character=owner.character;
     entity.displayName=spec.name||'소환수';
 
@@ -1259,13 +1260,9 @@ const SummonDeployService=Object.freeze({
       )
         ?context.targetPoint
         :null;
-    let recipient=
-      this.recipientCandidate(
-        source,
-        selection,
-        point,
-        fallbackOrigin
-      );
+    let recipient=selection.useSelectedTarget===true
+      ?EntityService.items.get(String(context.targetEntityId||''))||null
+      :this.recipientCandidate(source,selection,point,fallbackOrigin);
 
     const property=
       String(
@@ -1362,12 +1359,9 @@ const SummonDeployService=Object.freeze({
           Number.isFinite(Number(context.targetPoint.y))
             ?context.targetPoint
             :null;
-        const candidate=this.recipientCandidate(
-          source,
-          selection,
-          point,
-          this.entity(source,stateKey)
-        );
+        const candidate=selection.useSelectedTarget===true
+          ?EntityService.items.get(String(context.targetEntityId||''))||null
+          :this.recipientCandidate(source,selection,point,this.entity(source,stateKey));
 
         if(
           !candidate&&

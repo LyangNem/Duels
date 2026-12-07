@@ -48,7 +48,7 @@
     "lmb": {
       "id": "attack.tau.lmb",
       "damageRatio": 0.75,
-      "cost": 200,
+      "cost": 150,
       "cd": 350,
       "attackDelayGroup": "tau-primary",
       "attackDelay": 350,
@@ -69,7 +69,7 @@
           "when": "on-hit",
           "operation": "add",
           "amount": 1,
-          "max": 3,
+          "max": 2,
           "presentation": {
             "type": "arc-gauge",
             "color": "#00ffff",
@@ -94,7 +94,7 @@
     "lmbCharged": {
       "id": "attack.tau.lmb-charged",
       "damageRatio": 2.5,
-      "cost": 200,
+      "cost": 150,
       "cd": 350,
       "attackDelayGroup": "tau-primary",
       "attackDelay": 350,
@@ -159,13 +159,13 @@
     "rmb": {
       "id": "attack.tau.rmb",
       "damageRatio": 0.75,
-      "cost": 450,
+      "cost": 400,
       "cd": 400,
       "range": 650,
       "modules": [
         {
           "type": "delivery.projectile",
-          "speed": 22,
+          "speed": 26.4,
           "radius": 12
         },
         {
@@ -176,7 +176,7 @@
           "returnAtRange": true,
           "returnAtBoundary": false,
           "returnOnMiss": true,
-          "speed": 28,
+          "speed": 33.6,
           "damageOnReturn": true
         },
         {
@@ -278,7 +278,7 @@
         {
           "type": "delivery.projectile",
           "phase": "returning",
-          "speed": 28,
+          "speed": 33.6,
           "radius": 12
         },
         {

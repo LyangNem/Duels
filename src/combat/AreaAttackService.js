@@ -368,6 +368,7 @@ const AreaAttackService=Object.freeze({
       source,
       geometryOrigin,
       attack:spec,
+      execution:volley?.execution||null,
       angle:resolvedAngle,
       module:effectiveModule,
       center:areaGeometry?.center||null,

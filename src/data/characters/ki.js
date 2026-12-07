@@ -140,7 +140,7 @@
         damageRatio: 0,
         cost: 300,
         cd: 500,
-        range: 270,
+        range: 540,
         effectsOnly: true,
         modules: [
           {

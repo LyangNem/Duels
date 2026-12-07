@@ -1561,6 +1561,7 @@ const Training={
         result
       }
     );
+    if(inputOptions.requireExecution===true&&result.executed!==true)return false;
     if(activated)this.endSpawnProtection(player);
     if(
       activated&&
@@ -2158,9 +2159,7 @@ const Training={
     }else if(
       !CommandFeatureService.blocksNaturalStaminaRegen(p)&&
       !p.debugControl?.staminaFrozen&&
-      ChargedAttackService.allowsStaminaRegen(p)&&
       !ProgressStateService.blocksStaminaRegen(p)&&
-      !DragPathInputService.blocksStaminaRegen(p)&&
       !InstalledAreaFieldService.blocksStaminaRegen(p,now)&&
       now-p.lastStaminaUse>=GAME_DATA.stamina.regenDelay&&
       p.stamina<p.maxStamina

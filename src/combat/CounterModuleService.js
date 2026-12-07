@@ -240,6 +240,9 @@ const CounterModuleService=Object.freeze({
     if(source.counterWindup)return false;
     if(!AttackService.canUse(source,context.attack))return false;
     const now=performance.now();
+    if(context.network!==true&&context.attack.progressScale?.multiClickAttackId){
+      MultiClickAttackService.counterCharge(source,context.attack,now);
+    }
     const scaledAttack=ProgressScaledAttackService.resolve(source,context.attack);
     const resolvedAttack=typeof SelectableAttackService!=='undefined'
       ?SelectableAttackService.prepare(source,scaledAttack,this.requiredWindup)
@@ -830,6 +833,19 @@ const CounterModuleService=Object.freeze({
       }
     }
 
+    const chargeAttack=windup.attack.progressScale?.multiClickAttackId
+      ?AbilityService.attackById(source.character,windup.attack.id)
+      :null;
+    const counterCharge=chargeAttack
+      ?MultiClickAttackService.counterCharge(
+        source,
+        chargeAttack,
+        now,
+        windup.networkReplay===true?(networkAttackAdjustments?.multiClickProgress??0):null
+      )
+      :null;
+    if(counterCharge!==null)chargedAttack=ProgressScaledAttackService.resolve(source,chargeAttack);
+
     const followUpAttacks=
       currentBinding?.followUpAttacks||
       (
@@ -883,6 +899,10 @@ const CounterModuleService=Object.freeze({
           EntitySimulationAuthorityService.isLocal(source)
       }
     );
+
+    if(counterCharge!==null&&attackResult.networkAttackAdjustments){
+      attackResult.networkAttackAdjustments.multiClickProgress=counterCharge;
+    }
 
     if(executed&&windup.networkReplay!==true&&EntitySimulationAuthorityService.isLocal(source)){
       AugmentEffectModuleService.runTrigger(source,'counter-used',{

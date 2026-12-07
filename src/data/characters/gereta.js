@@ -72,7 +72,7 @@
       "damageRatio": 1.3333333333333333,
       "cost": 100,
       "cd": 800,
-      "range": 153,
+      "range": 180,
       "charge": {
         "duration": 1500,
         "costMin": 100,
@@ -80,12 +80,12 @@
         "gauge": true,
         "damageRatio": {
           "from": 1.3333333333333333,
-          "to": 4,
+          "to": 4.666666666666667,
           "step": 0.3333333333333333
         },
         "range": {
-          "from": 153,
-          "to": 276.25
+          "from": 180,
+          "to": 325
         },
         "moduleValues": [
           {
@@ -96,14 +96,13 @@
           }
         ],
         "preview": true,
-        "costTiming": "during-charge",
-        "staminaRegenDuringCharge": false
+        "costTiming": "release"
       },
       "modules": [
         {
           "type": "delivery.area",
           "shape": "rect",
-          "range": 153,
+          "range": 180,
           "halfWidth": 72,
           "delay": 350,
           "aimMode": "live-source",

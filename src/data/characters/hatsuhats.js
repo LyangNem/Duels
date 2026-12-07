@@ -301,8 +301,7 @@
             "stateKey": "drag:hatsuhats:lmb",
             "progressStateKey": "progress:hatsuhats:lmb",
             "threshold": 20,
-            "allowClick": true,
-            "clickCost": "min"
+            "allowClick": true
           },
           {
             "type": "action.attack"
@@ -353,11 +352,6 @@
                 "stateKey": "drag:hatsuhats:lmb"
               },
               {
-                "type": "resource.gte",
-                "resource": "stamina",
-                "value": 0.001
-              },
-              {
                 "type": "cooldowns.ready",
                 "attackIds": [
                   "attack.hatsuhats.rmb"
@@ -402,7 +396,6 @@
             "operation": "release",
             "stateKey": "drag:hatsuhats:rmb",
             "minimumPoints": 2,
-            "capturePointer": true,
             "allowClick": true,
             "conditions": [
               {

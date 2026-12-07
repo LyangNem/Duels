@@ -10,34 +10,23 @@
     classification: {style: 4, range: 0, role: 1},
     stats: {maxHealth: 1100, speed: 4.25, radius: 20, baseDamage: 100, difficulty: 4},
     desc: "프로토타입 기계팔을 충전시켜 강력한 한방 공격을 구사하는 캐릭터",
-    worldGaugeModules: [
-      {
-        type: "range.circle",
-        range: 200,
-        visibility: "owner",
-        color: "#bfa136",
-        alpha: 0.42,
-        lineWidth: 1.5,
-        dash: [5, 5]
-      }
-    ],
     "tooltipKeywords": ["파워 펀치"],
   tooltipSkills: [
-      {key: "LMB NEAR", name: "수동 차징", attack: "lmb", text: "클릭으로 파워 펀치 차징", "condition": "캐릭터 주변 클릭", "effects": [{"values": [{"type": "neutral", "text": "최대 {multiClickMax}회"}]}]},
       {
-        key: "LMB FAR",
+        key: "LMB",
         name: "파워 펀치",
         attack: "lmb",
-        costText: "스테미나 0",
-        text: "차징량에 비례하는 파워 펀치", "condition": "캐릭터 바깥 클릭", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]
+        costText: "스테미나 {v:attacks.lmb.multiClick.clickCost}/충전",
+        text: "범위 안에 적이 있으면 펀치. 없으면 차징",
+        effects: [{values: [{type: "damage", text: "피해 {minDamage}~{maxDamage}"}, {type: "neutral", text: "최대 {multiClickMax}회 충전"}]}]
       },
-      {key: "RMB", name: "도약 내려치기", attack: "rmb", text: "조준 방향으로 도약 후 착지하며 주변 공격", "effects": [{"values":[{"type":"stun","text":"기절 {v:attacks.rmbLand.modules.1.duration|seconds}초"}]}]},
+      {key: "RMB", name: "도약 내려치기", attack: "rmb", text: "조준 방향으로 도약 후 착지하며 주변 공격", effects: [{values:[{type:"stun",text:"기절 {v:attacks.rmbLand.modules.1.duration|seconds}초"}]}]},
       {key: "L-Shift", name: "카운터 펀치", attack: "counter", text: "파워 펀치 차징량에 비례해 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {minDamage}~{maxDamage}"}]}]}
     ],
     attacks: {
       lmb: {
         id: "attack.raise.lmb",
-        damageRatio: 1,
+        damageRatio: {$divide: [characterValue("attacks.lmb.progressScale.damageRatio.to"), characterValue("attacks.lmb.multiClick.maxClicks")]},
         cost: 0,
         cd: 300,
         range: 120,
@@ -45,12 +34,12 @@
           progressStateKey: "raise-punch-charge",
           lifetimeStateKey: "raise-punch-charge-window",
           idleStateKey: "raise-punch-idle-window",
-          maxClicks: 15,
+          maxClicks: 12,
           maxWindow: 0,
           unlimitedWindow: true,
-          activationRange: 200,
+          activationRange: 0,
           releaseOnAimExit: false,
-          fireOutsideAsMinimum: true,
+          fireOutsideAsMinimum: false,
           blockWhileDodging: true,
           blockWhileMovement: true,
           idleRelease: 0,
@@ -75,7 +64,7 @@
         },
         progressScale: {
           stateKey: "raise-punch-charge",
-          valueRange: {from: 1, to: 15},
+          valueRange: {from: 1, to: characterValue("attacks.lmb.multiClick.maxClicks")},
           range: {from: characterValue("attacks.lmb.range"), to: 192},
           damageRatio: {from: characterValue("attacks.lmb.damageRatio"), to: 8},
           moduleValues: [
@@ -169,13 +158,14 @@
       },
       counter: {
         id: "attack.raise.counter",
-        damageRatio: 1,
+        damageRatio: {$divide: [characterValue("attacks.counter.progressScale.damageRatio.to"), characterValue("attacks.lmb.multiClick.maxClicks")]},
         cost: 0,
         cd: 600,
         range: 80,
         progressScale: {
           stateKey: "raise-punch-charge",
-          valueRange: {from: 0, to: 15},
+          valueRange: {from: 0, to: characterValue("attacks.lmb.multiClick.maxClicks")},
+          multiClickAttackId: "attack.raise.lmb",
           range: {from: characterValue("attacks.counter.range"), to: 320},
           damageRatio: {from: characterValue("attacks.counter.damageRatio"), to: 6},
           moduleValues: [
@@ -211,13 +201,14 @@
             {type: "combat.not-dodging"},
             {type: "movement.inactive"}
           ],
-          modules: [{type: "multi-click.attack"}]
+          modules: [{type: "multi-click.attack", operation: "cast-if-target"}]
         }
       },
       rmb: {
         id: "ability.raise.rmb",
         input: "rmb",
         attackId: "attack.raise.rmb",
+        inputPolicy: {repeatWhileHeld: false},
         trigger: {
           type: "trigger",
           event: "input.press",

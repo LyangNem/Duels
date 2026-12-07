@@ -32,14 +32,14 @@
       "key": "RMB",
       "name": "수취인 확정",
       "attack": "rmb",
-      "text": "우편함 설치. 조준 지점과 가장 가까운 대상을 수취인으로 지정"
+      "text": "대상을 수취인으로 지정하며 우편함 설치. 아군 우선"
     },
     {
       "key": "RMB SUMMONER",
       "name": "수취인 변경",
       "attack": "rmbRetarget",
       "costText": "스테미나 0",
-      "text": "조준 지점과 가장 가까운 대상으로 수취인 변경", "condition": "우편함 설치 중"
+      "text": "지정한 대상으로 수취인 변경. 아군 우선", "condition": "우편함 설치 중"
     },
     {
       "key": "RMB HOLD",
@@ -465,12 +465,37 @@
         ],
         "modules": [
           {
+            "type": "target.select",
+            "targetRelations": [
+              "self",
+              "ally",
+              "enemy"
+            ],
+            "targetKinds": [
+              "player",
+              "dummy"
+            ],
+            "includeSource": true,
+            "unlimitedRange": true,
+            "pointerRadius": 80,
+            "requireClearPath": false,
+            "showTargetRange": true,
+            "preferRelations": [
+              "ally",
+              "self",
+              "enemy"
+            ],
+            "relationPriorityFirst": true,
+            "friendlyRequiresResource": "stamina"
+          },
+          {
             "type": "summon.toggle",
             "stateKey": "mailbox",
             "placeDistance": 0,
             "recallCooldown": 450,
             "retargetWhileActive": true,
             "recipientSelection": {
+              "useSelectedTarget": true,
               "targetRelations": [
                 "self",
                 "ally",

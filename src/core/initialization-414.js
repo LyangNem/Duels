@@ -32,5 +32,5 @@ trainingCanvas?.addEventListener('mousedown',event=>{
   if(!slot)return;
 
   event.preventDefault();
-  PointerHoldInputService.press(slot);
+  PointerHoldInputService.press(slot,event);
 });

@@ -76,6 +76,31 @@ const MultiClickAttackService=Object.freeze({
     };
   },
   progress(source,config){return ProgressStateService.state(source,config.progressStateKey);},
+  updateFunding(source,attack,config,now){
+    const state=this.progress(source,config);
+    if(!state||!Number.isFinite(state.requestedClicks))return 0;
+    const free=state.freeClicks||0;
+    const step=config.clickCost*AugmentService.attackCostMultiplier(source,attack,now);
+    const budget=StaminaService.nominalBudget(source,now);
+    const affordable=step>0
+      ?Math.floor((budget+1e-7)/step)
+      :config.maxClicks;
+    const paid=Math.max(0,Math.min(state.requestedClicks-free,affordable));
+    state.value=free+paid;
+    return Math.min(budget,paid*step);
+  },
+  counterCharge(source,counter,now,remoteClicks=null){
+    const attack=AbilityService.attackById(source.character,counter.progressScale?.multiClickAttackId);
+    const config=this.config(attack);
+    if(!config)return null;
+    if(remoteClicks!==null){
+      const clicks=Math.max(0,Math.min(config.maxClicks,Math.floor(Number(remoteClicks)||0)));
+      ProgressStateService.apply(source,{stateKey:config.progressStateKey,operation:'set',max:config.maxClicks,value:clicks});
+      return clicks;
+    }
+    this.updateFunding(source,attack,config,now);
+    return this.progress(source,config)?.value||0;
+  },
   boostClicks(config,boost=null){
     return Math.max(
       0,
@@ -446,6 +471,12 @@ const MultiClickAttackService=Object.freeze({
   releaseNow(source,attack,config,angle,now=performance.now()){
     if(!source?.alive||!attack||!config)return false;
 
+    const authoritativeRelease=Training.sessionMode!=='online'||!OnlineDuelService.active||
+      EntitySimulationAuthorityService.isLocal(source);
+    const cost=authoritativeRelease?this.updateFunding(source,attack,config,now):0;
+    const progress=this.progress(source,config);
+    if(authoritativeRelease&&progress?.requestedClicks>0&&progress.value<=0)return false;
+
     const resourceConditionSnapshot=
       this.resourceSnapshot(
         source,
@@ -475,32 +506,18 @@ const MultiClickAttackService=Object.freeze({
         }
       );
 
-    this.clearRuntime(
+    if(authoritativeRelease&&!AttackService.execute(
       source,
-      config,
-      now
-    );
+      prepared,
+      liveAngle,
+      {
+        preparedSpec:true,
+        releaseStaminaCost:prepared.cost+cost,
+        broadcastTriggeredAttack:Training.sessionMode==='online'&&OnlineDuelService.active
+      }
+    ))return false;
 
-    const authoritativeRelease=
-      Training.sessionMode!=='online'||
-      !OnlineDuelService.active||
-      EntitySimulationAuthorityService
-        .isLocal(source);
-
-    if(authoritativeRelease){
-      AttackService.execute(
-        source,
-        prepared,
-        liveAngle,
-        {
-          preparedSpec:true,
-          broadcastTriggeredAttack:
-            Training.sessionMode==='online'&&
-            OnlineDuelService.active
-        }
-      );
-    }
-
+    this.clearRuntime(source,config,now);
     ProgressStateService.apply(
       source,
       {
@@ -544,7 +561,7 @@ const MultiClickAttackService=Object.freeze({
         Number(progress?.value)||0
       );
 
-    if(storedValue<=0){
+    if(storedValue<=0&&!progress?.requestedClicks){
       this.captureResourceSnapshot(
         source,
         config
@@ -557,7 +574,7 @@ const MultiClickAttackService=Object.freeze({
           operation:'set',
           value:1,
           max:config.maxClicks,
-          blocksStaminaRegen:true
+          blocksStaminaRegen:false
         }
       );
     }
@@ -582,6 +599,7 @@ const MultiClickAttackService=Object.freeze({
 
     for(const attack of Object.values(source.character?.attacks||{})){
       const config=this.config(attack);
+      if(config)this.updateFunding(source,attack,config,now);
       if(
         !config?.releaseOnAimExit||
         !(config.activationRange>0)
@@ -881,7 +899,7 @@ const MultiClickAttackService=Object.freeze({
     });
     return true;
   },
-  press(context){
+  press(context,module){
     const source=context?.source,attack=context?.attack;
     const config=this.config(attack);
     if(!source||!attack||!config)return false;
@@ -894,7 +912,34 @@ const MultiClickAttackService=Object.freeze({
       return true;
     }
 
-    const clickCost=config.clickCost*AugmentService.attackCostMultiplier(source,attack,now);
+    if(module?.operation==='cast-if-target'){
+      let cast=context.network===true&&context.modeStep<0;
+      if(context.network!==true){
+        this.updateFunding(source,attack,config,now);
+        const prepared=AugmentService.prepareAttack(source,ProgressScaledAttackService.resolve(source,attack),now);
+        const area=AttackModuleService.module(prepared,'delivery.area');
+        const angle=this.liveAim(source,context.angle);
+        if(area){
+          for(const target of EntityService.items.values()){
+            if(!target?.alive||target.hidden||RelationService.relation(source,target)!=='enemy'||
+              StealthPresentationService.state(source,target,now).hideWorldUi)continue;
+            const point=NetworkCollisionPositionService.point(target);
+            if(AreaAttackService.containsPoint(area,source,point.x,point.y,target.radius,angle)){
+              cast=true;
+              break;
+            }
+          }
+        }
+      }
+      context.modeStep=cast?-1:1;
+      if(cast){
+        context.executed=this.fireStoredOrMinimum(source,attack,config,context.angle,now);
+        context.handled=true;
+        context.suppressStealthRevealOnAbilityUse=true;
+        return true;
+      }
+    }
+
     const liveTargetPoint=this.liveTargetPoint(source);
     let progress=this.progress(source,config);
 
@@ -982,11 +1027,11 @@ const MultiClickAttackService=Object.freeze({
           ProgressStateService.apply(source,{type:'state.progress',stateKey:config.boostStateKey,operation:'reset'});
         }
       }
-      if(!boosted&&context.network!==true&&config.clickCost>0&&!StaminaService.spend(source,clickCost,now)){
-        if(holdState)holdState.held=false;
-        return false;
-      }
-      ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'set',value:initial,max:config.maxClicks,blocksStaminaRegen:true});
+      ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'set',value:initial,max:config.maxClicks});
+      progress=this.progress(source,config);
+      progress.requestedClicks=initial;
+      progress.freeClicks=boosted?initial:0;
+      if(context.network!==true)this.updateFunding(source,attack,config,now);
 
       if(!config.unlimitedWindow){
         TimedActionStateService.open(
@@ -1078,28 +1123,26 @@ const MultiClickAttackService=Object.freeze({
               Number(lifetime.expiresAt)>now
             )
           )&&
-          (Number(progress.value)||0)<config.maxClicks;
+          (progress.requestedClicks??progress.value)<config.maxClicks;
         if(canIncrease){
-          let paid=true;
-          if(context.network!==true&&config.clickCost>0)paid=StaminaService.spend(source,clickCost,now);
-          if(paid){
-            ProgressStateService.apply(source,{type:'state.progress',stateKey:config.progressStateKey,operation:'add',amount:1,max:config.maxClicks,blocksStaminaRegen:true});
-            if(
-              config.progressiveWindow&&
-              (
-                config.cancelOnWindowEnd===true||
-                config.fireOnWindowEnd===true||
-                config.fireOnMax===true
-              )
-            ){
-              this.rescheduleFixedWindow(
-                source,
-                attack,
-                config,
-                context.angle,
-                now
-              );
-            }
+          progress.requestedClicks=(progress.requestedClicks??progress.value)+1;
+          if(context.network===true)progress.value=progress.requestedClicks;
+          else this.updateFunding(source,attack,config,now);
+          if(
+            config.progressiveWindow&&
+            (
+              config.cancelOnWindowEnd===true||
+              config.fireOnWindowEnd===true||
+              config.fireOnMax===true
+            )
+          ){
+            this.rescheduleFixedWindow(
+              source,
+              attack,
+              config,
+              context.angle,
+              now
+            );
           }
         }
       }
