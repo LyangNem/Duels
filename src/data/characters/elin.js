@@ -49,7 +49,7 @@
       "key": "RMB SUMMONER",
       "name": "유령 명령",
       "costText": "스테미나 0",
-      "text": "아군 지정 시 주변을 맴돌며 범위 내 적 공격. 적 지정 시 해당 적 추적 및 공격. 아군 우선"
+      "text": "아군을 따라가거나 적을 추적하도록 명령. 아군 우선"
     },
     {
       "key": "L-Shift",
@@ -81,12 +81,12 @@
           "text": "{moveLabel}"
         },
         {
-          "key": "AUTO ATTACK",
-          "text": "기본적으로 엘린 주변을 맴돎. 엘린 사망 시 아군을 따르고, 부활 시 복귀. 따르는 아군 주변의 적 또는 지정한 적 공격 피해 {autoAttackDamage}"
+          "key": "ABILITY",
+          "text": "엘린 또는 지정한 아군 주변의 적을 자동 공격. 적 지정 시 추적 공격. 피해 {autoAttackDamage}"
         },
         {
           "key": "DEATH",
-          "text": "사망 시 {respawnSeconds}초 후 다시 소환 가능"
+          "text": "사망 시 {respawnSeconds}초간 재사용 불가"
         }
       ]
     }

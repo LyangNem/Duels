@@ -55,14 +55,14 @@
       "key": "RMB/LMB",
       "name": "얼음 마법",
       "attack": "ice", "ability": "rmb", "showWindup": false,
-      "condition": "화염 마법 선딜레이 중 좌클릭",
+      "condition": "화염 마법 선딜레이 중",
       "text": "부채꼴 범위에 냉기 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "번개 마법",
       "attack": "lightning", "ability": "rmb", "showWindup": false,
-      "condition": "화염 마법 선딜레이 중 우클릭",
+      "condition": "화염 마법 선딜레이 중",
       "text": "지정 위치에 {v:attacks.lightning.modules.0.repeatInterval|seconds}초 간격으로 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
     },
     {

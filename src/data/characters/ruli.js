@@ -25,7 +25,7 @@
 ],
     tooltipSkills: [
       {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격. 가까울수록 빠르게 도달", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB", name: "줄자 조절", attack: "rangeAdjust", text: "홀드 중 커서를 멀리 옮기면 사거리 증가, 가까이 옮기면 감소", costText: "스테미나 {v:attacks.rangeAdjust.cost}/단계"},
+      {key: "RMB DRAG", name: "줄자 조절", attack: "rangeAdjust", text: "캐릭터에서 멀어지면 사거리 증가, 가까워지면 감소", costText: "스테미나 {v:attacks.rangeAdjust.cost}/단계"},
       {
         key: "L-Shift",
         name: "되감기",

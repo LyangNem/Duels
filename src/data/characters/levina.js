@@ -22,7 +22,8 @@
       "key": "LMB HOLD",
       "name": "삼지창",
       "attack": "lmb",
-      "text": "창의 경로 지정. 최대 0.5초 홀드로 창 이동속도 최대 100% 증가",
+      "condition": "최대 {chargeSeconds}초 홀드",
+      "text": "창의 경로 지정. 차징에 비례해 창 이동속도 최대 100% 증가",
       "effects": [
         {
           "values": [
