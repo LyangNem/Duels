@@ -23230,7 +23230,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "name": "솔빙",
       "attack": "lmb",
       "showCost": false,
-      "text": "솔빙 도중에도 자연 회복 유지"
+      "text": "공식 입력 시 체력과 스테미나의 자연 회복 대기시간 유지"
     },
     {
       "key": "LMB FAR",
@@ -39757,21 +39757,13 @@ const CharacterPortraitService=Object.freeze({
 
     return '';
   },
-  async applyMasterX(node,characterId,{foregroundOnly=false}={}){
-    const source=layer=>ProfileCharacterImageService.source(characterId,{masterX:true,layer});
-    const layerNames=foregroundOnly?['foreground']:['background','foreground'];
-    const layers=await Promise.all(layerNames.map(layer=>
-      CharacterCardPortraitService.load(source(layer))
-    )).catch(()=>null);
-    const images=layers||(foregroundOnly?null:await CharacterCardPortraitService.load(source())
-      .then(image=>[image],()=>null));
-    if(!images)return;
-    for(const image of images){
-      image.alt='';
-      image.draggable=false;
-    }
-    node.classList.toggle('master-x-profile-layers',images.length===2);
-    node.replaceChildren(...images);
+  async applyMasterX(node,characterId){
+    const source=ProfileCharacterImageService.source(characterId,{masterX:true,layer:'foreground'});
+    const image=await CharacterCardPortraitService.load(source).catch(()=>null);
+    if(!image)return;
+    image.alt='';
+    image.draggable=false;
+    node.replaceChildren(image);
     node.classList.add('has-image');
     node.classList.remove('color-only');
     node.style.background='#091018';
@@ -39815,7 +39807,7 @@ const CharacterPortraitService=Object.freeze({
     }
 
     if(character&&!options.useDefaultArt&&CharacterRecordService.tier(recordPoints).masterLevel===10){
-      this.applyMasterX(node,character.id,options);
+      this.applyMasterX(node,character.id);
     }
     return node;
   }
@@ -64227,7 +64219,7 @@ const ROOM_GAMEPLAY_PACKET_TYPES=new Set([
   'duel-feature-state',
 ]);// One owner for asynchronous room operations. Gameplay remains in RoomService.
 const RoomConnectionService={
-  protocol:55, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
+  protocol:61, registrationMs:12000, handshakeMs:10000, migrationHandshakeMs:3500, migrationMs:45000,
   generation:0, state:'idle', timers:new Set(),
   peerId(code){return `duels3-room-v${this.protocol}-${code}`},
   valid(room,token,peer=null){return token===this.generation&&(!peer||room.peer===peer)},
@@ -73329,61 +73321,7 @@ const OnlineDuelService={
 
       const volleyKey=
         `${attackId}:${executionSequence}`;
-      const replayStarts=
-        remote._networkScheduledVolleyStarts||
-        (
-          remote._networkScheduledVolleyStarts=
-            new Map()
-        );
-      let replayStartAt=replayStarts.get(volleyKey);
-      if(!Number.isFinite(Number(replayStartAt))){
-        const replayDelayUntil=
-          remote._networkAttackDelayReplayUntil||
-          (
-            remote._networkAttackDelayReplayUntil=
-              new Map()
-          );
-        const delayKey=AttackService.delayKey(attack);
-        const delayDuration=AttackService.delayDuration(attack);
-        replayStartAt=Math.max(
-          performance.now(),
-          delayKey
-            ?Number(replayDelayUntil.get(delayKey))||0
-            :0
-        );
-        replayStarts.set(volleyKey,replayStartAt);
-        if(delayKey&&delayDuration>0){
-          replayDelayUntil.set(
-            delayKey,
-            replayStartAt+delayDuration
-          );
-        }
-        if(replayStarts.size>128){
-          replayStarts.delete(
-            replayStarts.keys().next().value
-          );
-        }
-      }
-
-      const perVolleyPellets=
-        delayedVolley?.perVolleyPellets===true;
-      const pelletsPerVolley=
-        perVolleyPellets
-          ?Math.max(
-            1,
-            AttackModuleService.pelletCount(attack)
-          )
-          :1;
-      const volleyIndex=
-        perVolleyPellets
-          ?Math.floor(shotIndex/pelletsPerVolley)
-          :shotIndex;
-      const replayShotAt=
-        Number(replayStartAt)+
-        Math.max(0,Number(delayedVolley?.delay)||0)+
-        Math.max(0,Number(delayedVolley?.interval)||0)*
-          Math.max(0,volleyIndex);
-
+      // The owner sends this packet when the shot fires, after its configured delay.
       const spawnScheduledShot=()=>{
         if(!remote?.alive)return false;
 
@@ -73481,24 +73419,13 @@ const OnlineDuelService={
               remote._networkScheduledVolleys
                 .delete(volleyKey);
             }
-            remote._networkScheduledVolleyStarts?.
-              delete(volleyKey);
           },2000);
         }
 
         return true;
       };
 
-      if(Number(replayShotAt)>performance.now()+1){
-        SimulationScheduleService.scheduleContinuation({
-          at:Number(replayShotAt),
-          source:remote,
-          continue:spawnScheduledShot
-        });
-      }else{
-        spawnScheduledShot();
-      }
-
+      spawnScheduledShot();
       return true;
     }
 
@@ -77289,7 +77216,6 @@ const RoomUI=Object.freeze({
     const top=document.createElement('div');top.className='room-member-top';
     const profileCharacter=ProfileCharacterService.get(member.profile?.mainCharacterId);
     const avatar=CharacterPortraitService.create(profileCharacter,'room-profile-avatar',member.profile?.recordPoints,{
-      foregroundOnly:true,
       useDefaultArt:ProfileCharacterImageService.usesDefaultArt(member.profile,profileCharacter?.id)
     });
     const avatarStage=document.createElement('span');
@@ -90915,6 +90841,11 @@ const ChargedAttackService=Object.freeze({
     const state=this.state(source,stateKey);
     const attack=context?.attack;
     if(!state||!attack?.charge)return false;
+    if(context.network===true&&context.senderExecuted===false){
+      this.cancel(source,{attackId:attack.id});
+      context.handled=true;
+      return false;
+    }
 
     const now=Number(context.now)||performance.now();
     if(context.network!==true)this.update(source,now);

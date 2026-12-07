@@ -26,6 +26,45 @@ function client(pid,character='runef'){
 const advance='for(let i=0;i<150;i++)ProjectileService.update(1)';
 const health=h=>h.run('target.health');
 
+{
+  const victim=client('P2','levina');
+  const owner=client('P1','levina');
+  const key='levina-spear';
+  assert.equal(victim.receive('P1',{type:'duel-action',roundToken:1,action:'ability-release',
+    slot:'lmb',senderExecuted:true,resolvedChargeProgress:0,targetPoint:{x:700,y:500},executionSequence:1}),true);
+  owner.run("source.stamina=0;Training.mouseWorld=()=>({x:700,y:500})");
+  for(let i=0;i<8;i++){
+    const now=1100+i*150;
+    owner.setClock(now);
+    victim.setClock(now);
+    owner.run("sent.length=0;Training.use('lmb',0);Training.releaseInput('lmb',0)");
+    const packets=JSON.parse(owner.run("JSON.stringify(sent.filter(packet=>packet.type==='duel-action'))"));
+    assert.equal(packets.length,2);
+    assert.equal(packets[1].senderExecuted,false);
+    victim.receive('P1',packets[0]);
+    assert.ok(victim.run("ChargedAttackService.state(source)"));
+    victim.receive('P1',packets[1]);
+    assert.equal(victim.run("ChargedAttackService.state(source)"),null);
+  }
+  assert.equal(victim.run(`ProjectileStateService.get(source,'${key}').behavior.waypoint.queue.length`),0);
+  assert.equal(victim.receive('P1',{type:'duel-action',roundToken:1,action:'ability-release',
+    slot:'lmb',senderExecuted:true,resolvedChargeProgress:0,targetPoint:{x:800,y:500},executionSequence:2,actionSequence:99}),true);
+  assert.equal(victim.run(`ProjectileStateService.get(source,'${key}').behavior.waypoint.queue.length`),1);
+}
+console.log('PASS online Levina rejects failed charged releases while retaining valid queued paths');
+
+{
+  const victim=client('P2','herjang');
+  const packet={type:'duel-scheduled-projectile-shot',roundToken:1,
+    attackId:victim.run('source.character.attacks.cannonBurst.id'),
+    executionSequence:91,shotIndex:1,angle:0,sourceX:400,sourceY:500};
+  assert.equal(victim.receive('P1',packet),true);
+  assert.equal(victim.run('ProjectileService.items.length'),1);
+  assert.equal(victim.receive('P1',packet),true);
+  assert.equal(victim.run('ProjectileService.items.length'),1);
+}
+console.log('PASS scheduled volley shot spawns when the fire packet arrives without a second delay');
+
 for(const [attack,damage] of [['cannonAuto',150],['cannonBurst',450]]){
   const [owner,victim]=['P1','P2'].map(pid=>client(pid,'herjang'));
   for(const h of [owner,victim])h.run(

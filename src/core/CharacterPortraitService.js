@@ -27,21 +27,13 @@ const CharacterPortraitService=Object.freeze({
 
     return '';
   },
-  async applyMasterX(node,characterId,{foregroundOnly=false}={}){
-    const source=layer=>ProfileCharacterImageService.source(characterId,{masterX:true,layer});
-    const layerNames=foregroundOnly?['foreground']:['background','foreground'];
-    const layers=await Promise.all(layerNames.map(layer=>
-      CharacterCardPortraitService.load(source(layer))
-    )).catch(()=>null);
-    const images=layers||(foregroundOnly?null:await CharacterCardPortraitService.load(source())
-      .then(image=>[image],()=>null));
-    if(!images)return;
-    for(const image of images){
-      image.alt='';
-      image.draggable=false;
-    }
-    node.classList.toggle('master-x-profile-layers',images.length===2);
-    node.replaceChildren(...images);
+  async applyMasterX(node,characterId){
+    const source=ProfileCharacterImageService.source(characterId,{masterX:true,layer:'foreground'});
+    const image=await CharacterCardPortraitService.load(source).catch(()=>null);
+    if(!image)return;
+    image.alt='';
+    image.draggable=false;
+    node.replaceChildren(image);
     node.classList.add('has-image');
     node.classList.remove('color-only');
     node.style.background='#091018';
@@ -85,7 +77,7 @@ const CharacterPortraitService=Object.freeze({
     }
 
     if(character&&!options.useDefaultArt&&CharacterRecordService.tier(recordPoints).masterLevel===10){
-      this.applyMasterX(node,character.id,options);
+      this.applyMasterX(node,character.id);
     }
     return node;
   }

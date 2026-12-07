@@ -6074,11 +6074,6 @@ button.ally-character-pick-name:is(:hover,:focus-visible){
   .master-x-layer-foreground {--master-x-depth:1.15}
 }
 
-.master-x-profile-layers > img {
-  position:absolute;
-  inset:0;
-}
-
 .char-card > .ace-art-hold-gauge {
   position: absolute;
   inset: 4px;

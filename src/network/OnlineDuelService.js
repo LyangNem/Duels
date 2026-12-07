@@ -2540,61 +2540,7 @@ const OnlineDuelService={
 
       const volleyKey=
         `${attackId}:${executionSequence}`;
-      const replayStarts=
-        remote._networkScheduledVolleyStarts||
-        (
-          remote._networkScheduledVolleyStarts=
-            new Map()
-        );
-      let replayStartAt=replayStarts.get(volleyKey);
-      if(!Number.isFinite(Number(replayStartAt))){
-        const replayDelayUntil=
-          remote._networkAttackDelayReplayUntil||
-          (
-            remote._networkAttackDelayReplayUntil=
-              new Map()
-          );
-        const delayKey=AttackService.delayKey(attack);
-        const delayDuration=AttackService.delayDuration(attack);
-        replayStartAt=Math.max(
-          performance.now(),
-          delayKey
-            ?Number(replayDelayUntil.get(delayKey))||0
-            :0
-        );
-        replayStarts.set(volleyKey,replayStartAt);
-        if(delayKey&&delayDuration>0){
-          replayDelayUntil.set(
-            delayKey,
-            replayStartAt+delayDuration
-          );
-        }
-        if(replayStarts.size>128){
-          replayStarts.delete(
-            replayStarts.keys().next().value
-          );
-        }
-      }
-
-      const perVolleyPellets=
-        delayedVolley?.perVolleyPellets===true;
-      const pelletsPerVolley=
-        perVolleyPellets
-          ?Math.max(
-            1,
-            AttackModuleService.pelletCount(attack)
-          )
-          :1;
-      const volleyIndex=
-        perVolleyPellets
-          ?Math.floor(shotIndex/pelletsPerVolley)
-          :shotIndex;
-      const replayShotAt=
-        Number(replayStartAt)+
-        Math.max(0,Number(delayedVolley?.delay)||0)+
-        Math.max(0,Number(delayedVolley?.interval)||0)*
-          Math.max(0,volleyIndex);
-
+      // The owner sends this packet when the shot fires, after its configured delay.
       const spawnScheduledShot=()=>{
         if(!remote?.alive)return false;
 
@@ -2692,24 +2638,13 @@ const OnlineDuelService={
               remote._networkScheduledVolleys
                 .delete(volleyKey);
             }
-            remote._networkScheduledVolleyStarts?.
-              delete(volleyKey);
           },2000);
         }
 
         return true;
       };
 
-      if(Number(replayShotAt)>performance.now()+1){
-        SimulationScheduleService.scheduleContinuation({
-          at:Number(replayShotAt),
-          source:remote,
-          continue:spawnScheduledShot
-        });
-      }else{
-        spawnScheduledShot();
-      }
-
+      spawnScheduledShot();
       return true;
     }
 

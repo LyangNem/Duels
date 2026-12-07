@@ -351,6 +351,11 @@ const ChargedAttackService=Object.freeze({
     const state=this.state(source,stateKey);
     const attack=context?.attack;
     if(!state||!attack?.charge)return false;
+    if(context.network===true&&context.senderExecuted===false){
+      this.cancel(source,{attackId:attack.id});
+      context.handled=true;
+      return false;
+    }
 
     const now=Number(context.now)||performance.now();
     if(context.network!==true)this.update(source,now);

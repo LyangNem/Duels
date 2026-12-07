@@ -464,7 +464,7 @@
       "name": "솔빙",
       "attack": "lmb",
       "showCost": false,
-      "text": "솔빙 도중에도 자연 회복 유지"
+      "text": "공식 입력 시 체력과 스테미나의 자연 회복 대기시간 유지"
     },
     {
       "key": "LMB FAR",
