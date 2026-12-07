@@ -4946,7 +4946,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB SUMMONER",
       "name": "유령 명령",
       "costText": "스테미나 0",
-      "text": "아군 지정 시 주변을 맴돌며 범위 내 적 공격. 적 지정 시 해당 적 추적 및 공격. 아군 우선"
+      "text": "아군을 따라가거나 적을 추적하도록 명령. 아군 우선"
     },
     {
       "key": "L-Shift",
@@ -4978,12 +4978,12 @@ const CHARACTER_DATA=freezeCharacterData({
           "text": "{moveLabel}"
         },
         {
-          "key": "AUTO ATTACK",
-          "text": "기본적으로 엘린 주변을 맴돎. 엘린 사망 시 아군을 따르고, 부활 시 복귀. 따르는 아군 주변의 적 또는 지정한 적 공격 피해 {autoAttackDamage}"
+          "key": "ABILITY",
+          "text": "엘린 또는 지정한 아군 주변의 적을 자동 공격. 적 지정 시 추적 공격. 피해 {autoAttackDamage}"
         },
         {
           "key": "DEATH",
-          "text": "사망 시 {respawnSeconds}초 후 다시 소환 가능"
+          "text": "사망 시 {respawnSeconds}초간 재사용 불가"
         }
       ]
     }
@@ -13739,14 +13739,14 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB/LMB",
       "name": "얼음 마법",
       "attack": "ice", "ability": "rmb", "showWindup": false,
-      "condition": "화염 마법 선딜레이 중 좌클릭",
+      "condition": "화염 마법 선딜레이 중",
       "text": "부채꼴 범위에 냉기 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "freeze", "text": "빙결 {freezeSeconds}초"}]}]
     },
     {
       "key": "RMB/RMB",
       "name": "번개 마법",
       "attack": "lightning", "ability": "rmb", "showWindup": false,
-      "condition": "화염 마법 선딜레이 중 우클릭",
+      "condition": "화염 마법 선딜레이 중",
       "text": "지정 위치에 {v:attacks.lightning.modules.0.repeatInterval|seconds}초 간격으로 낙뢰 {repeatCount}회", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "zap", "text": "감전 {zapSeconds}초"}]}]
     },
     {
@@ -18041,7 +18041,8 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "LMB HOLD",
       "name": "삼지창",
       "attack": "lmb",
-      "text": "창의 경로 지정. 최대 0.5초 홀드로 창 이동속도 최대 100% 증가",
+      "condition": "최대 {chargeSeconds}초 홀드",
+      "text": "창의 경로 지정. 차징에 비례해 창 이동속도 최대 100% 증가",
       "effects": [
         {
           "values": [
@@ -19554,7 +19555,7 @@ const CHARACTER_DATA=freezeCharacterData({
 ],
     tooltipSkills: [
       {key: "LMB", name: "줄자", attack: "lmb", text: "현재 단계의 사거리 끝을 공격. 가까울수록 빠르게 도달", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}]}]},
-      {key: "RMB", name: "줄자 조절", attack: "rangeAdjust", text: "홀드 중 커서를 멀리 옮기면 사거리 증가, 가까이 옮기면 감소", costText: "스테미나 {v:attacks.rangeAdjust.cost}/단계"},
+      {key: "RMB DRAG", name: "줄자 조절", attack: "rangeAdjust", text: "캐릭터에서 멀어지면 사거리 증가, 가까워지면 감소", costText: "스테미나 {v:attacks.rangeAdjust.cost}/단계"},
       {
         key: "L-Shift",
         name: "되감기",
@@ -24540,28 +24541,32 @@ const CHARACTER_DATA=freezeCharacterData({
         text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB 드래그 ↑",
+        key: "RMB DRAG",
+        condition: "위 방향 / 화염구 비행 중",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
         text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB 드래그 ←",
+        key: "RMB DRAG",
+        condition: "왼쪽 방향",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
-        text: "이동 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
+        text: "이동 입력 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB 드래그 ↓",
+        key: "RMB DRAG",
+        condition: "아래 방향",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
         text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB 드래그 →",
+        key: "RMB DRAG",
+        condition: "오른쪽 방향",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",

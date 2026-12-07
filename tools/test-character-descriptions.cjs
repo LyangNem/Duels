@@ -15,6 +15,7 @@ for(const [id,{html,keys,summons}] of Object.entries(result)){
   assert.ok(!/\{[\w:][^{}]*\}|undefined|NaN|(?:기절|빙결|회피|화염) 초/.test(html),id);
   assert.equal((html.match(/\[SUMMON\]/g)||[]).length,summons,id);
   for(const key of keys){
+    assert.doesNotMatch(key,/드래그|홀드|[↑←↓→]/,id+': '+key);
     const match=stagePattern.exec(key);
     if(match&&keys.includes(match[1])){
       assert.ok(!html.includes('['+key+']'),id+': '+key);
@@ -23,6 +24,11 @@ for(const [id,{html,keys,summons}] of Object.entries(result)){
   }
 }
 const plain=id=>result[id].html.replace(/<[^>]*>/g,'');
+assert.equal((plain('kines').match(/\[RMB DRAG\]/g)||[]).length,4);
+for(const direction of ['위','왼쪽','아래','오른쪽']){
+  assert.ok(plain('kines').includes(direction+' 방향'),direction);
+}
+assert.match(plain('levina'),/최대 0\.5초 홀드/);
 assert.match(plain('reika'),/대검 투척피해 200강하피해 200/);
 assert.match(plain('reika'),/대검피해 100화염 100\/초 2초검기피해 100화염 100\/초 2초/);
 assert.match(plain('sherbet'),/일반피해 100타이밍 성공피해 200빙결 0\.5초스테미나 150/);
@@ -46,8 +52,8 @@ assert.match(row('intu','LMB SNIPER'),/0\.3초의 선딜레이 후/);
 assert.match(row('runef','RMB'),/0\.3초의 선딜레이 후/);
 assert.doesNotMatch(row('runef','RMB/LMB'),/선딜레이 후/);
 assert.doesNotMatch(row('runef','RMB/RMB'),/선딜레이 후/);
-assert.match(row("runef","RMB/LMB").replace(/<[^>]*>/g,""),/화염 마법 선딜레이 중 좌클릭/);
-assert.match(row("runef","RMB/RMB").replace(/<[^>]*>/g,""),/화염 마법 선딜레이 중 우클릭/);
+assert.match(row("runef","RMB/LMB").replace(/<[^>]*>/g,""),/화염 마법 선딜레이 중/);
+assert.match(row("runef","RMB/RMB").replace(/<[^>]*>/g,""),/화염 마법 선딜레이 중/);
 assert.match(row('runef','RMB/RMB'),/0\.35초 간격/);
 assert.match(row('tinya','LMB'),/0\.375초의 선딜레이 후/);
 assert.doesNotMatch(row('tinya','RMB DRAG'),/선딜/);
