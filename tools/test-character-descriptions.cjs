@@ -24,10 +24,10 @@ for(const [id,{html,keys,summons}] of Object.entries(result)){
   }
 }
 const plain=id=>result[id].html.replace(/<[^>]*>/g,'');
-assert.equal((plain('kines').match(/\[RMB DRAG\]/g)||[]).length,4);
-for(const direction of ['위','왼쪽','아래','오른쪽']){
-  assert.ok(plain('kines').includes(direction+' 방향'),direction);
+for(const direction of ['UP','LEFT','DOWN','RIGHT']){
+  assert.ok(plain('kines').includes('[RMB DRAG '+direction+']'),direction);
 }
+assert.ok(plain('kines').includes('화염구 비행 중'));
 assert.match(plain('levina'),/최대 0\.5초 홀드/);
 assert.match(plain('reika'),/대검 투척피해 200강하피해 200/);
 assert.match(plain('reika'),/대검피해 100화염 100\/초 2초검기피해 100화염 100\/초 2초/);

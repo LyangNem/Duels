@@ -20,32 +20,29 @@
         text: "착탄 지점에서 폭발하는 화염구 발사", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB DRAG",
-        condition: "위 방향 / 화염구 비행 중",
+        key: "RMB DRAG UP",
+        condition: "화염구 비행 중",
         name: "조작의 화염",
         attack: "controlExplosion",
         costAttack: "control",
         text: "날아가는 화염구 즉시 폭발. 폭발 범위와 피해 증가", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type":"burn","text":"화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB DRAG",
-        condition: "왼쪽 방향",
+        key: "RMB DRAG LEFT",
         name: "기동의 화염",
         attack: "mobility",
         costAttack: "mobility",
         text: "이동 입력 방향으로 순간이동. 출발점과 도착점에서 폭발", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}/타"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB DRAG",
-        condition: "아래 방향",
+        key: "RMB DRAG DOWN",
         name: "방출의 화염",
         attack: "release",
         costAttack: "release",
         text: "주변에 화염 방출", "effects": [{"values": [{"type": "damage", "text": "피해 {damage}"}, {"type": "burn", "text": "화염 {burnRate}/초 {burnSeconds}초"}]}]
       },
       {
-        key: "RMB DRAG",
-        condition: "오른쪽 방향",
+        key: "RMB DRAG RIGHT",
         name: "보호의 화염",
         attack: "protection",
         costAttack: "protection",
