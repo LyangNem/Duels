@@ -563,6 +563,7 @@ const AccountUI = Object.freeze({
       InviteLinkService.consume();
 
       const prewarmCharacterSelection=()=>{
+        if(CharacterCardPortraitService.scheduleAccountArt(AccountState.current))return;
         try{
           Training.renderCharacterCards();
         }catch(_){}
@@ -608,6 +609,7 @@ const AccountUI = Object.freeze({
   updateChip() {
     const chip = document.getElementById('duels3-account-chip');
     const user = AccountState.current;
+    CharacterCardPortraitService.scheduleAccountArt(user);
     chip.replaceChildren();
     chip.style.display = user ? 'flex' : 'none';
     if (!user) { chip.replaceChildren(); return; }
@@ -3392,11 +3394,13 @@ const CHARACTER_DATA=freezeCharacterData({
             "$ref": "attacks.counter.range"
           },
           "halfWidth": 63,
-          "wallPolicy": "ignore"
+          "wallPolicy": "block",
+          "clipRangeAtWall": true
         },
         {
           "type": "effect.spawn",
           "renderType": "shieldUppercut",
+          "clipToAttackArea": true,
           "durationFrames": 14,
           "range": {
             "$ref": "attacks.counter.range"
@@ -13844,6 +13848,7 @@ const CHARACTER_DATA=freezeCharacterData({
           },
           "captureAngle": true,
           "resolveAimMode": "live-source",
+          "broadcastResolvedAttack": true,
           "resolveAttackIds": {
             "fire": "attack.runef.fire",
             "ice": "attack.runef.ice",
@@ -19836,7 +19841,7 @@ const CHARACTER_DATA=freezeCharacterData({
       "key": "RMB",
       "name": "수취인 확정",
       "attack": "rmb",
-      "text": "대상을 수취인으로 지정하며 우편함 설치. 아군 우선"
+      "text": "수취인을 지정하고 우편함 설치. 아군 우선. 대상이 없으면 자신 지정"
     },
     {
       "key": "RMB SUMMONER",
@@ -20270,6 +20275,7 @@ const CHARACTER_DATA=freezeCharacterData({
         "modules": [
           {
             "type": "target.select",
+            "fallbackToSourceAttackId": "attack.lete.rmb",
             "targetRelations": [
               "self",
               "ally",
@@ -37210,7 +37216,6 @@ const CHARACTER_DATA=freezeCharacterData({
   "name": "릴리트",
   "englishName": "Lilith",
   "title": "친절한 흑막",
-  "selectable": false,
   "color": "#304577",
   "classification": {
     "style": 5,
@@ -37235,7 +37240,7 @@ const CHARACTER_DATA=freezeCharacterData({
   ],
   "tooltipSkills": [
     {
-      "key": "LMB 수납",
+      "key": "LMB COMBINED",
       "name": "사복검",
       "attack": "lmb",
       "text": "짧은 사거리로 전방을 빠르게 벰",
@@ -37251,7 +37256,7 @@ const CHARACTER_DATA=freezeCharacterData({
       ]
     },
     {
-      "key": "LMB 전개",
+      "key": "LMB EXTENDED",
       "name": "사복검",
       "attack": "lmb-extended",
       "text": "전방을 벰. 거리가 멀수록 피해 증가",
@@ -37267,7 +37272,7 @@ const CHARACTER_DATA=freezeCharacterData({
       ]
     },
     {
-      "key": "RMB 수납",
+      "key": "RMB COMBINED",
       "name": "사복검 전개",
       "attack": "rmb-impact",
       "text": "전방을 찌르며 사복검 전개",
@@ -37288,10 +37293,10 @@ const CHARACTER_DATA=freezeCharacterData({
       "costAttack": "rmb"
     },
     {
-      "key": "RMB 전개",
-      "name": "사복검 수납",
+      "key": "RMB EXTENDED",
+      "name": "사복검 결합",
       "attack": "rmb-retract-impact",
-      "text": "전방을 내려치며 사복검 수납",
+      "text": "전방을 내려치며 사복검 결합",
       "effects": [
         {
           "values": [
@@ -38715,6 +38720,7 @@ const ProfileCharacterImageService=Object.freeze({
 /* 캐릭터 카드 배경 초점 */
 const CharacterCardPortraitService=Object.freeze({
   cache:new Map(),
+  prefetch:{plan:null,completed:new Map(),running:false},
   masterXHoverCards:new WeakSet(),
   fallback:Object.freeze({x:50,y:22}),
   async focus(source,loadedImage=null){
@@ -38725,7 +38731,7 @@ const CharacterCardPortraitService=Object.freeze({
     this.cache.set(source,request);
     return request;
   },
-  async load(source,loadedImage=null){
+  async load(source,loadedImage=null,priority=null){
     if(
       loadedImage?.complete&&
       loadedImage.naturalWidth>0&&
@@ -38737,9 +38743,74 @@ const CharacterCardPortraitService=Object.freeze({
     const image=new Image();
     image.crossOrigin='anonymous';
     image.decoding='async';
+    if(priority)image.fetchPriority=priority;
     image.src=source;
     await image.decode();
     return image;
+  },
+  scheduleAccountArt(account){
+    const state=this.prefetch;
+    if(!account||account.isGuest||!DisplaySettings.state.characterCardIllustrations){
+      state.plan=null;
+      return false;
+    }
+
+    const characters=ProfileCharacterService.all();
+    const rewards=characters.filter(({id})=>
+      CharacterRecordService.masterStage(CharacterRecordService.points(id,account))?.level===10
+    );
+    if(!rewards.length){
+      state.plan=null;
+      return false;
+    }
+
+    const configured=rewards.filter(({id})=>!ProfileCharacterImageService.usesDefaultArt(account,id));
+    const mainId=PlayerProfileService.normalizeMainCharacter(account);
+    const plan=new Map();
+    const addDefault=id=>{
+      if(id)plan.set(ProfileCharacterImageService.source(id),{id,reward:false});
+    };
+    const addReward=({id})=>plan.set(ProfileCharacterImageService.source(id,{masterX:true}),{id,reward:true});
+
+    addDefault(mainId);
+    configured.forEach(addReward);
+    characters.forEach(({id})=>addDefault(id));
+    rewards.forEach(addReward);
+
+    state.plan=plan;
+    if(!state.running)void this.runAccountArtQueue();
+    return true;
+  },
+  async runAccountArtQueue(){
+    const state=this.prefetch;
+    state.running=true;
+    try{
+      while(state.plan&&DisplaySettings.state.characterCardIllustrations){
+        const next=[...state.plan].find(([source])=>!state.completed.has(source));
+        if(!next)break;
+        const [source,{id,reward}]=next;
+        if(reward){
+          const layers=['background','foreground'].map(layer=>
+            ProfileCharacterImageService.source(id,{masterX:true,layer})
+          );
+          let layered=true;
+          for(const layer of layers){
+            if(!await this.prefetchPortrait(layer))layered=false;
+          }
+          if(layered)state.completed.set(source,true);
+        }
+        if(!state.completed.has(source))await this.prefetchPortrait(source);
+      }
+    }finally{
+      state.running=false;
+    }
+  },
+  async prefetchPortrait(source){
+    const completed=this.prefetch.completed;
+    if(completed.has(source))return completed.get(source);
+    const loaded=await this.load(source,null,'low').then(()=>true,()=>false);
+    completed.set(source,loaded);
+    return loaded;
   },
   silhouetteFocus(image){
     const width=128;
@@ -40782,6 +40853,8 @@ const CharacterRecordProgressionService={
     ){
       return false;
     }
+
+    CharacterCardPortraitService.scheduleAccountArt(account);
 
     const localMember=
       RoomService.localMember();
@@ -54073,7 +54146,7 @@ const HitScanGeometryService=Object.freeze({
   },
   effectiveModule(source,spec,module,angle){
     if(
-      !TagService.hasAttack(spec,'히트스캔')||
+      (!TagService.hasAttack(spec,'히트스캔')&&module?.clipRangeAtWall!==true)||
       module?.wallPolicy==='ignore'||
       module?.shape==='circle'||
       module?.shape==='sector'||
@@ -76047,11 +76120,6 @@ this.betweenReadyPids=new Set();
       document.getElementById(
         'between-char-status'
       );
-    const augTitle=
-      document.getElementById(
-        'between-aug-title'
-      );
-
     if(spectatorOnly){
       if(charStatus){
         charStatus.textContent='대기 중';
@@ -76082,18 +76150,6 @@ this.betweenReadyPids=new Set();
             :`다른 플레이어 준비 중 ${readyOthers} / ${otherPids.length}`;
         charStatus.className='status';
       }
-    }
-
-    if(augTitle){
-      augTitle.textContent=
-        readyOthers===otherPids.length&&
-        otherPids.length
-          ?(
-            otherPids.length===1
-              ?'상대방 준비 완료 ✓'
-              :'다른 플레이어 준비 완료 ✓'
-          )
-          :'증강 선택';
     }
 
     if(allReady){
@@ -76146,6 +76202,11 @@ this.betweenReadyPids=new Set();
       document.getElementById(
         'between-ready-btn'
       );
+    const charStatus=document.getElementById('between-char-status');
+    if(charStatus){
+      charStatus.textContent='';
+      charStatus.className='status';
+    }
     const status=
       document.getElementById(
         'between-status'
@@ -85985,6 +86046,9 @@ const AttackModuleService=Object.freeze({
               source.actionState?.get(key)||
               null;
             if(expected&&resolveAttackIds){
+              const broadcastResolvedAttack=module.broadcastResolvedAttack===true;
+              // The resolved attack is sent by its owner with its actual sequence, aim and position.
+              if(broadcastResolvedAttack&&execution?.networkReplay===true)return;
               // 완료 예약이 처리되기 전에는 프레임 지연이나 UI 조회로 상태를 만료시키지 않는다.
               expected.completionPending=true;
               const continuationKey=
@@ -86063,7 +86127,8 @@ const AttackModuleService=Object.freeze({
                       freeAttack:true,
                       preparedSpec:true,
                       targetPoint,
-                      networkReplay:execution?.networkReplay===true
+                      networkReplay:execution?.networkReplay===true,
+                      broadcastTriggeredAttack:broadcastResolvedAttack
                     }
                   );
                   const cooldownId=String(module.cooldownAttackId||'');
@@ -86075,7 +86140,7 @@ const AttackModuleService=Object.freeze({
 
               expected.resolveNow=()=>{
                 if(expected.completionPending!==true)return false;
-                if(forcedMovementInterruptible)AttackWindupService.sendCommit(source,continuationKey);
+                if(forcedMovementInterruptible&&!broadcastResolvedAttack)AttackWindupService.sendCommit(source,continuationKey);
                 resolveWindow();
                 return true;
               };
@@ -104670,6 +104735,9 @@ const AbilityModuleService=Object.freeze({
           if(distance>AbilityModuleService.targetPointerRadius(target,module))continue;
           const priorities=module.preferRelations||[];const rank=t=>{const i=priorities.indexOf(RelationService.relation(source,t));return i<0?priorities.length:i;};
           if((module.relationPriorityFirst===true&&chosen&&rank(target)<rank(chosen))||((!chosen||module.relationPriorityFirst!==true||rank(target)===rank(chosen))&&(distance<best||(distance===best&&(rank(target)<rank(chosen)||(rank(target)===rank(chosen)&&String(target.id)<String(chosen?.id))))))){chosen=target;best=distance;}
+        }
+        if(!chosen&&module.fallbackToSourceAttackId&&module.fallbackToSourceAttackId===context.attack?.id){
+          chosen=source;
         }
         if(!chosen){context.handled=true;return;}
         context.targetPoint={x:Number(chosen.x),y:Number(chosen.y)};
@@ -127421,15 +127489,15 @@ const MasterRecordMilestonePresentationService=Object.freeze({
 
   elimination(entity,x,y,kind='kill',now=performance.now()){
     if(String(kind||'kill')!=='kill')return false;
-    const level=this.masterLevel(entity);
-    if(level<3)return false;
+    const tier=RecordDodgePresentationService.tier(entity);
+    if(tier.id!=='master'||tier.masterLevel<3)return false;
+    const level=tier.masterLevel;
     EffectSpawnService.spawn({
       type:'masterEliminationHex',
       x:Number(x)||0,
       y:Number(y)||0,
       level,
-      roman:
-        CharacterRecordService.roman(level),
+      roman:tier.masterRoman,
       eventKind:String(kind||'kill'),
       start:now,
       dur:1200

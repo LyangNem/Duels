@@ -191,6 +191,8 @@ const CharacterRecordProgressionService={
       return false;
     }
 
+    CharacterCardPortraitService.scheduleAccountArt(account);
+
     const localMember=
       RoomService.localMember();
 

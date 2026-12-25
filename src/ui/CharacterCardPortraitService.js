@@ -3,6 +3,7 @@
 /* 캐릭터 카드 배경 초점 */
 const CharacterCardPortraitService=Object.freeze({
   cache:new Map(),
+  prefetch:{plan:null,completed:new Map(),running:false},
   masterXHoverCards:new WeakSet(),
   fallback:Object.freeze({x:50,y:22}),
   async focus(source,loadedImage=null){
@@ -13,7 +14,7 @@ const CharacterCardPortraitService=Object.freeze({
     this.cache.set(source,request);
     return request;
   },
-  async load(source,loadedImage=null){
+  async load(source,loadedImage=null,priority=null){
     if(
       loadedImage?.complete&&
       loadedImage.naturalWidth>0&&
@@ -25,9 +26,74 @@ const CharacterCardPortraitService=Object.freeze({
     const image=new Image();
     image.crossOrigin='anonymous';
     image.decoding='async';
+    if(priority)image.fetchPriority=priority;
     image.src=source;
     await image.decode();
     return image;
+  },
+  scheduleAccountArt(account){
+    const state=this.prefetch;
+    if(!account||account.isGuest||!DisplaySettings.state.characterCardIllustrations){
+      state.plan=null;
+      return false;
+    }
+
+    const characters=ProfileCharacterService.all();
+    const rewards=characters.filter(({id})=>
+      CharacterRecordService.masterStage(CharacterRecordService.points(id,account))?.level===10
+    );
+    if(!rewards.length){
+      state.plan=null;
+      return false;
+    }
+
+    const configured=rewards.filter(({id})=>!ProfileCharacterImageService.usesDefaultArt(account,id));
+    const mainId=PlayerProfileService.normalizeMainCharacter(account);
+    const plan=new Map();
+    const addDefault=id=>{
+      if(id)plan.set(ProfileCharacterImageService.source(id),{id,reward:false});
+    };
+    const addReward=({id})=>plan.set(ProfileCharacterImageService.source(id,{masterX:true}),{id,reward:true});
+
+    addDefault(mainId);
+    configured.forEach(addReward);
+    characters.forEach(({id})=>addDefault(id));
+    rewards.forEach(addReward);
+
+    state.plan=plan;
+    if(!state.running)void this.runAccountArtQueue();
+    return true;
+  },
+  async runAccountArtQueue(){
+    const state=this.prefetch;
+    state.running=true;
+    try{
+      while(state.plan&&DisplaySettings.state.characterCardIllustrations){
+        const next=[...state.plan].find(([source])=>!state.completed.has(source));
+        if(!next)break;
+        const [source,{id,reward}]=next;
+        if(reward){
+          const layers=['background','foreground'].map(layer=>
+            ProfileCharacterImageService.source(id,{masterX:true,layer})
+          );
+          let layered=true;
+          for(const layer of layers){
+            if(!await this.prefetchPortrait(layer))layered=false;
+          }
+          if(layered)state.completed.set(source,true);
+        }
+        if(!state.completed.has(source))await this.prefetchPortrait(source);
+      }
+    }finally{
+      state.running=false;
+    }
+  },
+  async prefetchPortrait(source){
+    const completed=this.prefetch.completed;
+    if(completed.has(source))return completed.get(source);
+    const loaded=await this.load(source,null,'low').then(()=>true,()=>false);
+    completed.set(source,loaded);
+    return loaded;
   },
   silhouetteFocus(image){
     const width=128;

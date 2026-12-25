@@ -5264,11 +5264,6 @@ this.betweenReadyPids=new Set();
       document.getElementById(
         'between-char-status'
       );
-    const augTitle=
-      document.getElementById(
-        'between-aug-title'
-      );
-
     if(spectatorOnly){
       if(charStatus){
         charStatus.textContent='대기 중';
@@ -5299,18 +5294,6 @@ this.betweenReadyPids=new Set();
             :`다른 플레이어 준비 중 ${readyOthers} / ${otherPids.length}`;
         charStatus.className='status';
       }
-    }
-
-    if(augTitle){
-      augTitle.textContent=
-        readyOthers===otherPids.length&&
-        otherPids.length
-          ?(
-            otherPids.length===1
-              ?'상대방 준비 완료 ✓'
-              :'다른 플레이어 준비 완료 ✓'
-          )
-          :'증강 선택';
     }
 
     if(allReady){
@@ -5363,6 +5346,11 @@ this.betweenReadyPids=new Set();
       document.getElementById(
         'between-ready-btn'
       );
+    const charStatus=document.getElementById('between-char-status');
+    if(charStatus){
+      charStatus.textContent='';
+      charStatus.className='status';
+    }
     const status=
       document.getElementById(
         'between-status'

@@ -16,12 +16,12 @@ run(`
   var selectionCards=document.getElementById('char-grid').children[0].children;
   var lilithCard=selectionCards.find(card=>card.dataset.id==='lilith');
 `);
-assert.equal(run('selectionCards.length'),69);
-assert.equal(run('lilithCard'),undefined);
-assert.equal(run("CharacterCardDataService.all().some(card=>card.id==='lilith')"),false);
+assert.equal(run('selectionCards.length'),70);
+assert.ok(run('lilithCard'));
+assert.equal(run("CharacterCardDataService.all().some(card=>card.id==='lilith')"),true);
 assert.equal(run("CharacterCardDataService.get('lilith').name"),'릴리트');
 assert.equal(run('Training.selectRandomCharacter()'),true);
-assert.notEqual(run('Training.selectedCharacterId'),'lilith');
+assert.ok(run('CharacterCardDataService.get(Training.selectedCharacterId)'));
 
 run(`
   Training.selectedCharacterId='lilith';

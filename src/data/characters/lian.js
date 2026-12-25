@@ -364,11 +364,13 @@
             "$ref": "attacks.counter.range"
           },
           "halfWidth": 63,
-          "wallPolicy": "ignore"
+          "wallPolicy": "block",
+          "clipRangeAtWall": true
         },
         {
           "type": "effect.spawn",
           "renderType": "shieldUppercut",
+          "clipToAttackArea": true,
           "durationFrames": 14,
           "range": {
             "$ref": "attacks.counter.range"

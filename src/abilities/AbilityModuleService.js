@@ -47,6 +47,9 @@ const AbilityModuleService=Object.freeze({
           const priorities=module.preferRelations||[];const rank=t=>{const i=priorities.indexOf(RelationService.relation(source,t));return i<0?priorities.length:i;};
           if((module.relationPriorityFirst===true&&chosen&&rank(target)<rank(chosen))||((!chosen||module.relationPriorityFirst!==true||rank(target)===rank(chosen))&&(distance<best||(distance===best&&(rank(target)<rank(chosen)||(rank(target)===rank(chosen)&&String(target.id)<String(chosen?.id))))))){chosen=target;best=distance;}
         }
+        if(!chosen&&module.fallbackToSourceAttackId&&module.fallbackToSourceAttackId===context.attack?.id){
+          chosen=source;
+        }
         if(!chosen){context.handled=true;return;}
         context.targetPoint={x:Number(chosen.x),y:Number(chosen.y)};
         context.angle=Math.atan2(chosen.y-source.y,chosen.x-source.x);

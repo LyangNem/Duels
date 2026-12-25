@@ -3,7 +3,6 @@
   "name": "릴리트",
   "englishName": "Lilith",
   "title": "친절한 흑막",
-  "selectable": false,
   "color": "#304577",
   "classification": {
     "style": 5,
@@ -28,7 +27,7 @@
   ],
   "tooltipSkills": [
     {
-      "key": "LMB 수납",
+      "key": "LMB COMBINED",
       "name": "사복검",
       "attack": "lmb",
       "text": "짧은 사거리로 전방을 빠르게 벰",
@@ -44,7 +43,7 @@
       ]
     },
     {
-      "key": "LMB 전개",
+      "key": "LMB EXTENDED",
       "name": "사복검",
       "attack": "lmb-extended",
       "text": "전방을 벰. 거리가 멀수록 피해 증가",
@@ -60,7 +59,7 @@
       ]
     },
     {
-      "key": "RMB 수납",
+      "key": "RMB COMBINED",
       "name": "사복검 전개",
       "attack": "rmb-impact",
       "text": "전방을 찌르며 사복검 전개",
@@ -81,10 +80,10 @@
       "costAttack": "rmb"
     },
     {
-      "key": "RMB 전개",
-      "name": "사복검 수납",
+      "key": "RMB EXTENDED",
+      "name": "사복검 결합",
       "attack": "rmb-retract-impact",
-      "text": "전방을 내려치며 사복검 수납",
+      "text": "전방을 내려치며 사복검 결합",
       "effects": [
         {
           "values": [

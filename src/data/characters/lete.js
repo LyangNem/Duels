@@ -32,7 +32,7 @@
       "key": "RMB",
       "name": "수취인 확정",
       "attack": "rmb",
-      "text": "대상을 수취인으로 지정하며 우편함 설치. 아군 우선"
+      "text": "수취인을 지정하고 우편함 설치. 아군 우선. 대상이 없으면 자신 지정"
     },
     {
       "key": "RMB SUMMONER",
@@ -466,6 +466,7 @@
         "modules": [
           {
             "type": "target.select",
+            "fallbackToSourceAttackId": "attack.lete.rmb",
             "targetRelations": [
               "self",
               "ally",

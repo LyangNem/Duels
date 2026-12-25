@@ -160,6 +160,7 @@
           },
           "captureAngle": true,
           "resolveAimMode": "live-source",
+          "broadcastResolvedAttack": true,
           "resolveAttackIds": {
             "fire": "attack.runef.fire",
             "ice": "attack.runef.ice",

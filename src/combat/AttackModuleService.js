@@ -2931,6 +2931,9 @@ const AttackModuleService=Object.freeze({
               source.actionState?.get(key)||
               null;
             if(expected&&resolveAttackIds){
+              const broadcastResolvedAttack=module.broadcastResolvedAttack===true;
+              // The resolved attack is sent by its owner with its actual sequence, aim and position.
+              if(broadcastResolvedAttack&&execution?.networkReplay===true)return;
               // 완료 예약이 처리되기 전에는 프레임 지연이나 UI 조회로 상태를 만료시키지 않는다.
               expected.completionPending=true;
               const continuationKey=
@@ -3009,7 +3012,8 @@ const AttackModuleService=Object.freeze({
                       freeAttack:true,
                       preparedSpec:true,
                       targetPoint,
-                      networkReplay:execution?.networkReplay===true
+                      networkReplay:execution?.networkReplay===true,
+                      broadcastTriggeredAttack:broadcastResolvedAttack
                     }
                   );
                   const cooldownId=String(module.cooldownAttackId||'');
@@ -3021,7 +3025,7 @@ const AttackModuleService=Object.freeze({
 
               expected.resolveNow=()=>{
                 if(expected.completionPending!==true)return false;
-                if(forcedMovementInterruptible)AttackWindupService.sendCommit(source,continuationKey);
+                if(forcedMovementInterruptible&&!broadcastResolvedAttack)AttackWindupService.sendCommit(source,continuationKey);
                 resolveWindow();
                 return true;
               };

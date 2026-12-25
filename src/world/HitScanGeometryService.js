@@ -27,7 +27,7 @@ const HitScanGeometryService=Object.freeze({
   },
   effectiveModule(source,spec,module,angle){
     if(
-      !TagService.hasAttack(spec,'히트스캔')||
+      (!TagService.hasAttack(spec,'히트스캔')&&module?.clipRangeAtWall!==true)||
       module?.wallPolicy==='ignore'||
       module?.shape==='circle'||
       module?.shape==='sector'||

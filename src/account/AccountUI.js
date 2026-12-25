@@ -76,6 +76,7 @@ const AccountUI = Object.freeze({
       InviteLinkService.consume();
 
       const prewarmCharacterSelection=()=>{
+        if(CharacterCardPortraitService.scheduleAccountArt(AccountState.current))return;
         try{
           Training.renderCharacterCards();
         }catch(_){}
@@ -121,6 +122,7 @@ const AccountUI = Object.freeze({
   updateChip() {
     const chip = document.getElementById('duels3-account-chip');
     const user = AccountState.current;
+    CharacterCardPortraitService.scheduleAccountArt(user);
     chip.replaceChildren();
     chip.style.display = user ? 'flex' : 'none';
     if (!user) { chip.replaceChildren(); return; }

@@ -46,15 +46,15 @@ const MasterRecordMilestonePresentationService=Object.freeze({
 
   elimination(entity,x,y,kind='kill',now=performance.now()){
     if(String(kind||'kill')!=='kill')return false;
-    const level=this.masterLevel(entity);
-    if(level<3)return false;
+    const tier=RecordDodgePresentationService.tier(entity);
+    if(tier.id!=='master'||tier.masterLevel<3)return false;
+    const level=tier.masterLevel;
     EffectSpawnService.spawn({
       type:'masterEliminationHex',
       x:Number(x)||0,
       y:Number(y)||0,
       level,
-      roman:
-        CharacterRecordService.roman(level),
+      roman:tier.masterRoman,
       eventKind:String(kind||'kill'),
       start:now,
       dur:1200
